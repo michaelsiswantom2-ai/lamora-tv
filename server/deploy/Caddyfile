@@ -1,0 +1,29 @@
+# Caddy (https://caddyserver.com) in front of the order server: gives the TVs the https address they require, and keeps the staff pages
+# off the guest network. Replace tv.example.com with a name you control.
+#
+# The name must resolve to this machine from the TVs. Two ways to get a certificate the TVs trust:
+#  a) the machine is reachable from the internet on ports 80/443: nothing more to do, Caddy gets a Let's Encrypt certificate by itself.
+#  b) it is only on the hotel LAN: make a public DNS record tv.example.com -> its LAN address (e.g. 10.0.5.2) and let Caddy prove
+#     the name through your DNS provider ("DNS challenge"). That needs a Caddy build with your provider's plugin, e.g.
+#       caddy add-package github.com/caddy-dns/cloudflare
+#     and the two lines marked (b) below.  A self-signed certificate does not work: the TVs do not trust it.
+tv.example.com {
+	# (b) tls {
+	# (b)	dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	# (b) }
+	encode gzip
+
+	# staff, kitchen and menu pages: only from the staff / office network, never from the guest Wi-Fi, the room TVs or the internet.
+	# Replace 192.168.10.0/24 with the real subnet of the front office and kitchen PCs. Do NOT use "private_ranges" here: the guest
+	# network is usually a private range too. (The pages also need a password; this is a second lock.)
+	@staff_outside {
+		path /staff*
+		not remote_ip 192.168.10.0/24 127.0.0.1
+	}
+	respond @staff_outside "Staff pages are only available inside the hotel." 403
+
+	reverse_proxy 127.0.0.1:8787 {
+		# the server sees the real client address in the log
+		header_up X-Forwarded-For {remote_host}
+	}
+}

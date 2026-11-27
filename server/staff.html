@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lamora TV · Staff</title>
+<style>
+body{font:15px/1.4 system-ui,sans-serif;margin:0;background:#f3f5f8;color:#16202b}
+header{display:flex;gap:1em;align-items:center;flex-wrap:wrap;padding:.6em 1em;background:#0f7a74;color:#fff;position:sticky;top:0}
+header h1{font-size:1.1em;margin:0;flex:1}header label{font-size:.9em}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1em;padding:1em}
+section{background:#fff;border-radius:10px;padding:.8em 1em;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+h2{margin:.1em 0 .5em;font-size:1em}
+.it{border-top:1px solid #e3e8ee;padding:.5em 0}.it:first-of-type{border-top:0}
+.rm{font-weight:700}.mu{color:#5a6877;font-size:.9em}.tag{display:inline-block;padding:0 .5em;border-radius:1em;background:#e3e8ee;font-size:.8em;margin-left:.3em}
+.tag.new{background:#ffd9a8}.tag.ready{background:#cfe3ff}.tag.paid,.tag.done,.tag.delivered{background:#bfe8c8}.tag.cancelled,.tag.failed{background:#f3c1c1}.tag.pending{background:#ffe9a8}
+button{font:inherit;border:1px solid #0f7a74;background:#fff;color:#0f7a74;border-radius:6px;padding:.15em .7em;margin:.2em .3em 0 0;cursor:pointer}
+button.p{background:#0f7a74;color:#fff}
+input,select{font:inherit;padding:.25em .4em;border:1px solid #b9c3ce;border-radius:6px}
+#msg input[type=text]{width:100%;box-sizing:border-box;margin:.3em 0}
+.off{color:#b3261e}.ok{color:#1c7a3a}
+</style></head><body>
+<header><h1>Lamora TV · Staff</h1><label><input type="checkbox" id="snd"> Sound on new order</label><a href="/staff/rooms" style="color:#fff">Rooms</a><a href="/staff/kitchen" style="color:#fff">Kitchen board</a><a href="/staff/menu" style="color:#fff">Menu editor</a><a href="/staff/api/charges.csv" style="color:#fff" download>Room charges CSV (today)</a><span id="rep" class="mu" style="color:#dff"></span></header>
+<main>
+ <section><h2>Orders (food and airport transfers)</h2><div id="orders"></div></section>
+ <section><h2>Service requests</h2><div id="reqs"></div></section>
+ <section><h2>Send a message to a room's TV</h2><div id="msg">
+  <input type="text" id="mroom" placeholder="Room number, or * for all rooms" maxlength="20">
+  <input type="text" id="mtext" placeholder="Message (shown under Notifications)" maxlength="300">
+  <button class="p" id="msend">Send</button> <span id="mres" class="mu"></span></div>
+  <h2 style="margin-top:1em">Last messages</h2><div id="msgs"></div></section>
+ <section><h2>Rooms: Do Not Disturb and TV status</h2><div id="rooms"></div></section>
+ <section><h2>Feedback</h2><div id="fb"></div></section>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const fmt=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;for(const x of k)e.append(x&&x.nodeType?x:document.createTextNode(x==null?'':x));return e};
+const tm=iso=>new Date(iso).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+async function call(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Staff':'1'},body:JSON.stringify(body)}:{});if(!r.ok)throw new Error(r.status);return r.json()}
+const act=(label,fn,p)=>{const b=el('button',p?'p':'',label);b.onclick=async()=>{b.disabled=true;try{await fn();load()}catch(e){alert('Failed: '+e.message);b.disabled=false}};return b};
+let lastNew=-1;
+function orders(a){
+ const box=$('#orders');box.replaceChildren();
+ for(const o of a.slice(0,60)){
+  const d=el('div','it');
+  const head=el('div','',el('span','rm','Room '+o.room),' ',el('span','tag '+o.status,o.status),' ',el('span','mu',tm(o.at)+' · '+o.id.toUpperCase()));
+  d.append(head);
+  if(o.type==='food'){
+   d.append(el('div','',o.items.map(i=>i.qty+'× '+i.name).join(', ')));
+   if(o.notes&&o.notes.length)d.append(el('div','off','Notes: '+o.notes.join(', ')));
+   d.append(el('div','mu',[...o.charges.map(c=>c.label+' '+fmt(c.amount))].join(' · ')));
+  }else{
+   d.append(el('div','','Airport transfer to '+o.dest+' · '+o.date+' '+o.time+' · '+o.pax+' pax'+(o.flight?' · flight '+o.flight:' · flight no. not given')));
+  }
+  d.append(el('div','',el('b','',fmt(o.total)),' · '+o.payment,' ',o.online?el('span','tag '+o.paymentStatus,o.paymentStatus):''));
+  if(o.online&&o.paymentStatus==='pending'&&!o.pay)d.append(el('div','off','Online payment: no QR was created. Send the guest a payment link (WhatsApp / front desk).'));
+  const bar=el('div');
+  if(o.status==='new')bar.append(act('Preparing',()=>call('/staff/api/orders/'+o.id,{status:'preparing'}),1));
+  if(o.status==='preparing')bar.append(act('Ready',()=>call('/staff/api/orders/'+o.id,{status:'ready'}),1));
+  if(o.status==='new'||o.status==='preparing'||o.status==='ready')bar.append(act('Delivered',()=>call('/staff/api/orders/'+o.id,{status:'delivered'}),1),act('Cancel',()=>confirm('Cancel this order?')&&call('/staff/api/orders/'+o.id,{status:'cancelled'})));
+  if(o.online&&o.paymentStatus==='pending')bar.append(act('Mark paid',()=>call('/staff/api/orders/'+o.id,{payment:'paid'})),act('Failed',()=>call('/staff/api/orders/'+o.id,{payment:'failed'})));
+  if(o.payment==='bill'&&o.status==='delivered'){
+   if(o.pms&&o.pms.status==='posted')d.append(el('div','mu','Posted to PMS · '+o.pms.ref));
+   else if(o.pms&&o.pms.status==='failed'){d.append(el('div','off','PMS posting failed: '+o.pms.error+'. Post it by hand or retry.'));bar.append(act('Retry PMS post',()=>call('/staff/api/orders/'+o.id,{pms:'retry'}),1))}
+   else d.append(el('div','mu','Charge to room: not posted to the PMS yet (the front desk posts it by hand; list: Room charges CSV).'));}
+  d.append(bar);box.append(d);
+ }
+ if(!a.length)box.append(el('div','mu','No orders yet.'));
+}
+function reqs(a){
+ const box=$('#reqs');box.replaceChildren();
+ for(const r of a.slice(0,60)){
+  const d=el('div','it',el('span','rm','Room '+r.room),' ',el('span','tag '+r.status,r.status),el('span','tag',r.dept),' ',el('span','mu',tm(r.at)),el('div','',r.title+(r.text?' — '+r.text:'')));
+  const bar=el('div');
+  if(r.status==='new')bar.append(act('Working on it',()=>call('/staff/api/requests/'+r.id,{status:'doing'}),1));
+  if(r.status!=='done')bar.append(act('Done',()=>call('/staff/api/requests/'+r.id,{status:'done'})));
+  d.append(bar);box.append(d);
+ }
+ if(!a.length)box.append(el('div','mu','No requests yet.'));
+}
+function rooms(s){
+ const box=$('#rooms');box.replaceChildren();
+ const all=new Set([...Object.keys(s.rooms),...Object.keys(s.tvs)]);
+ for(const r of [...all].sort()){
+  const dnd=s.rooms[r]&&s.rooms[r].dnd,tv=s.tvs[r],sec=tv?Math.max(0,Math.round((Date.parse(s.now)-Date.parse(tv.lastSeen))/1000)):null;
+  const ago=sec<90?'just now':sec<5400?Math.round(sec/60)+' min ago':sec<172800?Math.round(sec/3600)+' h ago':Math.round(sec/86400)+' days ago';
+  box.append(el('div','it',el('span','rm','Room '+r),' ',dnd?el('span','tag new','Do Not Disturb'):'',' ',tv?el('span',sec>900?'off':'ok','TV '+(sec>900?'offline, last seen ':'online, seen ')+ago+' · v'+(tv.version||'?')+(tv.errs?' · '+tv.errs+' page errors':'')):el('span','mu','TV never seen')));
+ }
+ if(!all.size)box.append(el('div','mu','Nothing reported yet.'));
+}
+function load(){
+ call('/staff/api/state').then(s=>{
+  orders(s.orders);reqs(s.requests);rooms(s);
+  $('#fb').replaceChildren(...s.feedback.slice(0,30).map(f=>el('div','it','Room '+f.room+' · '+'★'.repeat(f.rating)+' · '+tm(f.at))));
+  $('#msgs').replaceChildren(...s.messages.map(m=>el('div','it',el('b','',m.room==='*'?'All rooms':'Room '+m.room),' · '+m.text)));
+  const n=s.orders.filter(o=>o.status==='new').length;
+  if(lastNew>=0&&n>lastNew&&$('#snd').checked)beep();lastNew=n;document.title=(n?'('+n+') ':'')+'Lamora TV · Staff';
+ }).catch(()=>{});
+ call('/staff/api/report').then(r=>{$('#rep').textContent='Today: '+r.orders.count+' orders, '+r.transfers.count+' transfers, '+fmt(r.revenue)+(r.feedback.average?' · rating '+r.feedback.average:'')}).catch(()=>{});
+}
+function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.25)}catch(e){}}
+$('#msend').onclick=async()=>{try{await call('/staff/api/messages',{room:$('#mroom').value.trim(),text:$('#mtext').value.trim()});$('#mtext').value='';$('#mres').textContent='Sent';load()}catch(e){$('#mres').textContent='Failed: room and text are needed'}};
+load();setInterval(load,5000);
+</script></body></html>

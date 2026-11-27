@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lamora Sagan Yogyakarta · Hotel TV Guest Launcher</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Budget: 1 GB RAM / 8 GB ROM / 1366x768 / D-pad only.
+   No blur, no scale transforms, no CSS animations. Smallest text is .8em of the base (about 16 device px at 1366 wide). */
+:root{--bg:#dfe6ee;--glass:rgba(255,255,255,.88);--solid:#fff;--tx:#15202c;--mu:#44566a;--ac:#0b7a75;--onac:#fff;--chip:rgba(255,255,255,.82);--wall:#dbe3ee;--wood:#b58b60;--floor:#8b7a74;--bed:#a3aec6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1119;--glass:rgba(18,28,42,.86);--solid:#1a2638;--tx:#eef3f9;--mu:#b4c2d4;--ac:#4fd1c5;--onac:#06201e;--chip:rgba(255,255,255,.16);--wall:#2a3446;--wood:#6b5038;--floor:#2b2630;--bed:#4a5675}}
+:root[data-theme="dark"]{--bg:#0b1119;--glass:rgba(18,28,42,.86);--solid:#1a2638;--tx:#eef3f9;--mu:#b4c2d4;--ac:#4fd1c5;--onac:#06201e;--chip:rgba(255,255,255,.16);--wall:#2a3446;--wood:#6b5038;--floor:#2b2630;--bed:#4a5675}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.3 Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;text-align:left}
+.i{width:1.4em;height:1.4em;fill:currentColor;flex:none;vertical-align:middle}
+.mu{color:var(--mu)}
+.stage{width:100%;max-width:1280px;container-type:inline-size}
+.tv{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:10px;font-size:1.5vw;font-size:1.5cqw;background:linear-gradient(180deg,var(--wall) 0 36%,var(--wood) 36% 60%,var(--floor) 60%)}
+.tv::before{content:"";position:absolute;left:24%;right:16%;top:54%;bottom:-6%;border-radius:3em 3em 0 0;background:var(--bed)}
+.kiosk,.kiosk body{overflow:hidden;cursor:none;background:#000}
+.kiosk body{gap:0}
+.kiosk .stage{max-width:none;width:100vw;height:100vh;container-type:normal}
+.kiosk .tv{width:100%;height:100%;aspect-ratio:auto;border-radius:0;font-size:1.5vw;font-size:min(1.5vw,2.667vh)}
+.kiosk .note{display:none}
+.g{background:var(--glass);border:1px solid rgba(255,255,255,.35);border-radius:1.1em}
+[data-f]:focus{outline:0;box-shadow:0 0 0 .18em #fff,0 0 0 .42em var(--ac)}
+.scr{position:absolute;top:0;right:0;bottom:0;left:0;display:none;padding:3.5% 3% 0}.scr.on{display:block}
+.wx{position:absolute;left:3%;top:4%;width:52%;padding:.5em 1em;display:flex;justify-content:space-between;align-items:center;font-size:.85em}
+.wx div{text-align:center}.wx b{display:block;font-size:1.05em}.wx .wi{display:block;font-size:1.3em;line-height:1.3;height:1.3em}.wx .i{display:block;margin:.1em auto;width:1.7em;height:1.7em}
+.sun{color:#f59e0b}.cloud{color:#7d93ad}.moon{color:#7c8fd0}
+.wd{position:absolute;left:3%;top:22%;width:50%;height:30%;padding:1em;overflow:hidden}
+.wd h4{margin:0 0 .5em;font-size:.95em;color:var(--ac)}.wd h4 .i{width:1.1em;height:1.1em;margin-right:.3em}
+.fl{display:grid;grid-template-columns:1.4fr .8fr 1.2fr .7fr .9fr;gap:.3em .6em;font-size:.85em}.fl .h{color:var(--mu)}
+.promo{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;font-size:1.2em}.promo b{font-size:1.5em}.promo .chip{margin-top:.5em;font-size:.7em}
+.tiles{position:absolute;left:3%;top:56%;width:50%;display:grid;grid-template-columns:repeat(3,1fr);gap:.8em}
+.tile{height:3.3em;border-radius:.9em;background:var(--solid);font-weight:700;text-align:center;padding:0 .4em}
+.tile.add{opacity:.75}
+.hello{position:absolute;right:3%;top:34%;width:38%;padding:1em 1.2em;text-align:right}
+.nm{font-size:2.1em;font-weight:700;line-height:1.1}.hello p{margin:.5em 0;font-size:.85em;color:var(--mu)}.meta{font-size:.85em}.meta .i{width:1.1em;height:1.1em}
+.dnd{position:absolute;right:3%;top:24%;padding:.35em 1em;display:flex;align-items:center;gap:.5em;font-weight:700;font-size:.85em}.dnd .i{width:1.5em;height:1.5em}
+.nowx .wd{top:12%;height:36%}
+.brand{position:absolute;right:3%;top:3.5%;font-weight:700;letter-spacing:.1em}
+.logo{position:absolute;right:3%;top:9.5%;width:9em;height:4.6em;padding:.45em;display:flex;align-items:center;justify-content:center}.logo img{max-width:100%;max-height:100%;object-fit:contain}
+.logo.ph{border:.12em dashed var(--mu);border-radius:1.1em;color:var(--mu);font-size:.8em;font-weight:700;letter-spacing:.14em;text-align:center;line-height:1.2}
+.dock{position:absolute;left:3%;bottom:5%;display:flex;gap:.55em;padding:.35em;border-radius:3em;z-index:2}
+.d{position:relative;width:2.8em;height:2.8em;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center}
+.d .i{width:1.5em;height:1.5em}
+.d:focus::after{content:attr(data-l);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:.9em;padding:.15em .7em;border-radius:1em;background:var(--solid);color:var(--tx);font-size:.8em;white-space:nowrap;box-shadow:none}
+.bdg{position:absolute;top:-.25em;right:-.25em;min-width:1.4em;height:1.4em;padding:0 .2em;border-radius:1em;background:#d6247c;color:#fff;font-size:.8em;line-height:1.4em;text-align:center}
+.foot{position:absolute;right:3%;bottom:5.5%;display:flex;gap:.8em;align-items:center;font-size:.85em;z-index:2}.foot b{font-size:1.5em}
+.hd{display:flex;align-items:center;gap:.8em;margin-bottom:.8em;font-size:1.4em}.hd .i{width:1.3em;height:1.3em}.hd small{display:block;font-size:.6em;letter-spacing:.12em;color:var(--mu)}.hd h2{margin:0;font-size:1em}.sp{flex:1}
+.chips{display:flex;gap:.6em;margin-bottom:.8em;flex-wrap:nowrap}
+.chip{padding:.35em 1em;border-radius:2em;background:var(--chip);font-size:.85em;white-space:nowrap}.chip.on{background:var(--ac);color:var(--onac)}.chip .i{width:1.1em;height:1.1em;margin-right:.3em}
+.row{display:flex;gap:1em;overflow-x:auto;scrollbar-width:none;position:relative;padding:.7em .7em 1em}.row::-webkit-scrollbar{display:none}
+.card{flex:0 0 14em;height:17em;padding:.9em;display:flex;flex-direction:column}
+.card .im{position:relative;overflow:hidden;height:2.1em;border-radius:.27em;display:flex;align-items:center;justify-content:center;font-size:3em;margin-bottom:.2em}.card .im img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.card b{font-size:.95em}.card p{margin:.3em 0;font-size:.8em;color:var(--mu);flex:1;overflow:hidden}
+.pr{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.9em}.add{background:var(--chip);padding:.2em .7em;border-radius:1em;font-size:.9em}
+.rq{flex-basis:12em;height:10em}.dep{align-self:flex-start}
+.big{display:flex;justify-content:space-between;align-items:center;gap:1em;padding:1em 1.2em;margin-bottom:.8em}.big>div:first-child{flex:1;min-width:0}.qr.sm{width:7em}.big h3{margin:0;font-size:1.6em}.big p{margin:.3em 0 0;color:var(--mu);font-size:.85em}#idsc{white-space:pre-wrap}
+.th{flex:0 0 11em;height:7em;border-radius:.9em;display:flex;align-items:flex-end;padding:.5em;font-size:.85em;font-weight:700;color:#fff}
+#m{position:absolute;top:0;right:0;bottom:0;left:0;display:none;align-items:center;justify-content:center;background:rgba(8,14,24,.6);z-index:5}
+.box{width:76%;max-height:80%;overflow:auto;padding:1.6em 2em;background:var(--solid);border-radius:1.4em}
+.box h3{margin:0 0 .6em;font-size:1.3em}.box h3 .i{margin-right:.3em}.kv{display:grid;grid-template-columns:auto 1fr;gap:.2em 1em}.kv span{color:var(--mu)}
+.two{display:flex;gap:2em;align-items:center}.two>div:first-child{flex:1}.qr{width:12em;background:#fff;padding:.5em;border-radius:.8em;flex:none}.qr svg{display:block;width:100%;height:auto}.qr.big{width:14em}.qrs{display:flex;gap:1em;flex:none}.qrs .qr{width:10em}.qrs .qr:only-child{width:12em}
+.btn{display:inline-block;margin:.8em .6em 0 0;padding:.5em 1.2em;border-radius:2em;background:var(--ac);color:var(--onac);font-weight:700}
+.sysg{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em;margin:1em 0}.sb{margin:0;display:flex;flex-direction:column;align-items:center;gap:.2em;text-align:center}
+.slide{position:relative;height:3em;border-radius:3em;background:var(--chip);margin:1em 0;display:flex;align-items:center;justify-content:center;color:var(--mu)}
+.slide i{position:absolute;left:0;top:.4em;width:2.2em;height:2.2em;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.cols{display:flex;gap:2em}.cols>div{flex:1;min-width:0}.qb{display:flex;align-items:center;gap:.5em}.qb .chip{padding:.05em .7em}.stp{display:flex;align-items:center;gap:.7em;margin:.3em 0}.stp b{min-width:3.5em;text-align:center}.stp .chip{padding:.1em .9em}.card.off{opacity:.5}.qb .chip,.stp .chip{border:.08em solid var(--mu);font-size:1em}.box.wide{width:90%}
+.pg{margin:.6em 0 0;font-size:.85em;color:var(--mu)}.pm{display:flex;flex-wrap:wrap;gap:.5em;margin:.3em 0 0}.pm .chip{font-size:.9em;border:.08em solid var(--mu)}.li{display:flex;justify-content:space-between;padding:.3em 0;border-bottom:1px solid var(--chip)}.li .lm{min-width:0;flex:1}.li .st{margin-left:1em;white-space:nowrap;align-self:center;color:var(--ac)}.li .st.dn{color:var(--mu)}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast{position:absolute;right:3%;bottom:15%;padding:.6em 1.2em;border-radius:2em;background:var(--solid);font-size:.9em;display:none;z-index:6}
+#ss{position:absolute;top:0;right:0;bottom:0;left:0;z-index:9;background:#05080d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}#ss b{font-size:6em}#sw{position:relative;display:flex;flex-direction:column;align-items:center}#ss .lg{width:9em;height:4.6em;padding:.45em;margin-bottom:.8em;border-radius:1.1em;background:#fff;display:flex;align-items:center;justify-content:center}#ss .lg img{max-width:100%;max-height:100%;object-fit:contain}
+.note{max-width:1280px;font-size:.85rem;color:var(--mu);margin:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.61l-1.92-3.32a.5.5 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.5.5 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></symbol>
+<symbol id="i-screen" viewBox="0 0 24 24"><path d="M21 2H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7v2H8v2h8v-2h-2v-2h7a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm0 14H3V4h18v12z"/></symbol>
+<symbol id="i-dnd" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 3h10a2 2 0 0 1 2 2v16H5V5a2 2 0 0 1 2-2zm5 2.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM8 11h8v2H8zm0 4h8v2H8z"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 0 0-6 0zm-4-4l2 2a7.074 7.074 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></symbol>
+<symbol id="i-service" viewBox="0 0 24 24"><path d="M2 17h20v2H2zm11.84-9.21c.1-.24.16-.51.16-.79a2 2 0 0 0-4 0c0 .28.06.55.16.79C6.25 8.6 3.27 11.93 3 16h18c-.27-4.07-3.25-7.4-7.16-8.21z"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></symbol>
+<symbol id="i-tv" viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v2h8v-2h5a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 14H3V5h18v12z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><path d="M12.65 10A6 6 0 0 0 7 6a6 6 0 1 0 0 12c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></symbol>
+<symbol id="i-ban" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9A7.9 7.9 0 0 1 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1A7.9 7.9 0 0 1 20 12c0 4.42-3.58 8-8 8z"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96a2 2 0 0 0 2 2h12v-2H7.42a.25.25 0 0 1-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 4H5.21l-.94-2H1zm16 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></symbol>
+<symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M10 2a9.9 9.9 0 0 0-5 1.35C7.99 5.08 10 8.3 10 12s-2.01 6.92-5 8.65A9.9 9.9 0 0 0 10 22c5.52 0 10-4.48 10-10S15.52 2 10 2z"/></symbol>
+<symbol id="i-apps" viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></symbol>
+<symbol id="i-bt" viewBox="0 0 24 24"><path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></symbol>
+</defs></svg>
+<div class="stage"><div class="tv">
+ <section class="scr on" id="home">
+  <div class="g wx" id="wx"></div><div class="g wd" id="wd"></div><div class="tiles" id="tiles"></div>
+  <div class="g hello"><div class="nm" id="nm"></div><p id="msg"></p><div class="meta" id="meta"></div></div>
+  <div class="logo" id="logo"></div>
+  <div class="g dnd" id="dndI" hidden></div>
+ </section>
+ <section class="scr" id="rs"></section><section class="scr" id="rq"></section><section class="scr" id="in"></section>
+ <div class="brand" id="brand"></div>
+ <nav class="g dock" id="dock"></nav>
+ <div class="foot"><span id="ft"></span><b id="clk"></b></div>
+ <div id="m"><div class="box" id="box"></div></div>
+ <div id="toast"></div>
+ <div id="ss" hidden></div>
+</div></div>
+<p class="note">Lamora Sagan Yogyakarta · Hotel TV Guest Launcher. Keys: ← ↑ → ↓ move · Enter = OK · Esc / Backspace = Back · hold → on the Do Not Disturb slider. Content is placeholder: edit CONFIG at the top of the script, then run the build (see README).</p>
+<script src="vendor/qrcode.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+/* errors the page hit are counted and sent with the heartbeat, so support can see a TV that misbehaves */
+const BUILD='dev';   /* replaced with the build date by tools/build.mjs */
+const ERR={n:0,last:''},HB={ok:0,err:''};
+addEventListener('error',e=>{ERR.n++;ERR.last=String(e.message||'error').slice(0,100)+(e.lineno?' @'+e.lineno:'')});
+addEventListener('unhandledrejection',e=>{ERR.n++;ERR.last=String(e.reason&&e.reason.message||e.reason||'rejected').slice(0,100)});
+/* Settings that come from the TV app (provisioned over adb) or, when testing in a browser, from the URL. */
+const cfg=k=>{try{if(window.Android&&Android.cfg)return Android.cfg(k)||''}catch(e){}return new URLSearchParams(location.search).get(k)||''};
+const setPref=(k,v)=>{try{if(window.Android&&Android.setPref)Android.setPref(k,v)}catch(e){}};
+const A0=cfg('api');
+const API=/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)([:\/]|$)/.test(A0)?A0.replace(/\/$/,''):'';   /* https only (localhost allowed for testing) */
+const TOK=cfg('token'),AUTH=TOK?{Authorization:'Bearer '+TOK}:{};
+
+/* Facts that appear in more than one place: change them here once. */
+const F={breakfast:'06:30–10:00',pool:'07:00–20:00',poolAt:'Lobby level'};   /* spa: Alaya, pool: lobby level (confirmed). Hours are still SAMPLE. */
+/* CONFIG: in the real app this comes from your own server / CMS. Everything marked SAMPLE must be replaced before go-live
+   (the release build refuses to run while C.sample lists anything, or while the placeholder numbers are still in place). */
+const C={
+ sample:['menu','prices','transfer','facts'],   /* remove an entry once you have entered the real values */
+ hotel:{name:'LAMORA SAGAN',city:'Yogyakarta',ig:'@lamorasagan',web:'lamorasagan-yogyakarta.com',logo:'',ssid:'Lamora Sagan Yogyakarta',pass:'',portal:{user:'lamorasagan',pass:'lamora25',login:''},wa:'6281200000000',orderWa:'',reqWa:'',deptWa:{},tel:'(0274) 000-0000',ext:'0',addr:'Jl. Laksda Adisucipto, Sagan, Yogyakarta 55281, Indonesia',tz:'Asia/Jakarta',emergency:'112',hospital:'RS Bethesda',reviewUrl:''},
+ guest:{sal:'',name:'',room:'0000',type:'',smoke:'',msg:'It’s our pleasure to welcome you to our hotel. We will do everything in our power to make your stay most convenient and enjoyable.'},
+ /* [label, android package, optional TV input id]. A tile with neither is hidden. Live TV ('@live') opens the TV's own Live TV app: the system channel list first, then the packages listed (comma separated); hidden if the TV has none. */
+ apps:[['Live TV','com.android.tv,com.google.android.tv','@live'],['Spotify','com.spotify.tv.android',''],['Prime Video','com.amazon.amazonvideo.livingroom',''],['Netflix','com.netflix.ninja',''],['YouTube','com.google.android.youtube.tv','']],
+ wx:[],   /* weather rows [['Now','☀️',31],…]: filled from the hotel server (/weather); hidden while empty */
+ out:[],   /* menu items the kitchen has marked sold out (from the hotel server /soldout) */
+ tr:null,   /* next train departures and arrivals per station: filled from the hotel server (/trains); hidden while empty */
+ fl:[],   /* departures [['Garuda','GA 207','Jakarta','15:30','On time'],…]: filled from the hotel server (/flights); hidden while empty */
+ /* [title, text, department, request title or '@transfer'] */
+ promo:[['Jogja Heritage Breakfast','Buffet '+F.breakfast+' · Restaurant Sagan','Food & drink','Breakfast booking'],['Alaya Spa','Relax with a treatment by appointment','Front desk','Spa booking']],
+ promoEve:[['Late check-out','Stay a little longer. Ask for a later check-out.','Front desk','Late check-out'],['Airport & station transfer','Book your ride to the airport or a train station.','Transport','@transfer']],   /* shown the day before departure (--es depart YYYY-MM-DD) */
+ idle:{home:120000,ss:600000},
+ /* menuSrc 'server' (recommended): the menu, pictures and prices come from the hotel server, where F&B staff edit them on /staff/menu; the list below is then ignored. 'page': the list below is the menu (no server, WhatsApp ordering). */
+ menuSrc:'server',
+ menu:['All','Appetizer','Soup','Rice','Western','Dessert','Breakfast','Beverages','Minibar'],
+ food:[['🥗','Tofu Salad','Appetizer','Fried tofu, sprouts and peanut sauce.',35000],['🍲','Beef Soup','Soup','Clear broth with tender beef.',96000],['🍛','Chicken Rice','Rice','Steamed rice, grilled chicken, sambal.',45000],['🍜','Fried Noodles','Rice','Wok-fried noodles with egg.',38000],['🥪','Club Sandwich','Western','Triple-decker with fries.',68000],['🥞','Banana Pancake','Dessert','Warm pancakes, honey, banana.',33000],['🍟','Fries','Appetizer','Crispy fries with dip.',27000],['🍰','Cheesecake','Dessert','Baked, with berry sauce.',42000],
+  ['🍳','Nasi Goreng Breakfast','Breakfast','Fried rice, egg and crackers.',48000],['🥐','Continental Breakfast','Breakfast','Pastry, fruit, juice and coffee.',65000],['🍞','Toast & Eggs','Breakfast','Two eggs, toast, butter and jam.',42000],
+  ['☕','Coffee','Beverages','Hot or iced.',25000],['🍵','Iced Tea','Beverages','Sweet or unsweet.',18000],['🍊','Fresh Orange Juice','Beverages','Squeezed to order.',28000],['💧','Mineral Water','Beverages','600 ml bottle.',15000],
+  ['🥤','Soft Drink','Minibar','Can, from the minibar.',20000],['🥜','Mixed Nuts','Minibar','Small pack.',30000],['🍫','Chocolate Bar','Minibar','Small bar.',25000]],
+ kitchen:{open:'06:30',close:'22:30'},eta:'30–40 minutes',
+ /* CONFIRMED: service charge 10% of the price; tax 10% of (price + service charge) = 11% of the price; total = 121% of the price. [label, rate, applies to the running total (1) or to the subtotal (0)] */
+ charges:[['Service charge',0.10,0],['Tax',0.10,1]],
+ /* [id, label, group]  group 'room' = paid at the room / on the bill, 'online' = paid with the phone */
+ pay:[['cash','Cash','room'],['credit','Credit card','room'],['debit','Debit card','room'],['bill','Charge to room','room'],['qris','QRIS','online'],['ovo','OVO','online'],['shopeepay','ShopeePay','online'],['gopay','GoPay','online'],['dana','DANA','online']],
+ transfer:[['YIA Airport',350000],['Adisutjipto Airport (JOG)',150000],['Tugu Railway Station',90000],['Lempuyangan Railway Station',90000]],
+ /* [guest category, icon, title, text, department, optional '@transfer'] */
+ rcat:['All','Room','Repairs','Food & drink','Front desk','Transport','Safety'],
+ req:[['Room','🧺','Change linen','Fresh bed linen, please.','Housekeeping'],['Room','🛁','Clean bathroom','Request a bathroom clean.','Housekeeping'],['Repairs','❄️','AC not cold','The air conditioner is not cooling.','Engineering'],['Repairs','💡','Light bulb out','A lamp is not working.','Engineering'],['Repairs','🚰','Leaking tap','Please repair the tap.','Engineering'],['Repairs','📶','Weak Wi-Fi','Signal is weak in the room.','Engineering'],['Food & drink','🧊','Extra ice','Bring ice to the room.','FnB'],['Front desk','⏰','Wake-up call','Set a wake-up call for the morning.','Front desk','@wake'],['Front desk','🕐','Late check-out','Ask for a later check-out. Charges may apply.','Front desk'],['Front desk','🧳','Check-out request','Ask the front desk to prepare your bill.','Front desk'],['Transport','🚕','Airport & station transfer','Book a ride to the airport or a train station.','Concierge','@transfer'],['Transport','🚐','City shuttle','Request the hotel shuttle.','Shuttle'],['Safety','🔑','Key card issue','The door key is not working.','Security']],
+ /* [tab, [[title, text, optional 1 = show a map QR]]]; {ext} {emg} {hospital} are filled from the settings above */
+ tabs:[['Hotel Facility',[['Meeting Room A','Classroom 36 · U-shape 30 · Board 20 · 72 sqm'],['Meeting Room B','Classroom 48 · Theatre 70 · 96 sqm'],['Ballroom','Banquet 200 · Theatre 300 · 320 sqm'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Rooms Facility',[['In-room dining','Dial {ext} or use Room Service on this TV'],['Wi-Fi','Complimentary for all rooms and guests. Scan the QR code in the Wi-Fi screen.'],['Safe','Inside the wardrobe'],['Minibar','Prices are under Room Service › Minibar']]],['Emergency Procedure',[['Fire','Leave by the nearest stairs; do not use lifts.'],['Medical','Dial {ext} for the front desk.'],['Emergency number','{emg} · National emergency number'],['Nearest hospital','{hospital}'],['Assembly point','Front car park.']]],['Health & Wellness',[['Alaya Spa','By appointment'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Discover Yogyakarta',[['Malioboro Street','10 min by car',1],['Kraton Palace','12 min by car',1],['Prambanan Temple','30 min by car',1],['Borobudur Temple','60 min by car',1]]],['Getting Around',[['Yogyakarta Tugu Station','Also called Yogyakarta Station (YK). Most executive and business trains, such as Argo Lawu, Taksaka and Bima, and the airport train to YIA. Next to Malioboro.',1],['Lempuyangan Station','Station code LPN. Most economy trains and the Commuter Line to Solo. About 1.5 km from Tugu.',1],['Your train ticket','The ticket names your station: Tugu (YK) or Lempuyangan (LPN). Tickets and timetables: KAI Access app. We can book a transfer for you.'],['Yogyakarta International Airport (YIA)','Airport train from Tugu: about 35–45 minutes. Timetable: KA Bandara YIA or the KAI Access app. Or book our airport transfer.',1]]]]
+};
+const DEFMSG=C.guest.msg;
+let DEP=cfg('depart');   /* departure date of the current guest (YYYY-MM-DD): from the front desk via the server, or --es depart */
+const SRV=(cfg('menu')||C.menuSrc)=='server'&&!!API;
+/* menu managed on the server: the built-in sample list is never shown */
+if(SRV){C.food=[];C.menu=['All']}
+const S={pay:C.pay[0][0],busy:0,oid:0,pid:'',scr:'home',modal:null,dnd:false,cart:{},nq:{},rc:'All',qc:'All',tab:0,nt:0,msgs:[],seen:0,pend:0,rqAt:{},prev:null,p:0,tr:null,wcb:null,theme:'',lang:cfg('lang')=='id'?'id':'en',act:Date.now(),okc:0,stay:cfg('stay'),track:{},wk:null};
+let MY=null;   /* what this room ordered during the stay (GET /my) */
+const fmt=n=>'Rp'+n.toLocaleString('id-ID');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const digits=s=>String(s||'').replace(/\D/g,'');
+
+/* ---- Bahasa Indonesia: English text -> Indonesian. A text without an entry shows in English. ---- */
+const ID={'Home':'Beranda','Notifications':'Notifikasi','Settings':'Pengaturan','Screensaver':'Screensaver','Do Not Disturb':'Jangan Ganggu','Wi-Fi':'Wi-Fi','WhatsApp':'WhatsApp','Room Service':'Layanan Kamar','Request Service':'Permintaan Layanan','Hotel Info':'Info Hotel','Android TV':'Android TV','GUEST COMPANION':'PENDAMPING TAMU',
+'View order':'Lihat pesanan','Add':'Tambah','Close':'Tutup','Cancel':'Batal','Clear':'Kosongkan','Your order':'Pesanan Anda','Room':'Kamar','Your cart is empty.':'Keranjang Anda kosong.','Subtotal':'Subtotal','Total':'Total','Service charge':'Biaya layanan','Tax':'Pajak',
+'Notes for the kitchen':'Catatan untuk dapur','No spice':'Tanpa pedas','No onion':'Tanpa bawang','No nuts':'Tanpa kacang','Allergy: call me':'Alergi: hubungi saya','Kitchen closed':'Dapur tutup','Kitchen is closed. Opens':'Dapur tutup. Buka pukul','Added':'Ditambahkan',
+'Pay at your room':'Bayar di kamar','Pay online':'Bayar online','Cash':'Tunai','Credit card':'Kartu kredit','Debit card':'Kartu debit','Charge to room':'Tagih ke kamar',
+'Place order':'Pesan','Order on WhatsApp':'Pesan lewat WhatsApp','Book transfer':'Pesan antar-jemput','Book on WhatsApp':'Pesan lewat WhatsApp','Sending…':'Mengirim…','Could not send. Please try again or dial':'Gagal terkirim. Coba lagi atau hubungi',
+'Pay in cash when your order arrives.':'Bayar tunai saat pesanan tiba.','Pay with the card machine our team brings to your room.':'Bayar dengan mesin kartu yang dibawa staf kami ke kamar Anda.','Added to your room bill and settled at check-out.':'Ditambahkan ke tagihan kamar Anda dan dilunasi saat check-out.','A QR code appears next. Scan it with your phone to pay.':'Kode QR akan muncul. Pindai dengan ponsel Anda untuk membayar.','Our team will send you a payment link on WhatsApp.':'Tim kami akan mengirim tautan pembayaran lewat WhatsApp.','Pay in cash to the driver.':'Bayar tunai kepada pengemudi.','Pay by card at the front desk before pickup.':'Bayar dengan kartu di resepsionis sebelum dijemput.',
+'Send on WhatsApp':'Kirim lewat WhatsApp','1. Scan this code with your phone camera.':'1. Pindai kode ini dengan kamera ponsel Anda.','2. WhatsApp opens with your message already written. Tap Send.':'2. WhatsApp terbuka dengan pesan yang sudah tertulis. Ketuk Kirim.','It is not sent until you tap Send.':'Pesan belum terkirim sebelum Anda mengetuk Kirim.','Chat with':'Chat dengan','Back to my order':'Kembali','I’ve sent it':'Sudah saya kirim',
+'Order received':'Pesanan diterima','Booking received':'Pemesanan diterima','Reference':'Referensi','Estimated delivery':'Perkiraan pengantaran','Reception will reply on WhatsApp.':'Resepsionis akan membalas lewat WhatsApp.','Our team has received your order.':'Tim kami sudah menerima pesanan Anda.','Demo: nothing was sent.':'Demo: tidak ada yang terkirim.','Thank you. Watch WhatsApp for our reply.':'Terima kasih. Pantau WhatsApp untuk balasan kami.',
+'Pay with':'Bayar dengan','Open any banking or e-wallet app on your phone and scan this code.':'Buka aplikasi bank atau dompet digital di ponsel Anda dan pindai kode ini.','Order':'Pesanan','Waiting for payment…':'Menunggu pembayaran…','Payment received. Thank you!':'Pembayaran diterima. Terima kasih!','Payment failed or expired. Please order again or ask our team.':'Pembayaran gagal atau kedaluwarsa. Silakan pesan lagi atau hubungi tim kami.','Demo only: this code is not a real payment.':'Hanya demo: kode ini bukan pembayaran sungguhan.','We could not create the QR code. Our team will help you pay.':'Kode QR tidak dapat dibuat. Tim kami akan membantu pembayaran Anda.',
+'Requests sent':'Permintaan terkirim','Request sent':'Permintaan terkirim','Request sent (demo)':'Permintaan terkirim (demo)','You already requested this. Please wait a minute.':'Anda sudah mengajukan ini. Mohon tunggu semenit.','Book':'Pesan','PROMOTION':'PROMOSI','Welcome':'Selamat datang','Rate your stay':'Nilai menginap Anda','How was your stay so far?':'Bagaimana menginap Anda sejauh ini?','Thank you!':'Terima kasih!','Scan to tell others about your stay.':'Pindai untuk menceritakan pengalaman Anda.','We value your feedback.':'Kami menghargai masukan Anda.',
+'Airport transfer':'Antar-jemput bandara','To':'Tujuan','Day':'Hari','Today':'Hari ini','Tomorrow':'Besok','Pickup time':'Waktu penjemputan','Passengers':'Penumpang',
+'Theme':'Tema','Auto':'Otomatis','Light':'Terang','Dark':'Gelap','Language':'Bahasa',
+'Activate Do Not Disturb':'Aktifkan Jangan Ganggu','Hold → on your remote to activate, or press OK three times.':'Tahan → pada remote untuk mengaktifkan, atau tekan OK tiga kali.','Hold →':'Tahan →','Do Not Disturb is on':'Jangan Ganggu aktif','Turn off':'Matikan','Do Not Disturb is off':'Jangan Ganggu nonaktif',
+'Wi-Fi connection':'Koneksi Wi-Fi','Network':'Jaringan','Username':'Nama pengguna','After joining, a sign-in page opens. Enter:':'Setelah tersambung, halaman masuk akan terbuka. Isi:','Scan the first QR code to join, then the second to sign in.':'Pindai kode QR pertama untuk tersambung, lalu yang kedua untuk masuk.','Password':'Kata sandi','Scan the QR code to join automatically.':'Pindai kode QR untuk tersambung otomatis.','WhatsApp Receptionist':'Resepsionis WhatsApp','Telephone':'Telepon','Extension':'Ekstensi',
+'Native Android TV settings and inputs.':'Pengaturan dan input Android TV.','Switch the TV to another input.':'Pindahkan TV ke input lain.','All Apps':'Semua Aplikasi','Input':'Input','Display':'Tampilan','Bluetooth':'Bluetooth','Press the Home button on your remote to come back.':'Tekan tombol Home pada remote untuk kembali.','Launching':'Membuka','is not installed on this TV':'tidak terpasang di TV ini','is not set up yet':'belum diatur','Staff only on this TV':'Hanya untuk staf di TV ini','No video inputs found on this TV':'Tidak ada input video di TV ini',
+'Welcome! Breakfast is served':'Selamat datang! Sarapan disajikan pukul','Need a later check-out? Open Request Service and choose Late check-out.':'Butuh check-out lebih lambat? Buka Permintaan Layanan dan pilih Check-out lebih lambat.','Messages could not be loaded.':'Pesan tidak dapat dimuat.',
+'All':'Semua','Appetizer':'Pembuka','Soup':'Sup','Rice':'Nasi','Western':'Barat','Dessert':'Penutup','Breakfast':'Sarapan','Beverages':'Minuman','Minibar':'Minibar','Repairs':'Perbaikan','Food & drink':'Makanan & minuman','Front desk':'Resepsionis','Transport':'Transportasi','Safety':'Keamanan',
+'Tofu Salad':'Salad Tahu','Fried tofu, sprouts and peanut sauce.':'Tahu goreng, tauge, dan saus kacang.','Beef Soup':'Sup Daging Sapi','Clear broth with tender beef.':'Kuah bening dengan daging sapi empuk.','Chicken Rice':'Nasi Ayam','Steamed rice, grilled chicken, sambal.':'Nasi putih, ayam bakar, sambal.','Fried Noodles':'Mie Goreng','Wok-fried noodles with egg.':'Mie goreng dengan telur.','Triple-decker with fries.':'Sandwich tiga lapis dengan kentang goreng.','Banana Pancake':'Pancake Pisang','Warm pancakes, honey, banana.':'Pancake hangat, madu, pisang.','Fries':'Kentang Goreng','Crispy fries with dip.':'Kentang goreng renyah dengan saus.','Baked, with berry sauce.':'Dipanggang, dengan saus beri.','Nasi Goreng Breakfast':'Nasi Goreng Sarapan','Fried rice, egg and crackers.':'Nasi goreng, telur, dan kerupuk.','Continental Breakfast':'Sarapan Kontinental','Pastry, fruit, juice and coffee.':'Pastri, buah, jus, dan kopi.','Toast & Eggs':'Roti Bakar & Telur','Two eggs, toast, butter and jam.':'Dua telur, roti bakar, mentega, dan selai.','Coffee':'Kopi','Hot or iced.':'Panas atau dingin.','Iced Tea':'Es Teh','Sweet or unsweet.':'Manis atau tawar.','Fresh Orange Juice':'Jus Jeruk Segar','Squeezed to order.':'Diperas saat dipesan.','Mineral Water':'Air Mineral','600 ml bottle.':'Botol 600 ml.','Soft Drink':'Minuman Bersoda','Can, from the minibar.':'Kaleng, dari minibar.','Mixed Nuts':'Kacang Campur','Small pack.':'Kemasan kecil.','Chocolate Bar':'Cokelat Batang','Small bar.':'Ukuran kecil.',
+'Change linen':'Ganti seprai','Fresh bed linen, please.':'Mohon seprai bersih.','Clean bathroom':'Bersihkan kamar mandi','Request a bathroom clean.':'Mohon bersihkan kamar mandi.','AC not cold':'AC tidak dingin','The air conditioner is not cooling.':'AC tidak mendinginkan.','Light bulb out':'Lampu mati','A lamp is not working.':'Ada lampu yang tidak menyala.','Leaking tap':'Keran bocor','Please repair the tap.':'Mohon perbaiki keran.','Weak Wi-Fi':'Wi-Fi lemah','Signal is weak in the room.':'Sinyal lemah di kamar.','Extra ice':'Es batu tambahan','Bring ice to the room.':'Antar es batu ke kamar.','Late check-out':'Check-out lebih lambat','Ask for a later check-out. Charges may apply.':'Minta check-out lebih lambat. Mungkin dikenakan biaya.','Check-out request':'Permintaan check-out','Ask the front desk to prepare your bill.':'Minta resepsionis menyiapkan tagihan Anda.','Book a ride to the airport.':'Pesan antar ke bandara.','City shuttle':'Shuttle kota','Request the hotel shuttle.':'Minta shuttle hotel.','Key card issue':'Masalah kartu kunci','The door key is not working.':'Kunci pintu tidak berfungsi.',
+'Jogja Heritage Breakfast':'Sarapan Warisan Jogja','Javanese Spa Package':'Paket Spa Jawa','Stay a little longer. Ask for a later check-out.':'Menginap lebih lama. Minta check-out lebih lambat.','Book your ride to the airport.':'Pesan antar ke bandara.',
+'Hotel Facility':'Fasilitas Hotel','Rooms Facility':'Fasilitas Kamar','Emergency Procedure':'Prosedur Darurat','Health & Wellness':'Kesehatan & Kebugaran','Discover Yogyakarta':'Jelajahi Yogyakarta',
+'Meeting Room A':'Ruang Rapat A','Meeting Room B':'Ruang Rapat B','Ballroom':'Ballroom','In-room dining':'Makan di kamar','Dial {ext} or use Room Service on this TV':'Hubungi {ext} atau gunakan Layanan Kamar di TV ini','Scan the QR code in the Wi-Fi screen':'Pindai kode QR di layar Wi-Fi','Safe':'Brankas','Inside the wardrobe':'Di dalam lemari','Prices are under Room Service › Minibar':'Harga ada di Layanan Kamar › Minibar',
+'Fire':'Kebakaran','Leave by the nearest stairs; do not use lifts.':'Keluar lewat tangga terdekat; jangan gunakan lift.','Medical':'Medis','Dial {ext} for the front desk.':'Hubungi {ext} untuk resepsionis.','Emergency number':'Nomor darurat','Assembly point':'Titik kumpul','Front car park.':'Tempat parkir depan.','Nearest hospital':'Rumah sakit terdekat','{emg} · National emergency number':'{emg} · Nomor darurat nasional',
+'Spa':'Spa','Pool':'Kolam Renang','Menu is being updated':'Menu sedang diperbarui','Diagnostics':'Diagnostik','Wake-up call':'Panggilan bangun pagi','Wake me at':'Bangunkan saya pukul','Set a wake-up call for the morning.':'Atur panggilan bangun pagi.',
+'My orders':'Pesanan saya','Track my order':'Pantau pesanan saya','You have not ordered anything yet.':'Anda belum memesan apa pun.','Could not load. Please try again.':'Tidak dapat memuat. Silakan coba lagi.','Loading…':'Memuat…',
+'Received':'Diterima','Being prepared':'Sedang disiapkan','On its way to your room':'Dalam perjalanan ke kamar Anda','Delivered':'Terkirim','Cancelled':'Dibatalkan','Confirmed':'Dikonfirmasi','Your driver is on the way':'Sopir Anda dalam perjalanan','Completed':'Selesai','Being handled':'Sedang ditangani','Done':'Selesai',
+'Your order is being prepared':'Pesanan Anda sedang disiapkan','Your order is on its way':'Pesanan Anda dalam perjalanan','Your order has been delivered':'Pesanan Anda telah diantar','Your order was cancelled. Please contact us':'Pesanan Anda dibatalkan. Silakan hubungi kami','Your transfer is confirmed':'Transfer Anda dikonfirmasi','Your transfer is completed':'Transfer Anda selesai','Your transfer was cancelled. Please contact us':'Transfer Anda dibatalkan. Silakan hubungi kami',
+'The hotel system is not reachable right now. You can send this order on WhatsApp instead.':'Sistem hotel sedang tidak dapat dihubungi. Anda dapat mengirim pesanan ini melalui WhatsApp.','The hotel system is not reachable right now. You can send this request on WhatsApp instead.':'Sistem hotel sedang tidak dapat dihubungi. Anda dapat mengirim permintaan ini melalui WhatsApp.','Non-Smoking':'Bebas Rokok','Smoking':'Boleh Merokok',[DEFMSG]:'Dengan senang hati kami menyambut Anda di hotel kami. Kami akan melakukan yang terbaik agar masa menginap Anda nyaman dan menyenangkan.','Loading the menu…':'Memuat menu…','The menu could not be loaded. Trying again…':'Menu tidak dapat dimuat. Mencoba lagi…','Nothing in this category yet.':'Belum ada menu di kategori ini.','Removed from the menu':'Dihapus dari menu','Malioboro Street':'Jalan Malioboro','Kraton Palace':'Keraton','Prambanan Temple':'Candi Prambanan','Borobudur Temple':'Candi Borobudur','10 min by car':'10 menit naik mobil','12 min by car':'12 menit naik mobil','30 min by car':'30 menit naik mobil','60 min by car':'60 menit naik mobil'};
+const t=s=>(S.lang=='id'&&ID[s])||(window.__i18n&&S.lang=='id'&&/[a-z]/i.test(s)&&window.__i18n.push(s),s);
+const T2=s=>esc(t(s));
+const fx=s=>String(s).replace(/\{ext\}/g,C.hotel.ext).replace(/\{emg\}/g,C.hotel.emergency||'').replace(/\{hospital\}/g,C.hotel.hospital||'');
+
+/* ---- hotel time (the TV's own time zone is not trusted) ---- */
+const TZ=()=>C.hotel.tz||'Asia/Jakarta';
+const mkf=(l,o)=>{try{return new Intl.DateTimeFormat(l,{...o,timeZone:TZ()})}catch(e){return new Intl.DateTimeFormat(l,o)}};
+let fT;
+const hm=()=>{fT=fT||mkf('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});const p=fT.formatToParts(new Date()),g=k=>+p.find(x=>x.type==k).value;return g('hour')%24*60+g('minute')};
+const mm=s=>{const a=String(s).split(':');return +a[0]*60+ +a[1]};
+const hh=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const hdate=n=>mkf('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+n*864e5));
+const departEve=()=>!!DEP&&DEP==hdate(1);
+const kitchenOpen=()=>{const k=C.kitchen;if(!k)return true;const a=mm(k.open),b=mm(k.close),n=hm();return a<=b?n>=a&&n<b:(n>=a||n<b)};
+const closedMsg=()=>t('Kitchen is closed. Opens')+' '+C.kitchen.open;
+
+const ic=(n,c)=>`<svg class="i${c?' '+c:''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const WI={'☀':['sun','sun'],'⛅':['cloud','cloud'],'🌙':['moon','moon']};
+const wic=e=>{const w=WI[e.replace(/\uFE0F/g,'')];return w?ic(w[0],w[1]):`<span class="wi">${esc(e)}</span>`};
+const D=[['home','home','Home'],['notif','bell','Notifications'],['set','gear','Settings'],['ss','moon','Screensaver'],['dnd','dnd','Do Not Disturb'],['wifi','wifi','Wi-Fi'],['wa','chat','WhatsApp'],['rs','food','Room Service'],['rq','service','Request Service'],['info','info','Hotel Info'],['sys','tv','Android TV']];
+const dock=()=>{$('#dock').innerHTML=D.map(d=>`<button class="d" data-f data-go="${d[0]}" data-l="${esc(t(d[2]))}" aria-label="${esc(t(d[2]))}">${ic(d[1])}${d[0]=='notif'?'<span class="bdg" id="bdg"></span>':''}</button>`).join('');bdg()};
+const bdg=()=>{const b=$('#bdg');if(!b)return;b.textContent=S.nt;b.hidden=!S.nt};
+/* one wake-up per minute, aligned to the minute change */
+let ct;const tick=()=>{const t0=hh(hm());$('#clk').textContent=t0;const s=$('#sc');if(s)s.textContent=t0;
+ const w=$('#sw');if(w){const m=Math.floor(Date.now()/6e4);w.style.left=((m*7)%13-6)+'em';w.style.top=((m*5)%9-4)+'em'}   /* the screensaver moves a little every minute */
+ clearTimeout(ct);ct=setTimeout(tick,60500-Date.now()%60000)};
+let fi=0,FW='';const ft=()=>{const L=[C.hotel.ig,C.hotel.web];if(FW&&C.wx.length)L.push(t('Weather data')+': '+FW);$('#ft').textContent=L[fi++%L.length]};
+let tm;const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(tm);tm=setTimeout(()=>e.style.display='none',2200)};
+const qr=(x,lv)=>{if(!window.qrcode)return '<div style="aspect-ratio:1;display:grid;place-items:center;color:#555">QR unavailable</div>';const q=qrcode(0,lv||'M');q.addData(x);q.make();const n=q.getModuleCount();let p='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c+2} ${r+2}h1v1h-1z`;return `<svg viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges"><path d="${p}" fill="#000"/></svg>`};
+
+/* ---- talking to your server (only when an api address was provisioned) ---- */
+const api=async(path,method,body)=>{const c=new AbortController(),to=setTimeout(()=>c.abort(),8000);
+ try{const r=await fetch(API+path,{method,signal:c.signal,headers:{...(body?{'Content-Type':'application/json'}:{}),...AUTH,...(body&&body.id?{'Idempotency-Key':body.id}:{})},body:body?JSON.stringify(body):undefined});if(!r.ok){let e={st:r.status};try{e.b=await r.json()}catch(x){}throw e}return await r.json()}
+ finally{clearTimeout(to)}};
+const owa=()=>digits(C.hotel.orderWa||C.hotel.wa);
+const reqNum=d=>digits((C.hotel.deptWa||{})[d]||C.hotel.reqWa||C.hotel.wa);
+const WAMODE=()=>!API&&!!owa();
+const DEMO=()=>!API&&!owa();
+const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const oid=()=>S.oid||(S.oid=rid('o'));
+const guestTxt=()=>C.guest.name?` (${C.guest.name})`:'';
+Object.assign(ID,{[F.poolAt+' · '+F.pool]:'Lantai lobi · '+F.pool,['Buffet '+F.breakfast+' · Restaurant Sagan']:'Prasmanan '+F.breakfast+' · Restoran Sagan',
+'Cheesecake':'Kue Keju','Club Sandwich':'Club Sandwich','Classroom 36 · U-shape 30 · Board 20 · 72 sqm':'Gaya kelas 36 · Bentuk-U 30 · Rapat 20 · 72 m²','Classroom 48 · Theatre 70 · 96 sqm':'Gaya kelas 48 · Teater 70 · 96 m²','Banquet 200 · Theatre 300 · 320 sqm':'Perjamuan 200 · Teater 300 · 320 m²'});
+Object.assign(ID,{'Airport & station transfer':'Antar-jemput bandara & stasiun','Book a ride to the airport or a train station.':'Pesan antar ke bandara atau stasiun kereta.','Book your ride to the airport or a train station.':'Pesan antar ke bandara atau stasiun kereta.','Alaya Spa':'Alaya Spa','By appointment':'Dengan janji temu','Swimming Pool':'Kolam Renang','Relax with a treatment by appointment':'Nikmati perawatan dengan janji temu','Complimentary for all rooms and guests. Scan the QR code in the Wi-Fi screen.':'Gratis untuk semua kamar dan tamu. Pindai kode QR di layar Wi-Fi.','Complimentary Wi-Fi for all guests.':'Wi-Fi gratis untuk semua tamu.',
+'{hospital}':'{hospital}','Sold out':'Habis','Please remove it from your order.':'Mohon hapus dari pesanan Anda.','Scheduled times. Delays: KAI Access app.':'Jadwal resmi. Keterlambatan: aplikasi KAI Access.','Tugu: departures':'Tugu: keberangkatan','Tugu: arrivals':'Tugu: kedatangan','Lempuyangan: departures':'Lempuyangan: keberangkatan','Lempuyangan: arrivals':'Lempuyangan: kedatangan','Getting Around':'Transportasi','Yogyakarta Tugu Station':'Stasiun Yogyakarta (Tugu)','Also called Yogyakarta Station (YK). Most executive and business trains, such as Argo Lawu, Taksaka and Bima, and the airport train to YIA. Next to Malioboro.':'Disebut juga Stasiun Yogyakarta (YK). Sebagian besar kereta eksekutif dan bisnis, seperti Argo Lawu, Taksaka dan Bima, serta kereta bandara ke YIA. Dekat Malioboro.','Lempuyangan Station':'Stasiun Lempuyangan','Station code LPN. Most economy trains and the Commuter Line to Solo. About 1.5 km from Tugu.':'Kode stasiun LPN. Sebagian besar kereta ekonomi dan Commuter Line ke Solo. Sekitar 1,5 km dari Tugu.','Your train ticket':'Tiket kereta Anda','The ticket names your station: Tugu (YK) or Lempuyangan (LPN). Tickets and timetables: KAI Access app. We can book a transfer for you.':'Tiket mencantumkan stasiun Anda: Tugu (YK) atau Lempuyangan (LPN). Tiket dan jadwal: aplikasi KAI Access. Kami dapat memesankan antar-jemput.','Yogyakarta International Airport (YIA)':'Bandara Internasional Yogyakarta (YIA)','Airport train from Tugu: about 35–45 minutes. Timetable: KA Bandara YIA or the KAI Access app. Or book our airport transfer.':'Kereta bandara dari Tugu: sekitar 35–45 menit. Jadwal: KA Bandara YIA atau aplikasi KAI Access. Atau pesan antar-jemput bandara kami.','Tugu Railway Station':'Stasiun Tugu','Lempuyangan Railway Station':'Stasiun Lempuyangan','YIA Airport':'Bandara YIA','Adisutjipto Airport (JOG)':'Bandara Adisutjipto (JOG)',
+'Now':'Sekarang','On time':'Tepat waktu','Delayed':'Tertunda','Boarding':'Boarding','Gate closed':'Gerbang ditutup','Departed':'Berangkat','Cancelled':'Dibatalkan','Weather data':'Data cuaca','Live TV':'TV Langsung','DEPARTURES':'KEBERANGKATAN','Airline':'Maskapai','Flight':'Penerbangan','Time':'Waktu','Status':'Status','Choose a later time':'Pilih waktu yang lebih lambat','Open requests':'Permintaan terbuka','Back':'Kembali','Shown on this TV only. Please also tell reception.':'Hanya tampil di TV ini. Mohon beri tahu resepsionis juga.','Thank you':'Terima kasih','Welcome! Breakfast is served':'Selamat datang! Sarapan disajikan pukul','Housekeeping will service your room after 11:00.':'Tata graha akan membersihkan kamar Anda setelah pukul 11:00.'});
+const X=()=>`<button class="btn" data-f data-close>${T2('Close')}</button>`;
+const price=k=>C.food.find(f=>f[1]==k)[4];
+const NOTES=['No spice','No onion','No nuts','Allergy: call me'];
+
+/* ---------------- Home ---------------- */
+let swt;
+const has=p=>{try{return !(window.Android&&Android.installed)||!!Android.installed(p)}catch(e){return true}};
+const liveOK=p=>{try{return !(window.Android&&Android.hasLive)||!!Android.hasLive(p)}catch(e){return true}};
+const dndPill=()=>{$('#dndI').hidden=!S.dnd;$('#dndI').innerHTML=ic('dnd')+esc(t('Do Not Disturb'))};
+function home(){
+ const h=C.hotel,g=C.guest,PL=departEve()?C.promoEve.concat(C.promo):C.promo,hasWx=C.wx.length>0;
+ S.pl=PL;$('#brand').textContent=h.name;
+ const lg=$('#logo');lg.className=h.logo?'logo g':'logo ph';lg.innerHTML=h.logo?`<img src="${esc(h.logo)}" alt="${esc(h.name)}">`:'HOTEL<br>LOGO';
+ $('#home').classList.toggle('nowx',!hasWx);$('#wx').hidden=!hasWx;
+ if(hasWx)$('#wx').innerHTML=`<div><b>${esc(h.city)}</b></div>`+C.wx.map(w=>`<div>${esc(t(w[0]))}${wic(w[1])}<b>${w[2]}°C</b></div>`).join('');
+ const P=[];
+ if(C.fl.length)P.push(`<div><h4>${ic('plane')}${T2('DEPARTURES')}${C.flAp?' · '+esc(C.flAp):''}</h4><div class="fl">${['Airline','Flight','To','Time','Status'].map(x=>`<span class="h">${T2(x)}</span>`).join('')}${C.fl.map(r=>r.map((x,j)=>`<span>${esc(j==4?t(x):x)}</span>`).join('')).join('')}</div></div>`);
+ PL.forEach((p,i)=>P.push(`<button class="promo" data-f data-promo="${i}"><small>${T2('PROMOTION')}</small><b>${T2(p[0])}</b>${T2(p[1])}<span class="chip">${T2('Book')}</span></button>`));
+ const w=$('#wd');w.innerHTML='';w.hidden=!P.length;
+ const sw=()=>{if(!P.length)return;if(P.length<2&&w.innerHTML)return;if(w.contains(document.activeElement))return;w.innerHTML=P[S.p++%P.length]};
+ sw();clearInterval(swt);swt=setInterval(sw,8000);
+ const ap=C.apps.filter(a=>a[2]=='@live'?liveOK(a[1]):(a[1]||a[2])&&(a[2]||has(a[1])));
+ $('#tiles').innerHTML=ap.map(a=>`<button class="tile" data-f data-app="${esc(a[0])}" data-pkg="${esc(a[1])}" data-inp="${esc(a[2]||'')}">${esc(a[0])}</button>`).join('')+`<button class="tile" data-f data-rateopen>${ic('star')} ${T2('Rate your stay')}</button>`;
+ $('#nm').textContent=g.name?((g.sal?g.sal+' ':'')+g.name):t('Welcome');
+ $('#msg').textContent=t(g.msg);
+ $('#meta').innerHTML=[`${ic('key')} ${esc(g.room)}`,g.type&&esc(g.type),g.smoke&&`${ic('ban')} ${esc(t(g.smoke))}`].filter(Boolean).join(' &nbsp;|&nbsp; ');
+ dndPill();
+}
+const chips=(cats,cur,s)=>`<div class="chips">${cats.map(c=>`<button class="chip ${c==cur?'on':''}" data-f data-cat="${esc(c)}" data-s="${s}">${T2(c)}</button>`).join('')}</div>`;
+const cnt=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
+const cartTxt=()=>`${ic('cart')}${cnt()} · ${T2('View order')}`;
+const hd=(icn,title,right)=>`<div class="hd">${ic(icn)}<div><small>${T2('GUEST COMPANION')}</small><h2>${T2(title)}</h2></div><span class="sp"></span>${right||''}</div>`;
+
+/* ---------------- Room Service ---------------- */
+function rs(){
+ const open=kitchenOpen(),L=C.food.filter(f=>S.rc=='All'||f[2]==S.rc);
+ $('#rs').innerHTML=hd('food','Room Service',`<button class="chip" data-f data-cart>${cartTxt()}</button>`+(API?`<button class="chip" data-f data-myo>${T2('My orders')}</button>`:''))+(open?'':`<p class="mu">${esc(closedMsg())}</p>`)+chips(C.menu,S.rc,'rc')+(L.length?'':`<p class="mu">${T2(C.food.length?'Nothing in this category yet.':MST=='loading'?'Loading the menu…':MST=='fail'?'The menu could not be loaded. Trying again…':'Menu is being updated')}</p>`)+`<div class="row">${L.map(f=>`<button class="card g${open&&!C.out.includes(f[1])?'':' off'}" data-f data-add="${esc(f[1])}"><div class="im" style="background:hsl(${f[1].length*37} 55% 70%)">${esc(f[0])}${f[5]?`<img src="${esc(API+'/menu-img/'+f[5])}" alt="" decoding="async">`:''}</div><b>${T2(f[1])}</b><p>${T2(f[3])}</p><div class="pr">${fmt(f[4])}<span class="add">${C.out.includes(f[1])?T2('Sold out'):'＋ '+T2('Add')}</span></div></button>`).join('')}</div>`;
+}
+const pendTxt=()=>t('Requests sent')+': '+S.pend;
+function rq(){
+ const L=C.req.map((r,i)=>[r,i]).filter(x=>S.qc=='All'||x[0][0]==S.qc);
+ $('#rq').innerHTML=hd('service','Request Service',`<span class="chip" id="pend">${esc(pendTxt())}</span>`)+chips(C.rcat,S.qc,'qc')+`<div class="row">${L.map(([r,i])=>`<button class="card g rq" data-f data-req="${i}"><b>${r[1]} ${T2(r[2])}</b><p>${T2(r[3])}</p><span class="chip dep">${T2(r[0])}</span></button>`).join('')}</div>`;
+}
+/* ---------------- Hotel Info ---------------- */
+const TS=[['Tugu','Tugu'],['Lempuyangan','Lempuyangan']];
+const trainItems=()=>{const o=[];if(!C.tr)return o;for(const [k,n] of TS){const z=C.tr[k];if(!z)continue;
+ for(const [w,a] of [['dep','→'],['arr','←']]){if(z[w]&&z[w].length)o.push([n+': '+(w=='dep'?'departures':'arrivals'),z[w].map(r=>(r[3]?t('Tomorrow')+' ':'')+r[0]+'  '+r[1]+' '+a+' '+r[2]).join('\n')+'\n'+t('Scheduled times. Delays: KAI Access app.')])}}return o};
+const items=()=>(C.tabs[S.tab][0]=='Getting Around'?C.tabs[S.tab][1].concat(trainItems()):C.tabs[S.tab][1]).filter(x=>!(x[1]=='{hospital}'&&!C.hotel.hospital)&&!(/^\{emg\}/.test(x[1])&&!C.hotel.emergency));
+const info=i=>{const x=items()[i];if(!x)return;$('#it').textContent=t(x[0]);$('#idsc').textContent=fx(t(x[1]));const q=$('#iq');q.hidden=!x[2];if(x[2])q.innerHTML=qr('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x[0]+' '+C.hotel.city),'L')};
+function inf(){
+ $('#in').innerHTML=hd('info','Hotel Info')+`<div class="chips">${C.tabs.map((x,i)=>`<button class="chip ${i==S.tab?'on':''}" data-f data-tab="${i}">${T2(x[0])}</button>`).join('')}</div><div class="big g"><div><h3 id="it"></h3><p id="idsc"></p></div><div class="qr sm" id="iq" hidden></div></div><div class="row">${items().map((x,i)=>`<button class="th" data-f data-info="${i}" style="background:linear-gradient(135deg,hsl(${i*50+200} 55% 55%),hsl(${i*50+240} 55% 38%))">${T2(x[0])}</button>`).join('')}</div>`;
+ info(0);
+}
+const SCR={rs,rq,in:inf};
+function show(id){S.scr=id;if(id=='in')trainsLoad();if(id=='rs'){soldLoad();menuLoad()}$$('.scr').forEach(s=>s.classList.toggle('on',s.id==id));SCR[id]&&SCR[id]()}
+
+/* ---------------- dialogs ---------------- */
+function modal(html,id){if(!S.modal)S.prev=document.activeElement;S.modal=id;$('#box').className=id=='o'||id=='tr'?'box wide':'box';$('#box').innerHTML=html;$('#box').scrollTop=0;$('#m').style.display='flex';const f=$('#box [data-f]');f&&f.focus()}
+/* after a dialog closes, focus goes back to where it was; if that element was re-rendered, to the first item on screen */
+function closeM(){if(S.modal=='tr'||S.modal=='w2')S.tr=null;if(S.modal=='wk')S.wk=null;$('#m').style.display='none';S.modal=null;hold(false);if(PM){const r=PM;PM=null;applyMenu(r)}const cc=$('[data-cart]');if(cc)cc.innerHTML=cartTxt();const p=S.prev&&document.contains(S.prev)?S.prev:($('.scr.on [data-f]')||$('#dock [data-f]'));p&&p.focus()}
+const back=()=>{if(S.modal)closeM();else if(S.scr!='home')show('home')};
+const pmo=id=>C.pay.find(p=>p[0]==id)||C.pay[0];
+const pnote=(p,kind)=>p[2]=='online'?(WAMODE()?t('Our team will send you a payment link on WhatsApp.'):t('A QR code appears next. Scan it with your phone to pay.')):p[0]=='cash'?t(kind=='tr'?'Pay in cash to the driver.':'Pay in cash when your order arrives.'):p[0]=='bill'?t('Added to your room bill and settled at check-out.'):t(kind=='tr'?'Pay by card at the front desk before pickup.':'Pay with the card machine our team brings to your room.');
+const payHtml=(sel,attr)=>['room','online'].map(k=>{const l=C.pay.filter(p=>p[2]==k);return l.length?`<div class="pg">${T2(k=='room'?'Pay at your room':'Pay online')}</div><div class="pm">${l.map(p=>`<button class="chip${p[0]==sel?' on':''}" data-f ${attr}="${p[0]}">${T2(p[1])}</button>`).join('')}</div>`:''}).join('');
+const payMsg=pm=>pm[2]=='online'?pm[1]+' (please send the payment link)':pm[0]=='bill'?'Charge to room':pm[1]+' on delivery';
+const placeTxt=()=>t(WAMODE()?'Order on WhatsApp':'Place order')+' · '+t(pmo(S.pay)[1]);
+const trTxt=()=>t(WAMODE()?'Book on WhatsApp':'Book transfer')+' · '+t(pmo(S.tr?S.tr.pay:C.pay[0][0])[1]);
+/* subtotal, then each charge on the subtotal (0) or on the running total (1) */
+function calc(){const e=Object.entries(S.cart),sub=e.reduce((a,[k,q])=>a+q*price(k),0);let run=sub;const ln=C.charges.map(c=>{const a=Math.round((c[2]?run:sub)*c[1]);run+=a;return[c[0],a]});return{e,sub,ln,total:run}}
+function ord(foc){
+ const c=calc();
+ const left=c.e.map(([k,q],i)=>`<div class="li"><span>${q} × ${T2(k)}</span><span class="qb"><button class="chip" data-f data-dec="${i}" aria-label="−">−</button><button class="chip" data-f data-inc="${i}" aria-label="+">＋</button>${fmt(q*price(k))}</span></div>`).join('')
+  +(c.ln.length?`<div class="li"><span>${T2('Subtotal')}</span><span>${fmt(c.sub)}</span></div>`+c.ln.map(l=>`<div class="li"><span>${T2(l[0])}</span><span>${fmt(l[1])}</span></div>`).join(''):'')
+  +`<div class="li"><b>${T2('Total')}</b><b>${fmt(c.total)}</b></div><button class="chip" data-f data-clear>${T2('Clear')}</button>`;
+ const right=`<div class="pg">${T2('Notes for the kitchen')}</div><div class="pm">${NOTES.map(n=>`<button class="chip${S.nq[n]?' on':''}" data-f data-nq="${esc(n)}">${T2(n)}</button>`).join('')}</div>`+payHtml(S.pay,'data-pay')+`<p class="mu" id="pn">${esc(pnote(pmo(S.pay)))}</p><button class="btn" data-f data-place>${esc(placeTxt())}</button>${X()}`;
+ modal(`<h3>${ic('cart')} ${T2('Your order')} · ${T2('Room')} ${esc(C.guest.room)}</h3>${c.e.length?`<div class="cols"><div>${left}</div><div>${right}</div></div>`:`<p>${T2('Your cart is empty.')}</p>${X()}`}`,'o');
+ const f=$(foc||'#box [data-pay].on');f&&f.focus()}
+
+/* One path for orders, transfers: your server when an api address is set, else a WhatsApp message the guest sends, else demo. */
+function waDlg(msg,num,back,done,bl,note){
+ const u='https://wa.me/'+num+'?text='+encodeURIComponent(msg);S.wcb={back,done};
+ modal(`<h3>${ic('chat')} ${T2('Send on WhatsApp')}</h3>${note?`<p class="mu">${T2(note)}</p>`:''}<div class="two"><div><p>${T2('1. Scan this code with your phone camera.')}<br>${T2('2. WhatsApp opens with your message already written. Tap Send.')}</p><p><b>${T2('It is not sent until you tap Send.')}</b></p><p class="mu">${T2('Chat with')} +${esc(num)}</p><button class="btn" data-f data-waback>${T2(bl||'Back to my order')}</button><button class="btn" data-f data-wadone>${T2('I’ve sent it')}</button></div><div class="qr big"${u.length>330?' style="width:17em"':''}>${qr(u,'L')}</div></div>`,'w2')}
+function confirmDlg(title,o,lines,note){
+ modal(`<h3>${ic('cart')} ${T2(title)}</h3><div class="kv"><span>${T2('Reference')}</span><b>${esc(o.id.toUpperCase())}</b>${(lines||[]).map(l=>`<span>${T2(l[0])}</span><b>${esc(l[1])}</b>`).join('')}</div>${note?`<p class="mu">${T2(note)}</p>`:''}${X()}${API&&S.track[o.id]?`<button class="btn" data-f data-myo>${T2('Track my order')}</button>`:''}`,'ok')}
+const waDone=(o,x)=>()=>{x.clear();closeM();x.after();confirmDlg(x.title,o,[],'Reception will reply on WhatsApp.')};
+const SRVDOWN=e=>!e||!e.st||e.st>=500;   /* no answer at all, or the server itself is failing: not a refusal of this order */
+async function go(o,x){
+ if(!API&&x.num){waDlg(x.msg,x.num,x.back,waDone(o,x));return}
+ if(S.busy){toast(t('Sending…'));return}
+ S.busy=1;const bt=$('#box [data-place],#box [data-trgo]');if(bt)bt.textContent=t('Sending…');
+ let r={id:o.id};
+ try{if(API)r=await api(x.path,'POST',o);else if(o.online)r={pay:{value:'DEMO-'+o.id.toUpperCase()}}}
+ catch(e){S.busy=0;if(bt&&bt.isConnected)bt.textContent=x.label();const so=e&&e.b&&Array.isArray(e.b.soldOut)?e.b.soldOut.filter(n=>typeof n=='string').slice(0,5):[];if(so.length){C.out=C.out.concat(so);toast(t('Sold out')+': '+so.map(t).join(', ')+'. '+t('Please remove it from your order.'));return}
+  if(SRVDOWN(e)&&x.num){waDlg(x.msg,x.num,x.back,waDone(o,x),'','The hotel system is not reachable right now. You can send this order on WhatsApp instead.');return}
+  toast(t('Could not send. Please try again or dial')+' '+C.hotel.ext);return}
+ S.busy=0;x.clear();if(x.path=='/orders')S.track[o.id]='new';if(S.modal)closeM();x.after();
+ if(o.online&&r&&r.pay&&r.pay.value)payDlg(o,r.pay.value,x);
+ else confirmDlg(x.title,o,x.lines,o.online?'We could not create the QR code. Our team will help you pay.':API?'Our team has received your order.':'Demo: nothing was sent.')}
+function place(){
+ if(!kitchenOpen()){toast(closedMsg());return}
+ const c=calc();if(!c.e.length)return;
+ const pm=pmo(S.pay),notes=NOTES.filter(n=>S.nq[n]);
+ const o={id:oid(),type:'food',room:C.guest.room,guest:C.guest.name,items:c.e.map(([k,q])=>({name:k,qty:q,price:price(k)})),notes,sub:c.sub,charges:c.ln.map(l=>({label:l[0],amount:l[1]})),total:c.total,payment:pm[0],online:pm[2]=='online'};
+ const msg=`Room service, Room ${o.room}${guestTxt()}\n`+o.items.map(i=>`${i.qty}x ${i.name}`).join('\n')+(notes.length?`\nNotes: ${notes.join(', ')}`:'')+`\nTotal ${fmt(o.total)}${c.ln.length?' (incl. service & tax)':''}\nPay: ${payMsg(pm)}\nRef ${o.id.toUpperCase()}`;
+ go(o,{path:'/orders',num:owa(),msg,back:()=>ord(),clear:()=>{S.cart={};S.nq={};S.oid=0},after:()=>{rs();const b=$('[data-cart]');b&&b.focus()},title:'Order received',lines:[['Estimated delivery',S.lang=='id'?String(C.eta).replace(/\bminutes?\b/gi,'menit').replace(/\bhours?\b/gi,'jam'):C.eta]],label:placeTxt})}
+function payDlg(o,v,x){const p=pmo(o.payment);S.pid=o.id;
+ modal(`<h3>${ic('cart')} ${T2('Pay with')} ${T2(p[1])}</h3><div class="two"><div><div class="kv"><span>${T2('Order')}</span><b>${esc(o.id.toUpperCase())}</b><span>${T2('Total')}</span><b>${fmt(o.total)}</b></div><p class="mu">${T2('Open any banking or e-wallet app on your phone and scan this code.')}</p><p id="ps">${T2(API?'Waiting for payment…':'Demo only: this code is not a real payment.')}</p>${X()}</div><div class="qr">${qr(v)}</div></div>`,'p');
+ if(API)poll(o.id,0)}
+/* the server (not this page) learns of payment from the payment provider; the TV only shows the result */
+function poll(id,n){setTimeout(async()=>{
+ if(S.modal!='p'||S.pid!=id||n>120)return;let st='';
+ try{const r=await api('/orders/'+encodeURIComponent(id),'GET');st=r.payment}catch(e){}
+ const el=$('#ps');if(S.modal!='p'||S.pid!=id||!el)return;
+ if(st=='paid')el.textContent=t('Payment received. Thank you!');
+ else if(st=='failed'||st=='expired')el.textContent=t('Payment failed or expired. Please order again or ask our team.');
+ else poll(id,n+1)},5000)}
+
+/* ---------------- airport transfer ---------------- */
+function transferDlg(k){
+ if(!S.tr){let m=Math.ceil((hm()+120)/30)*30;S.tr={dest:0,day:m>=1440?1:0,time:m%1440,pax:1,pay:C.pay[0][0],id:0}}
+ const s=S.tr,stp=(a,v)=>`<div class="stp"><button class="chip" data-f data-tr="${a}:-1">−</button><b>${v}</b><button class="chip" data-f data-tr="${a}:1">＋</button></div>`;
+ modal(`<h3>${ic('plane')} ${T2('Airport & station transfer')} · ${T2('Room')} ${esc(C.guest.room)}</h3><div class="cols"><div><div class="pg">${T2('To')}</div><div class="pm">${C.transfer.map((x,i)=>`<button class="chip${i==s.dest?' on':''}" data-f data-tr="dest:${i}">${esc(t(x[0]))} · ${fmt(x[1])}</button>`).join('')}</div><div class="pg">${T2('Day')}</div><div class="pm">${['Today','Tomorrow'].map((x,i)=>`<button class="chip${i==s.day?' on':''}" data-f data-tr="day:${i}">${T2(x)}</button>`).join('')}</div><div class="pg">${T2('Pickup time')}</div>${stp('time',hh(s.time))}<div class="pg">${T2('Passengers')}</div>${stp('pax',s.pax)}</div><div>${payHtml(s.pay,'data-trpay')}<p class="mu" id="pn">${esc(pnote(pmo(s.pay),'tr'))}</p><div class="li"><b>${T2('Total')}</b><b>${fmt(C.transfer[s.dest][1])}</b></div><button class="btn" data-f data-trgo>${esc(trTxt())}</button>${X()}</div></div>`,'tr');
+ const f=$(k?`#box [data-tr="${k}"]`:'#box [data-trpay].on');f&&f.focus()}
+function bookTr(){
+ const s=S.tr,d=C.transfer[s.dest],pm=pmo(s.pay),date=hdate(s.day);
+ if(s.day==0&&s.time<=hm()){toast(t('Choose a later time'));return}
+ const o={id:s.id||(s.id=rid('t')),type:'transfer',room:C.guest.room,guest:C.guest.name,dest:d[0],date,time:hh(s.time),pax:s.pax,flight:'',price:d[1],total:d[1],payment:pm[0],online:pm[2]=='online'};
+ const msg=`Airport & station transfer, Room ${o.room}${guestTxt()}\nTo: ${d[0]}\nPickup: ${date} ${o.time}\nPassengers: ${o.pax}\nFlight no.: ______\nPrice ${fmt(d[1])}\nPay: ${payMsg(pm)}\nRef ${o.id.toUpperCase()}`;
+ go(o,{path:'/orders',num:reqNum('Concierge'),msg,back:()=>transferDlg(),clear:()=>{S.tr=null},after:()=>{},title:'Booking received',lines:[['To',d[0]],['Pickup',date+' '+o.time]],label:trTxt})}
+
+/* ---------------- requests ---------------- */
+const pendUpd=()=>{const p=$('#pend');if(p)p.textContent=pendTxt()};
+function request(r){
+ if(r[5]=='@transfer'){transferDlg();return}
+ if(r[5]=='@wake'){wakeDlg();return}
+ askReq(r[2],r[4],r[3])}
+function askReq(title,dept,text,key){
+ const now=Date.now(),kk=key||title;
+ if(S.rqAt[kk]&&now-S.rqAt[kk]<60000){toast(t('You already requested this. Please wait a minute.'));return}
+ const o={id:rid('r'),type:'request',room:C.guest.room,guest:C.guest.name,title,dept,text},ok=()=>{S.rqAt[kk]=Date.now();S.pend++;pendUpd()};
+ const wa=()=>{const n=reqNum(dept);if(!n)return false;
+  waDlg(`Request, Room ${o.room}${guestTxt()}\n${title}\n${text}\nDept: ${dept}\nRef ${o.id.toUpperCase()}`,n,()=>closeM(),()=>{ok();closeM();toast(t('Thank you. Watch WhatsApp for our reply.'))},'Cancel',API?'The hotel system is not reachable right now. You can send this request on WhatsApp instead.':'');return true};
+ if(API){S.rqAt[kk]=now;api('/requests','POST',o).then(()=>{S.pend++;pendUpd();toast(t('Request sent')+' · '+t(dept))},e=>{delete S.rqAt[kk];if(SRVDOWN(e)&&wa())return;toast(t('Could not send. Please try again or dial')+' '+C.hotel.ext)});return}
+ if(wa())return;
+ ok();toast(t('Request sent (demo)'))}
+function promo(i){const p=S.pl[i];if(!p)return;if(p[3]=='@transfer')transferDlg();else askReq(p[3],p[2],p[1])}
+
+/* ---------------- wake-up call ---------------- */
+function wakeDlg(){
+ const all=[];for(let x=180;x<=660;x+=30)all.push(x);                 /* 03:00 to 11:00: early flights from YIA to a late sleeper */
+ const ahead=all.filter(x=>x>hm()+10);                                  /* what is still to come today */
+ if(!S.wk)S.wk={day:ahead.length&&hm()<240?0:1};                        /* small hours: the next morning is today; otherwise tomorrow */
+ if(!ahead.length)S.wk.day=1;
+ const s=S.wk,T=s.day?all:ahead;
+ modal(`<h3>${ic('bell')} ${T2('Wake-up call')} · ${T2('Room')} ${esc(C.guest.room)}</h3><div class="pg">${T2('Day')}</div><div class="pm">${[[0,'Today'],[1,'Tomorrow']].filter(d=>d[0]||ahead.length).map(d=>`<button class="chip${d[0]==s.day?' on':''}" data-f data-wk="day:${d[0]}">${T2(d[1])} · ${myDay(hdate(d[0]),1)}</button>`).join('')}</div><div class="pg">${T2('Wake me at')}</div><div class="pm">${T.map(x=>`<button class="chip" data-f data-wk="at:${x}">${hh(x)}</button>`).join('')}</div>${X()}`,'wk');
+ const f=$('#box [data-wk="day:'+s.day+'"]');f&&f.focus()}
+function wakeGo(a,v){
+ if(!S.wk)return;
+ if(a=='day'){S.wk.day=v;wakeDlg();return}
+ const day=S.wk.day,dt=new Date(hdate(day)+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+ closeM();askReq('Wake-up call','Front desk',hh(v)+' · '+(day?'tomorrow':'today')+', '+dt,'wake'+day+v)}
+
+/* ---------------- my orders: what this room ordered and where it is now ---------------- */
+const MYL={food:{new:'Received',preparing:'Being prepared',ready:'On its way to your room',delivered:'Delivered',cancelled:'Cancelled'},transfer:{new:'Received',preparing:'Confirmed',ready:'Your driver is on the way',delivered:'Completed',cancelled:'Cancelled'},request:{new:'Received',doing:'Being handled',done:'Done'}};
+const MYT={food:{preparing:'Your order is being prepared',ready:'Your order is on its way',delivered:'Your order has been delivered',cancelled:'Your order was cancelled. Please contact us'},transfer:{preparing:'Your transfer is confirmed',ready:'Your driver is on the way',delivered:'Your transfer is completed',cancelled:'Your transfer was cancelled. Please contact us'}};
+const myDay=(d,wd)=>d?new Date(d+'T00:00:00Z').toLocaleDateString(S.lang=='id'?'id-ID':'en-GB',Object.assign(wd?{weekday:'short'}:{},{day:'numeric',month:'short',timeZone:'UTC'})):'';
+const myTime=at=>{const d=new Date(at),day=mkf('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d);return(day==hdate(0)?'':myDay(day)+' ')+mkf('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)};
+const myActive=()=>Object.values(S.track).some(x=>x=='new'||x=='preparing'||x=='ready');
+async function myLoad(){if(!API)return null;
+ try{const r=await api('/my','GET');if(!r||!Array.isArray(r.orders)||!Array.isArray(r.requests))return MY;MY=r;
+  for(const o of r.orders){if(Date.now()-Date.parse(o.at)>3*36e5){delete S.track[o.id];continue}const p=S.track[o.id];S.track[o.id]=o.status;const m=p&&p!==o.status&&MYT[o.type]&&MYT[o.type][o.status];if(m)toast(t(m))}
+  return r}catch(e){return MY}}
+function myBody(r){
+ const its=a=>a.slice(0,3).map(i=>i.qty+'x '+t(i.name)).join(', ')+(a.length>3?' +'+(a.length-3):''),
+  wk=q=>{const m=/^(\d\d:\d\d) · (today|tomorrow)\b/.exec(q.text||'');return m?' · '+m[1]+' · '+t(m[2]=='today'?'Today':'Tomorrow').toLowerCase():''},
+  rows=r.orders.map(o=>({at:o.at,k:o.type,id:o.id,st:o.status,tt:o.total,l:o.type=='transfer'?myDay(o.date)+' '+(o.time||'')+' · '+t('Transfer')+' · '+t(o.dest||''):its(o.items||[])}))
+  .concat(r.requests.map(q=>({at:q.at,k:'request',id:q.id,st:q.status,tt:null,l:t(q.title)+(q.title=='Wake-up call'?wk(q):'')}))).sort((a,b)=>a.at<b.at?1:-1).slice(0,5);
+ return rows.length?rows.map(x=>`<div class="li"><div class="lm"><b>${esc(x.id.toUpperCase())}</b> · ${myTime(x.at)}<span class="mu ell">${esc(x.l)}${x.tt!=null?' · '+fmt(x.tt):''}</span></div><b class="st${x.st=='delivered'||x.st=='done'||x.st=='cancelled'?' dn':''}">${T2((MYL[x.k]||{})[x.st]||x.st)}</b></div>`).join(''):`<p class="mu">${T2('You have not ordered anything yet.')}</p>`}
+let MYG=0;   /* which opening of My orders is refreshing itself: a dialog closed and opened again must not start a second refresh chain */
+async function myDlg(){
+ const gen=++MYG;
+ modal(`<h3>${ic('cart')} ${T2('My orders')}</h3><div id="myb"><p class="mu">${T2('Loading…')}</p></div>${X()}`,'myo');
+ const draw=r=>{const b=$('#myb');if(gen==MYG&&S.modal=='myo'&&b)b.innerHTML=r?myBody(r):`<p class="mu">${T2('Could not load. Please try again.')}</p>`};
+ draw(await myLoad());
+ const again=()=>setTimeout(async()=>{if(gen!=MYG||S.modal!='myo')return;draw(await myLoad());again()},15000);again()}
+
+/* ---------------- rate your stay ---------------- */
+function rateDlg(){modal(`<h3>${ic('star')} ${T2('Rate your stay')}</h3><p>${T2('How was your stay so far?')}</p><div class="pm">${[1,2,3,4,5].map(n=>`<button class="chip" data-f data-rate="${n}">${n} ★</button>`).join('')}</div>${X()}`,'rate')}
+function thanks(n){const u=C.hotel.reviewUrl;modal(`<h3>${T2('Thank you!')}</h3>${u&&n>=4?`<div class="two"><div><p>${T2('Scan to tell others about your stay.')}</p>${X()}</div><div class="qr">${qr(u)}</div></div>`:`<p>${T2('We value your feedback.')}</p>${X()}`}`,'thx')}
+function rate(n){
+ const o={id:rid('f'),type:'feedback',room:C.guest.room,guest:C.guest.name,rating:n};
+ if(API){api('/feedback','POST',o).then(()=>thanks(n),()=>toast(t('Could not send. Please try again or dial')+' '+C.hotel.ext));return}
+ const num=reqNum('Front desk');
+ if(num)waDlg(`Feedback, Room ${o.room}${guestTxt()}\nRating ${n}/5\nRef ${o.id.toUpperCase()}`,num,rateDlg,()=>thanks(n),'Back');
+ else thanks(n)}
+
+/* ---------------- Do Not Disturb ---------------- */
+function setDND(v,quiet){S.dnd=v;dndPill();
+ /* the TV app keeps this across leaving to Netflix etc. */
+ if(window.Android&&typeof Android.setDnd=='function')Android.setDnd(v);
+ if(quiet)return;
+ if(API)api('/rooms/'+encodeURIComponent(C.guest.room)+'/dnd','POST',{enabled:v}).catch(()=>{});
+ v?modal(`<h3>Your room is now set to “Do Not Disturb”.</h3><small>Just now</small><p>This status indicates that the guest does not wish to be disturbed. Hotel staff should refrain from contacting or visiting the room during this time.</p><p>Status ini menandakan bahwa tamu tidak ingin diganggu. Staf hotel diharapkan tidak menghubungi atau mengunjungi kamar selama status ini aktif.</p>${API?'':`<p class="mu">${T2('Shown on this TV only. Please also tell reception.')}</p>`}${X()}`,'dd'):toast(t('Do Not Disturb is off'))}
+/* ---------------- notifications ---------------- */
+const unread=()=>{S.nt=API?S.msgs.filter(m=>m.id>S.seen).length:0;bdg()};
+async function loadMsgs(){if(!API)return;try{const r=await api('/rooms/'+encodeURIComponent(C.guest.room)+'/messages','GET');S.msgs=(r.messages||[]).slice(0,20);S.fail=0}catch(e){S.fail=1}unread()}
+const welcomeMsgs=()=>[t('Welcome! Breakfast is served')+' '+F.breakfast+'.',t('Housekeeping will service your room after 11:00.'),t('Need a later check-out? Open Request Service and choose Late check-out.')];
+const A={
+ notif(){
+  if(API&&S.msgs.length){S.seen=Math.max(S.seen,...S.msgs.map(m=>m.id));setPref('seen',String(S.seen));unread()}
+  const L=API&&S.msgs.length?S.msgs.map(m=>esc(m.text)):welcomeMsgs().map(esc);
+  modal(`<h3>${ic('bell')}${T2('Notifications')}</h3>${L.map(x=>`<div class="li">${x}</div>`).join('')}${API&&S.fail&&!S.msgs.length?`<p class="mu">${T2('Messages could not be loaded.')}</p>`:''}${X()}`,'n')},
+ set(f){modal(`<h3>${ic('gear')}${T2('Settings')}</h3><div class="pg">${T2('Theme')}</div><div class="pm">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(x=>`<button class="chip${S.theme==x[0]?' on':''}" data-f data-theme="${x[0]}">${T2(x[1])}</button>`).join('')}</div><div class="pg">${T2('Language')}</div><div class="pm">${[['en','English'],['id','Bahasa Indonesia']].map(x=>`<button class="chip${S.lang==x[0]?' on':''}" data-f data-lang="${x[0]}">${x[1]}</button>`).join('')}</div>${X()}`,'s');
+  const e=$(f?`#box [data-lang="${f}"]`:'#box [data-theme].on');e&&e.focus()},
+ ss(){$('#ss').innerHTML=`<div id="sw">${C.hotel.logo?`<div class="lg"><img src="${esc(C.hotel.logo)}" alt=""></div>`:''}<b id="sc"></b><span>${esc(C.hotel.name)}</span></div>`;$('#ss').hidden=false;tick()},
+ dnd(){S.dnd?modal(`<h3>${ic('dnd')}${T2('Do Not Disturb is on')}</h3><button class="btn" data-f data-dndoff>${T2('Turn off')}</button>${X()}`,'d2'):(S.okc=0,modal(`<h3>${T2('Activate Do Not Disturb')}</h3><div>${T2('Hold → on your remote to activate, or press OK three times.')}</div><div class="slide" id="sl" tabindex="0" data-f><i id="kn"></i>${T2('Hold →')}</div><p class="mu" id="okh"></p><button class="btn" data-f data-close>${T2('Cancel')}</button>`,'dnd'))},
+ wifi(){const h=C.hotel,P=h.portal||{},pw=cfg('wifipass')||h.pass||'',q=s=>String(s).replace(/([\\;,:"])/g,'\\$1'),
+  au=P.login&&P.user?P.login.replace('{user}',encodeURIComponent(P.user)).replace('{pass}',encodeURIComponent(P.pass||'')):'',
+  j=qr(pw?`WIFI:T:WPA;S:${q(h.ssid)};P:${q(pw)};;`:`WIFI:T:nopass;S:${q(h.ssid)};;`);
+  modal(`<h3>${ic('wifi')}${T2('Wi-Fi connection')}</h3><div class="two"><div><div class="kv"><span>${T2('Network')}</span><b>${esc(h.ssid)}</b>${pw?`<span>${T2('Password')}</span><b>${esc(pw)}</b>`:''}</div><p>${T2('Complimentary Wi-Fi for all guests.')}</p>${P.user?`<p class="mu">${T2('After joining, a sign-in page opens. Enter:')}</p><div class="kv"><span>${T2('Username')}</span><b>${esc(P.user)}</b><span>${T2('Password')}</span><b>${esc(P.pass||'')}</b></div>`:''}<p class="mu">${T2(au?'Scan the first QR code to join, then the second to sign in.':'Scan the QR code to join automatically.')}</p>${X()}</div><div class="qrs"><div class="qr">${j}</div>${au?`<div class="qr">${qr(au)}</div>`:''}</div></div>`,'w')},
+ wa(){const h=C.hotel;modal(`<h3>${ic('chat')}${T2('WhatsApp Receptionist')}</h3><div class="two"><div><div class="kv"><span>WhatsApp</span><b>+${esc(h.wa)}</b><span>${T2('Telephone')}</span><b>${esc(h.tel)}</b><span>${T2('Extension')}</span><b>${esc(h.ext)}</b></div><p class="mu">${esc(h.addr)}</p>${X()}</div><div class="qr">${qr('https://wa.me/'+h.wa+'?text='+encodeURIComponent("Hello, I'm in room "+C.guest.room),'L')}</div></div>`,'a')},
+ diag(){
+  const rows=[['Room',C.guest.room],['App version',cfg('version')||'(browser)'],['Page build',BUILD],['Server',API?API.replace(/^https?:\/\//,''):'none (demo or WhatsApp)'],['TV token',TOK?'set':'missing'],
+   ['Menu',SRV?MST+' · rev '+(C.rev||0)+' · '+C.food.length+' items':'built in'],['Heartbeat',HB.ok?'sent '+Math.round((Date.now()-HB.ok)/1000)+' s ago':HB.err||'not sent yet'],
+   ['Messages',API?S.fail?'failing':'OK':'no server'],['Guest stay',S.stay?S.stay:'none'],['Page errors',ERR.n+(ERR.last?' · '+ERR.last:'')],['Screen',innerWidth+'×'+innerHeight+' @'+devicePixelRatio],
+   ['WebView',(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||'?'],['Hotel time',hh(hm())],['Language · theme',S.lang+' · '+S.theme]];
+  modal(`<h3>${ic('info')} Diagnostics</h3><div class="kv">${rows.map(r=>`<span>${esc(r[0])}</span><b>${esc(r[1])}</b>`).join('')}</div><p class="mu" id="dgr"></p>${API?'<button class="btn" data-f data-diagtest>Test the server</button>':''}${X()}`,'diag')},
+ home(){show('home')},rs(){show('rs')},rq(){show('rq')},info(){show('in')},
+ sys(){const st=!window.Android||typeof Android.isStaff!='function'||Android.isStaff();
+  const B=[['settings','gear','Settings'],['apps','apps','All Apps'],['input','tv','Input'],['display','screen','Display'],['network','wifi','Wi-Fi'],['bluetooth','bt','Bluetooth'],['diag','info','Diagnostics']].filter(b=>st||b[0]=='input');
+  modal(`<h3>${ic('tv')}${T2('Android TV')}</h3><p class="mu">${T2(st?'Native Android TV settings and inputs.':'Switch the TV to another input.')}</p><div class="sysg">${B.map(b=>`<button class="btn sb" data-f data-sys="${b[0]}">${ic(b[1])}<span>${T2(b[2])}</span></button>`).join('')}</div>${X()}`,'sys')}
+};
+/* hold-to-confirm slider: moves with transform (no layout per frame) */
+let H=null;
+function hold(on){const k=$('#kn');
+ if(!on){if(H){cancelAnimationFrame(H.r);H=null;if(k)k.style.transform=''}return}
+ if(H||!k)return;const tr=k.parentNode.clientWidth-k.offsetWidth;H={t:performance.now()};
+ const f=t1=>{if(!H)return;const p=Math.min(1,(t1-H.t)/1200);k.style.transform=`translateX(${Math.round(p*tr)}px)`;if(p>=1){H=null;closeM();setDND(true)}else H.r=requestAnimationFrame(f)};
+ H.r=requestAnimationFrame(f)}
+function sysGo(k){
+ if(k=='diag'){closeM();A.diag();return}
+ if(!window.Android){toast(t('Launching')+' '+k+'…');closeM();return}
+ if(k=='input'){let L=[];try{L=JSON.parse(Android.inputs())}catch(e){}
+  if(!L.length){toast(t('No video inputs found on this TV'));return}
+  closeM();modal(`<h3>${ic('tv')}${T2('Input')}</h3><p class="mu">${T2('Press the Home button on your remote to come back.')}</p>${L.map(i=>`<button class="btn" data-f data-inp="${esc(i.id)}">${esc(i.label)}</button>`).join('')}${X()}`,'inp');return}
+ if(Android.openSystem(k))closeM();else toast(t('Staff only on this TV'))}
+const applyTheme=()=>{const r=document.documentElement;S.theme=='light'||S.theme=='dark'?r.dataset.theme=S.theme:r.removeAttribute('data-theme')};
+function applyLang(){document.documentElement.lang=S.lang;dock();home();SCR[S.scr]&&SCR[S.scr]()}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-f]');if(!b)return;const d=b.dataset;
+ if(d.go)A[d.go]();
+ else if('close' in d)closeM();
+ else if(d.theme){S.theme=d.theme;applyTheme();setPref('theme',d.theme);$$('#box [data-theme]').forEach(x=>x.classList.toggle('on',x.dataset.theme==d.theme))}
+ else if(d.lang){S.lang=d.lang;setPref('lang',d.lang);applyLang();A.set(d.lang)}
+ else if(d.cat){S[d.s]=d.cat;(d.s=='rc'?rs:rq)();$(`[data-cat="${d.cat}"][data-s="${d.s}"]`).focus()}
+ else if(d.add){if(!kitchenOpen()){toast(closedMsg());return}if(C.out.includes(d.add)){toast(t('Sold out')+': '+t(d.add));return}S.cart[d.add]=(S.cart[d.add]||0)+1;S.oid=0;$('[data-cart]').innerHTML=cartTxt();toast(t('Added')+' '+t(d.add))}
+ else if('cart' in d)ord();
+ else if(d.inc!==undefined||d.dec!==undefined){const k=Object.keys(S.cart)[d.inc!==undefined?d.inc:d.dec];if(k){S.cart[k]+=d.inc!==undefined?1:-1;if(S.cart[k]<=0)delete S.cart[k];S.oid=0}ord(d.inc!==undefined?`[data-inc="${d.inc}"]`:`[data-dec="${d.dec}"]`)}
+ else if('clear' in d){S.cart={};S.nq={};S.oid=0;ord()}
+ else if(d.nq){S.nq[d.nq]=!S.nq[d.nq];S.oid=0;b.classList.toggle('on',!!S.nq[d.nq])}
+ else if(d.pay){S.pay=d.pay;$$('#box [data-pay]').forEach(x=>x.classList.toggle('on',x.dataset.pay==d.pay));$('#pn').textContent=pnote(pmo(d.pay));$('[data-place]').textContent=placeTxt()}
+ else if('place' in d)place();
+ else if(d.tr){const[a,v]=d.tr.split(':'),s=S.tr;if(a=='dest')s.dest=+v;else if(a=='day')s.day=+v;else if(a=='time')s.time=(s.time+v*30+1440)%1440;else if(a=='pax')s.pax=Math.min(8,Math.max(1,s.pax+ +v));s.id=0;transferDlg(d.tr)}
+ else if(d.trpay){S.tr.pay=d.trpay;S.tr.id=0;$$('#box [data-trpay]').forEach(x=>x.classList.toggle('on',x.dataset.trpay==d.trpay));$('#pn').textContent=pnote(pmo(d.trpay),'tr');$('[data-trgo]').textContent=trTxt()}
+ else if('trgo' in d)bookTr();
+ else if('waback' in d)S.wcb.back();
+ else if('wadone' in d)S.wcb.done();
+ else if(d.wk){const a=d.wk.split(':');wakeGo(a[0],+a[1])}
+    else if('myo' in d)myDlg();
+    else if(d.req!==undefined)request(C.req[+d.req]);
+ else if(d.promo!==undefined)promo(+d.promo);
+ else if('rateopen' in d)rateDlg();
+ else if(d.rate)rate(+d.rate);
+ else if(d.tab!==undefined){S.tab=+d.tab;inf();$(`[data-tab="${d.tab}"]`).focus()}
+ else if(d.app){
+  const L=()=>toast(t('Launching')+' '+d.app+'…');
+  if(!window.Android)L();
+  else if(d.inp=='@live'&&Android.openLive&&Android.openLive(d.pkg))L();
+  else if(d.inp!='@live'&&d.pkg&&has(d.pkg)&&Android.launch(d.pkg))L();
+  else if(d.inp&&d.inp!='@live'&&Android.openInput(d.inp)!==false)L();
+  else toast(d.app+' '+t(d.pkg?'is not installed on this TV':'is not set up yet'))}
+ else if(d.sys)sysGo(d.sys);
+ else if('diagtest' in d)diagTest();
+ else if(d.inp){Android.openInput(d.inp);closeM()}
+ else if('dndoff' in d){closeM();setDND(false)}
+});
+const foc=()=>$$(S.modal?'#box [data-f]':'.scr.on [data-f],#dock [data-f]').filter(e=>e.offsetParent);
+/* rows jump instantly: no scroll animation on a weak GPU */
+function center(el){const r=el.closest&&el.closest('.row');if(r)r.scrollLeft=el.offsetLeft-(r.clientWidth-el.offsetWidth)/2}
+function move(d){const c=document.activeElement,L=foc();if(!L.includes(c)){L[0]&&L[0].focus();return}
+ const a=c.getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;let best=null,bs=1e9;
+ for(const el of L){if(el==c)continue;const b=el.getBoundingClientRect(),x=b.left+b.width/2-cx,y=b.top+b.height/2-cy;
+  if(!(d=='L'?x<-4:d=='R'?x>4:d=='U'?y<-4:y>4))continue;
+  const h=d=='L'||d=='R',s=(h?Math.abs(x):Math.abs(y))+(h?Math.abs(y):Math.abs(x))*3;if(s<bs){bs=s;best=el}}
+ best&&best.focus({preventScroll:true})}
+/* a long dialog scrolls so the focused button stays visible (move() focuses without scrolling) */
+document.addEventListener('focusin',e=>{const el=e.target;center(el);if(el.dataset&&el.dataset.info!==undefined)info(+el.dataset.info);
+ if(S.modal&&$('#box').contains(el)){const b=$('#box'),r=el.getBoundingClientRect(),q=b.getBoundingClientRect();if(r.bottom>q.bottom)b.scrollTop+=r.bottom-q.bottom+12;else if(r.top<q.top)b.scrollTop-=q.top-r.top+12}});
+let SQ=[];
+addEventListener('keydown',e=>{
+ if(!$('#ss').hidden){$('#ss').hidden=true;e.preventDefault();return}
+ const k=e.key,d={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'}[k];
+ /* holding OK on the remote must not click twice (double orders / requests) */
+ if(k=='Enter'&&e.repeat){e.preventDefault();return}
+ /* service code for the hotel's IT person, on any TV, with any remote: Up Up Down Down Left Right on Home within 5 seconds opens Diagnostics */
+ if(d&&!e.repeat){const t0=Date.now();SQ=SQ.filter(x=>t0-x[1]<5000).concat([[d,t0]]).slice(-6);
+  if(SQ.map(x=>x[0]).join('')=='UUDDLR'&&S.scr=='home'&&!S.modal){SQ=[];e.preventDefault();A.diag();return}}
+ if(S.modal=='dnd'&&document.activeElement.id=='sl'){
+  if(k=='ArrowRight'){e.preventDefault();hold(true);return}
+  if(k=='Enter'){e.preventDefault();if(++S.okc>=3){closeM();setDND(true)}else $('#okh').textContent='OK '+S.okc+'/3';return}}
+ if(d){e.preventDefault();move(d)}else if(k=='Escape'||k=='Backspace'){e.preventDefault();back()}});
+addEventListener('keyup',e=>{if(e.key=='ArrowRight')hold(false)});
+$('#m').addEventListener('pointerdown',e=>{if(e.target.closest('#sl'))hold(true)});
+addEventListener('pointerup',()=>hold(false));
+$('#ss').onclick=()=>$('#ss').hidden=true;
+/* nobody is watching: go back to Home after a while, then start the screensaver */
+['keydown','pointerdown'].forEach(ev=>addEventListener(ev,()=>{S.act=Date.now()},true));
+const idle=()=>{const i=Date.now()-S.act;
+ if(i>C.idle.ss){if($('#ss').hidden)A.ss()}
+ else if(i>C.idle.home&&(S.scr!='home'||S.modal)){if(S.modal)closeM();show('home');focusHome()}};
+setInterval(idle,10000);
+
+{const q=new URLSearchParams(location.search),cl=v=>(v||'').replace(/[^\p{L}\p{N} .'’-]/gu,'').slice(0,60);
+ if(q.get('room'))C.guest.room=cl(q.get('room'));if(q.get('guest'))C.guest.name=cl(q.get('guest'));if(q.get('sal'))C.guest.sal=cl(q.get('sal'));
+ if(q.get('kiosk')||window.Android)document.documentElement.classList.add('kiosk')
+ const w0=cfg('welcome');if(w0)C.guest.msg=w0}
+const focusHome=()=>($('#tiles [data-f]')||$('#dock [data-f]')).focus();
+addEventListener('hotel-home',()=>{$('#ss').hidden=true;if(S.modal)closeM();show('home');focusHome()});
+/* weather and departures come from the hotel server, which holds the provider keys and follows their rules; hidden when it has none */
+let FRT=0;
+async function feeds(){if(!API)return;let ch=0,net=0;
+ try{const w=await api('/weather','GET');if(w&&Array.isArray(w.rows)&&w.rows.length){C.wx=w.rows.slice(0,5);FW=w.src||'';ch=1}}catch(e){if(!e||!e.st)net=1}
+ try{const f=await api('/flights','GET');if(f&&Array.isArray(f.rows)){C.fl=f.rows.slice(0,4);C.flAp=f.airport||'';ch=1}}catch(e){if(!e||!e.st)net=1}
+ if(net&&FRT++<5)setTimeout(feeds,6e4);else if(!net)FRT=0;   /* the network was not ready (the TV just started): ask again in a minute, a few times */
+ if(ch&&S.scr=='home'&&!S.modal){const k=$$('#tiles .tile').indexOf(document.activeElement);home();if(k>=0){const n=$$('#tiles .tile')[k];n&&n.focus()}}}
+let SOT=0;
+async function soldLoad(){if(!API||Date.now()-SOT<3e4)return;SOT=Date.now();
+ try{const r=await api('/soldout','GET'),n=r&&Array.isArray(r.out)?r.out.filter(x=>typeof x=='string').slice(0,200):null;if(!n||JSON.stringify(n)==JSON.stringify(C.out))return;C.out=n;
+  if(S.scr=='rs'&&!S.modal){const k=$$('#rs [data-add]').indexOf(document.activeElement);rs();if(k>=0){const e=$$('#rs [data-add]')[k];e&&e.focus()}}}catch(e){}}
+/* the menu: from the hotel server when menuSrc is 'server'. A change made while the guest has a dialog open waits until it closes (the cart lines are numbered). */
+let MRT=0,PM=null,MST=SRV?'loading':'ok';   /* menu state: loading | ok | none (the server has no menu) | fail */
+const BADK=/^(__proto__|constructor|prototype)$/i;
+/* the last good menu is kept on the TV: a TV that starts while the server cannot be reached still has a menu (and the order can go by WhatsApp) */
+const cacheGet=n=>{try{const x=window.Android&&Android.getCache?Android.getCache(n):'';return x?JSON.parse(x):null}catch(e){return null}};
+const cacheSet=(n,v)=>{try{if(window.Android&&Android.setCache)Android.setCache(n,v==null?'':JSON.stringify(v))}catch(e){}};
+function applyMenu(r,fromCache){
+ const cats=(Array.isArray(r.cats)?r.cats:[]).filter(c=>c&&typeof c.n=='string'&&c.n).slice(0,30);
+ const f=(Array.isArray(r.items)?r.items:[]).filter(x=>x&&typeof x.n=='string'&&x.n&&Number.isInteger(x.p)&&x.p>=0).slice(0,300).map(x=>[typeof x.i=='string'&&x.i?x.i:'🍽️',x.n,typeof x.c=='string'?x.c:'',typeof x.d=='string'?x.d:'',x.p,/^[0-9a-f]{16}\.jpg$/.test(x.m||'')?x.m:'']);
+ C.food=f;C.menu=['All'].concat(cats.map(c=>c.n));C.rev=r.rev;
+ for(const c of cats)if(typeof c.i=='string'&&c.i&&!BADK.test(c.n))ID[c.n]=c.i;
+ for(const x of r.items)if(x&&typeof x.n=='string'&&!BADK.test(x.n)){if(typeof x.ni=='string'&&x.ni)ID[x.n]=x.ni;if(typeof x.di=='string'&&x.di&&typeof x.d=='string'&&x.d&&!BADK.test(x.d))ID[x.d]=x.di}
+ if(Array.isArray(r.charges)&&r.charges.length<=5&&r.charges.every(c=>Array.isArray(c)&&typeof c[0]=='string'&&c[1]>=0&&c[1]<=1))C.charges=r.charges.map(c=>[c[0],c[1],c[2]?1:0]);
+ if(!C.menu.includes(S.rc))S.rc='All';
+ const gone=Object.keys(S.cart).filter(k=>!f.some(x=>x[1]==k));
+ for(const k of gone)delete S.cart[k]
+ S.oid=0;
+ if(S.scr=='rs'){const k=$$('#rs [data-add]').indexOf(document.activeElement);rs();if(k>=0){const e=$$('#rs [data-add]')[k];e&&e.focus()}}
+ if(gone.length)toast(t('Removed from the menu')+': '+gone.map(t).join(', '));
+ if(!fromCache)cacheSet('menu',r)
+}
+async function menuLoad(force){if(!SRV||(!force&&Date.now()-MRT<6e4))return;MRT=Date.now();
+ try{const r=await api('/menu'+(C.rev?'?rev='+C.rev:''),'GET');MST='ok';if(!r||r.same||!Array.isArray(r.items))return;if(S.modal){PM=r;return}applyMenu(r)}
+ catch(e){if(e&&e.st==404){MST='none';if(C.food.length){C.food=[];C.menu=['All'];C.rev='';S.cart={};cacheSet('menu',null);if(S.scr=='rs'&&!S.modal)rs()}}   /* the server has no menu: do not keep showing a saved one */
+  else{if(!C.food.length)MST='fail';MRT=Date.now()-5e4}   /* a failed load is tried again after 10 s */
+  if(S.scr=='rs'&&!S.modal&&!C.food.length)rs()}}
+let TRT=0;
+async function trainsLoad(force){if(!API||(!force&&Date.now()-TRT<3e5))return;TRT=Date.now();
+ try{const r=await api('/trains','GET');const n=r&&r.stations&&typeof r.stations=='object'?r.stations:null;if(JSON.stringify(n)==JSON.stringify(C.tr))return;C.tr=n;
+  if(S.scr=='in'&&!S.modal&&C.tabs[S.tab][0]=='Getting Around'){const k=$$('#in [data-info]').indexOf(document.activeElement);inf();if(k>=0){const e=$$('#in [data-info]')[k];e&&e.focus()}}}catch(e){}}
+/* ---- the guest's stay: the front desk keeps it on the server (/staff/rooms); the TV greets the guest and forgets them at check-out ---- */
+const okStay=x=>x&&typeof x=='object'&&/^[a-z0-9]{1,16}$/.test(x.id)&&typeof x.guest=='string'&&x.guest.length<=60&&typeof x.sal=='string'&&x.sal.length<=12&&['','en','id'].includes(x.lang)&&/^(\d{4}-\d{2}-\d{2})?$/.test(x.depart||'')&&(x.msg==null||typeof x.msg=='string'&&x.msg.length<=200);
+const clStr=(v,n)=>typeof v=='string'?v.replace(/[\u0000-\u001f]/g,' ').slice(0,n):'';
+function applyStay(st,rm){
+ const id=st?st.id:'',g=C.guest,fresh=id!==S.stay;
+ if(fresh){   /* a different guest, or nobody: the TV forgets the previous one */
+  S.cart={};S.nq={};S.oid=0;S.pid='';S.rqAt={};S.track={};MY=null;S.pend=0;S.tr=null;S.msgs=[];S.seen=0;S.stay=id;
+  setPref('stay',id);setPref('seen','0');
+  if(S.dnd)setDND(false,true);
+  S.theme='auto';applyTheme();setPref('theme','auto');
+  S.lang=st&&st.lang||'en';setPref('lang',S.lang);
+  if(S.modal)closeM()}
+ g.name=st?st.guest:'';g.sal=st?st.sal:'';g.msg=st&&st.msg?st.msg:DEFMSG;DEP=st?st.depart||'':'';
+ if(rm&&typeof rm=='object'){g.type=clStr(rm.type,30);g.smoke=clStr(rm.smoke,20)}
+ setPref('guest',g.name);setPref('sal',g.sal);setPref('welcome',st&&st.msg||'');setPref('depart',DEP);
+ if(fresh){applyLang();loadMsgs()}
+ else if(S.scr=='home'&&!S.modal)home()}
+let GRL;
+async function guestSync(){if(!API)return;
+ try{const r=await api('/guest','GET');if(!r||typeof r!='object'||!('stay' in r))return;
+  if(r.managed&&(r.stay===null||okStay(r.stay)))applyStay(r.stay,r.room);
+  else if(r.room&&typeof r.room=='object'){C.guest.type=clStr(r.room.type,30);C.guest.smoke=clStr(r.room.smoke,20);if(S.scr=='home'&&!S.modal)home()}   /* the front desk does not use check-in: only the room's own details */
+  if(Number.isInteger(r.reload)){if(GRL!==undefined&&r.reload!==GRL){GRL=r.reload;window.Android&&Android.reload?Android.reload():location.reload();return}GRL=r.reload}}catch(e){}}
+async function diagTest(){const el=$('#dgr');if(!el)return;el.textContent='…';const t0=performance.now();
+ try{const r=await api('/ping','GET');el.textContent='Server answered in '+Math.round(performance.now()-t0)+' ms · room '+(r&&r.room||'?')+(r&&r.now?' · clock difference '+Math.round((Date.parse(r.now)-Date.now())/1000)+' s':'')}
+ catch(e){el.textContent=e&&e.st==401?'The server refused this TV: the token is wrong or missing.':e&&e.st?'The server answered HTTP '+e.st:'No answer from the server (network, address or certificate).'}}
+const beat=()=>{if(!API)return;api('/heartbeat','POST',{room:C.guest.room,version:cfg('version'),ts:Date.now(),scr:S.scr,lang:S.lang,errs:ERR.n,lastErr:ERR.last,mrev:C.rev||0,crev:C.crev||0,up:Math.round(performance.now()/1000)}).then(()=>{HB.ok=Date.now();HB.err=''},e=>{HB.err=e&&e.st?'HTTP '+e.st:'no answer'})};
+
+S.theme=['light','dark'].includes(cfg('theme'))?cfg('theme'):'auto';S.seen=+cfg('seen')||0;
+applyTheme();document.documentElement.lang=S.lang;
+dock();home();tick();ft();setInterval(ft,10000);
+if(new URLSearchParams(location.search).get('dnd')=='1')setDND(true,true);
+if(SRV){const c=cacheGet('menu');if(c&&Array.isArray(c.items)&&c.items.length){applyMenu(c,1);MST='ok'}}
+loadMsgs();setInterval(loadMsgs,6e4);guestSync();setInterval(guestSync,6e4);setTimeout(myLoad,6e3);setInterval(()=>{if(API&&myActive()&&S.modal!='myo')myLoad()},45e3);beat();setInterval(beat,3e5);menuLoad(1);setTimeout(()=>{feeds();trainsLoad(1)},3000);setInterval(feeds,18e5);setInterval(()=>{if(S.scr=='rs')menuLoad()},1e4);
+focusHome();
+</script>
+</body>
+</html>

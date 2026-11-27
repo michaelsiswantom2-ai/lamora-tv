@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kitchen · Lamora TV</title>
+<style>
+:root{--bg:#10151b;--card:#1b232c;--line:#2d3945;--tx:#f2f5f8;--mu:#9fb0bf;--ok:#3ec46d;--warn:#f0b429;--bad:#ff5a5f;--ac:#2dd4bf}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:18px/1.35 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+header{display:flex;align-items:center;gap:.8em;flex-wrap:wrap;padding:.5em .9em;background:#0b0f14;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:1.15em;flex:1;min-width:10em}
+.pill{padding:.2em .7em;border-radius:2em;background:var(--card);border:1px solid var(--line);font-size:.9em;white-space:nowrap}
+.pill b{font-size:1.15em}
+#clock{font-variant-numeric:tabular-nums;font-size:1.3em;font-weight:700}
+button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:.6em;padding:.5em .9em;min-height:48px;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(1.3)}
+button.p{background:var(--ac);color:#04221d;border-color:var(--ac);font-weight:800}
+button.g{background:var(--ok);color:#04210f;border-color:var(--ok);font-weight:800}
+button.x{border-color:var(--bad);color:var(--bad)}
+button.on{outline:3px solid var(--warn)}
+#net{display:none;background:var(--bad);color:#fff;font-weight:800;text-align:center;padding:.5em}
+#agg{padding:.4em .9em;background:#141b22;border-bottom:1px solid var(--line);min-height:2.4em;color:var(--mu)}
+#agg b{color:var(--tx);margin-right:.2em}#agg span{margin-right:1.1em;white-space:nowrap}
+main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;padding:.7em;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;background:#0d1217;border:1px solid var(--line);border-radius:.8em}
+.col>h2{margin:0;padding:.55em .8em;font-size:1em;letter-spacing:.08em;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.col>div{flex:1;overflow:auto;padding:.6em;display:flex;flex-direction:column;gap:.6em}
+.tk{background:var(--card);border:2px solid var(--line);border-left-width:.6em;border-radius:.7em;padding:.6em .8em}
+.tk.a0{border-color:var(--ok)}.tk.a1{border-color:var(--warn)}.tk.a2{border-color:var(--bad)}
+.tk.fresh{animation:fl 1s steps(2,jump-none) infinite}
+@keyframes fl{50%{background:#33410f}}
+.top{display:flex;align-items:baseline;gap:.6em}
+.room{font-size:2.2em;font-weight:900;line-height:1;white-space:nowrap}.room small{font-size:.4em;font-weight:600;color:var(--mu);margin-right:.2em}
+.age{margin-left:auto;font-weight:800;font-size:1.2em;font-variant-numeric:tabular-nums;white-space:nowrap}.a0 .age{color:var(--ok)}.a1 .age{color:var(--warn)}.a2 .age{color:var(--bad)}
+.mu{color:var(--mu);font-size:.85em}
+.it{font-size:1.25em;font-weight:700;margin:.15em 0}.it i{font-style:normal;display:inline-block;min-width:2em;color:var(--ac)}
+.note{margin:.4em 0;padding:.35em .6em;border-radius:.4em;background:#5b1316;border:1px solid var(--bad);font-weight:800}
+.pay{margin:.3em 0;color:var(--mu)}.pay b{color:var(--tx)}
+.row{display:flex;gap:.5em;margin-top:.5em;flex-wrap:wrap}.row button{flex:1;min-width:6em}.row .big{flex:3}
+.empty{color:var(--mu);text-align:center;margin:2em 0}
+#start{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;z-index:9;text-align:center;padding:1em}
+#start button{font-size:1.5em;padding:.8em 2em}
+.panel{position:fixed;inset:5% 4%;background:#0b0f14;border:2px solid var(--line);border-radius:1em;z-index:5;display:none;flex-direction:column;padding:1em;gap:.7em}
+.panel.on{display:flex}.panel h2{margin:0}.panel .body{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(14em,1fr));gap:.5em;align-content:start}
+.panel .body button.out{background:#5b1316;border-color:var(--bad);color:#fff;font-weight:800}
+.hist{display:block!important}.hist .tk{margin-bottom:.5em;border-left-color:var(--line)}
+#tkp{display:none}
+@media print{body>*:not(#tkp){display:none!important}#tkp{display:block;color:#000;background:#fff;font:14px/1.3 monospace;width:72mm}#tkp h1{font-size:28px;margin:0}#tkp hr{border:0;border-top:1px dashed #000}}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+</style></head><body>
+<div id="start"><h1>Kitchen board</h1><p class="mu">Tap once so this screen can play the new-order alert and stay awake.</p><button class="p" id="go">Start</button></div>
+<header>
+ <h1>Kitchen · Lamora Sagan</h1>
+ <span class="pill">Today <b id="st1">0</b></span><span class="pill">Avg to ready <b id="st2">–</b></span>
+ <button id="snd">Sound on</button><button id="so">Sold out</button><button id="hi">History</button><button id="fs">Full screen</button><span id="clock"></span>
+</header>
+<div id="net">NO CONNECTION to the server: new orders may be missing. Call reception if this stays.</div>
+<div id="agg"></div>
+<main>
+ <section class="col"><h2><span>NEW</span><span id="c1">0</span></h2><div id="n"></div></section>
+ <section class="col"><h2><span>PREPARING</span><span id="c2">0</span></h2><div id="p"></div></section>
+ <section class="col"><h2><span>READY FOR DELIVERY</span><span id="c3">0</span></h2><div id="r"></div></section>
+</main>
+<div class="panel" id="sop"><h2>Sold out: tap an item to switch it off for guests</h2><div class="body" id="sob"></div><button id="soc">Close</button></div>
+<div class="panel" id="hip"><h2>Finished in the last 3 hours</h2><div class="body hist" id="hib"></div><button id="hic">Close</button></div>
+<div id="tkp"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const fmt=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;for(const x of k)if(x!=null)e.append(x.nodeType?x:document.createTextNode(String(x)));return e};
+const PAYN={cash:'Cash',credit:'Credit card',debit:'Debit card',bill:'Charge to room',qris:'QRIS',ovo:'OVO',shopeepay:'ShopeePay',gopay:'GoPay',dana:'DANA'};
+let S={orders:[],soldout:[],menu:null,stats:{}},off=0,seen=null,muted=false,armed=false,lastBeep=0,lastBad=0,fails=0,busy=false,wl=null,ctx=null;
+
+async function call(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Staff':'1'},body:JSON.stringify(body)}:{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
+const nowMs=()=>Date.now()+off;
+const mins=iso=>Math.max(0,Math.floor((nowMs()-Date.parse(iso))/60000));
+
+/* alert sound: two short tones, made with the Web Audio API (no file to load); it needs one tap on the page first */
+function tone(f,t0,d){const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,ctx.currentTime+t0);g.gain.exponentialRampToValueAtTime(.4,ctx.currentTime+t0+.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+t0+d);o.connect(g).connect(ctx.destination);o.start(ctx.currentTime+t0);o.stop(ctx.currentTime+t0+d+.05)}
+function beep(kind){if(muted||!ctx)return;try{if(ctx.state!=='running')ctx.resume();if(kind==='bad'){tone(300,0,.4);tone(220,.45,.5)}else{tone(880,0,.18);tone(1175,.22,.3)}}catch(e){}}
+
+function age(o){ // colour by how long the guest has waited (new, preparing) or the food has been sitting (ready)
+  if(o.status==='ready'){const m=mins(o.times.ready||o.at);return{m,c:m>=10?2:m>=5?1:0}}
+  const m=mins(o.at);return{m,c:m>=20?2:m>=10?1:0}}
+
+function card(o,hist){
+  const a=age(o),d=el('div','tk a'+a.c+(o.status==='new'&&!hist?' fresh':''));
+  d.append(el('div','top',el('span','room',el('small','','Room '),o.room),el('span','mu','#'+o.id.slice(-4).toUpperCase()+' · '+new Date(o.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})),hist?el('span','age',o.status.toUpperCase()):el('span','age',a.m+' min')));
+  for(const i of o.items)d.append(el('div','it',el('i','',i.qty+'×'),i.name));
+  if(o.notes&&o.notes.length)d.append(el('div','note','⚠ '+o.notes.join(' · ')));
+  const cod=['cash','credit','debit'].includes(o.payment);
+  d.append(el('div','pay',cod?el('b','','Collect '+fmt(o.total)+' · '+PAYN[o.payment]):el('span','',(PAYN[o.payment]||o.payment)+' · '+fmt(o.total)),o.paymentStatus==='pending'?' · online payment pending':''));
+  const row=el('div','row');
+  const set=(st)=>async()=>{try{await call('/staff/api/kitchen/orders/'+o.id,{status:st});load()}catch(e){fails++;showNet(true)}};
+  if(hist){row.append(btn('↩ Put back',o.status==='cancelled'?set('new'):set('ready')))}
+  else if(o.status==='new'){row.append(btn('START',set('preparing'),'p big'),btn('Print',()=>printTicket(o)),cancel(o,set('cancelled')))}
+  else if(o.status==='preparing'){row.append(btn('READY',set('ready'),'g big'),btn('↩',set('new')),btn('Print',()=>printTicket(o)),cancel(o,set('cancelled')))}
+  else{row.append(btn('DELIVERED',set('delivered'),'g big'),btn('↩',set('preparing')))}
+  d.append(row);return d}
+function btn(t,fn,c){const b=el('button',c||'',t);b.onclick=fn;return b}
+let cx={id:'',t:0};   /* a cancel needs two taps; the screen redraws every few seconds, so the first tap is remembered here */
+function cancel(o,fn){const on=cx.id===o.id&&Date.now()<cx.t,b=el('button','x',on?'Tap again':'Cancel');b.onclick=()=>{if(cx.id===o.id&&Date.now()<cx.t){cx={id:'',t:0};fn()}else{cx={id:o.id,t:Date.now()+4000};render();setTimeout(render,4100)}};return b}
+
+function printTicket(o){const p=$('#tkp');p.replaceChildren(el('h1','','ROOM '+o.room),el('div','',new Date(o.at).toLocaleString('en-GB',{timeZone:'Asia/Jakarta'})+'  #'+o.id.slice(-4).toUpperCase()),el('hr'));
+  for(const i of o.items)p.append(el('div','',i.qty+' x '+i.name));
+  if(o.notes&&o.notes.length)p.append(el('hr'),el('div','','!! '+o.notes.join(', ')));
+  p.append(el('hr'),el('div','',(PAYN[o.payment]||o.payment)+' '+fmt(o.total)));window.print()}
+
+function render(){
+  const by=s=>S.orders.filter(o=>o.status===s).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+  for(const [id,st,c] of [['n','new','c1'],['p','preparing','c2'],['r','ready','c3']]){
+    const L=by(st),box=$('#'+id);box.replaceChildren(...(L.length?L.map(o=>card(o)):[el('div','empty','–')]));$('#'+c).textContent=L.length}
+  const need={};for(const o of S.orders)if(o.status==='new'||o.status==='preparing')for(const i of o.items)need[i.name]=(need[i.name]||0)+i.qty;
+  const k=Object.entries(need).sort((a,b)=>b[1]-a[1]);
+  $('#agg').replaceChildren(...(k.length?[el('b','','To prepare now:'),...k.map(([n,q])=>el('span','',el('b','',q+'×'),n))]:['Nothing waiting.']));
+  $('#st1').textContent=S.stats.today??0;$('#st2').textContent=S.stats.avgPrepMin==null?'–':S.stats.avgPrepMin+' min';
+  document.title=(by('new').length?'('+by('new').length+') NEW · ':'')+'Kitchen · Lamora TV'}
+function renderSO(){
+  const b=$('#sob');b.replaceChildren();
+  const names=S.menu||S.soldout;
+  if(!S.menu)b.append(el('p','mu','The menu list needs data/menu.json on the server. Items already switched off are shown here.'));
+  for(const n of names){const x=S.soldout.includes(n),t=el('button',x?'out':'',n+(x?'  · SOLD OUT':''));t.onclick=async()=>{try{await call('/staff/api/kitchen/soldout',{name:n,out:!x});load()}catch(e){}};b.append(t)}
+  $('#so').classList.toggle('on',S.soldout.length>0);$('#so').textContent=S.soldout.length?'Sold out ('+S.soldout.length+')':'Sold out'}
+function renderHI(){const b=$('#hib');b.replaceChildren(...(S.orders.filter(o=>o.status==='delivered'||o.status==='cancelled').sort((a,b)=>Date.parse(b.times[b.status]||b.at)-Date.parse(a.times[a.status]||a.at)).map(o=>card(o,1))))}
+function showNet(bad){$('#net').style.display=bad||fails>=2?'block':'none'}
+
+async function load(){
+  if(busy)return;busy=1;
+  try{const j=await call('/staff/api/kitchen');off=Date.parse(j.now)-Date.now();fails=0;showNet(false);
+    const ids=new Set(j.orders.filter(o=>o.status==='new').map(o=>o.id));
+    if(seen===null)seen=new Set(ids);
+    const fresh=[...ids].filter(i=>!seen.has(i));
+    if(fresh.length){beep();lastBeep=Date.now()}
+    seen=new Set([...seen,...ids]);
+    S={orders:j.orders,soldout:j.soldout,menu:j.menu,stats:j.stats};render();renderSO();if($('#hip').classList.contains('on'))renderHI();
+  }catch(e){fails++;showNet(false);if(fails>=2&&Date.now()-lastBad>60000){lastBad=Date.now();beep('bad')}}
+  finally{busy=0}}
+setInterval(load,3000);
+setInterval(()=>{ // keep nagging every 20 s while an order has not been started
+  if(S.orders.some(o=>o.status==='new')&&Date.now()-lastBeep>20000){beep();lastBeep=Date.now()}
+  if(armed)render()},5000);
+setInterval(()=>{$('#clock').textContent=new Date(nowMs()).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Jakarta'})},1000);
+
+async function wake(){try{if(navigator.wakeLock){wl=await navigator.wakeLock.request('screen')}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&armed)wake()});
+$('#go').onclick=()=>{armed=true;try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}$('#start').remove();wake();beep();load()};
+$('#snd').onclick=()=>{muted=!muted;$('#snd').textContent=muted?'Sound OFF':'Sound on';$('#snd').classList.toggle('on',muted)};
+$('#fs').onclick=()=>{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen&&d.requestFullscreen()).catch(()=>{})};
+$('#so').onclick=()=>{renderSO();$('#sop').classList.add('on')};$('#soc').onclick=()=>$('#sop').classList.remove('on');
+$('#hi').onclick=()=>{renderHI();$('#hip').classList.add('on')};$('#hic').onclick=()=>$('#hip').classList.remove('on');
+load();
+</script></body></html>

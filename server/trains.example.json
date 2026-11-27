@@ -1,0 +1,90 @@
+{
+ "_note": "EXAMPLE, NOT SHOWN TO GUESTS: the server refuses this file until 'updated' is a recent date. The Tugu departures below are the KRL Yogyakarta-Palur times that Metro TV published for July 2026 (a news report, not KAI's own table): check every row against KAI Commuter / KAI Access, add the long-distance trains and the arrivals, then set 'updated' to today and save the file as data/trains.json. Row = [HH:MM, train, destination for dep / origin for arr, optional weekdays it runs: 1=Mon ... 7=Sun]. No fares.",
+ "updated": "1970-01-01",
+ "stations": {
+  "Tugu": {
+   "dep": [
+    [
+     "05:05",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "06:00",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "07:05",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "07:54",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "08:49",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "10:56",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "12:07",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "13:57",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "15:01",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "16:10",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "17:35",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "18:08",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "20:15",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "21:25",
+     "KRL Commuter Line",
+     "Palur"
+    ],
+    [
+     "22:35",
+     "KRL Commuter Line",
+     "Palur"
+    ]
+   ],
+   "arr": []
+  },
+  "Lempuyangan": {
+   "dep": [],
+   "arr": []
+  }
+ }
+}

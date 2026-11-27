@@ -1,0 +1,26 @@
+# systemd unit for the order server.   sudo cp lamora-tv.service /etc/systemd/system/ && sudo systemctl enable --now lamora-tv
+[Unit]
+Description=Lamora TV order server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=lamora
+Group=lamora
+WorkingDirectory=/opt/lamora-tv
+EnvironmentFile=/etc/lamora-tv/server.env
+ExecStart=/usr/bin/node /opt/lamora-tv/server/server.mjs
+Restart=always
+RestartSec=3
+# stopping writes the last changes to disk first (SIGTERM is handled)
+KillSignal=SIGTERM
+TimeoutStopSec=15
+# the server may only write to its own data folder
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/lamora-tv
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,249 @@
+{
+ "_note": "SAMPLE dishes and prices. The menu page's 'Start with the sample menu' button copies this file. Replace everything before go-live.",
+ "cats": [
+  {
+   "n": "Appetizer",
+   "i": "Pembuka"
+  },
+  {
+   "n": "Soup",
+   "i": "Sup"
+  },
+  {
+   "n": "Rice",
+   "i": "Nasi"
+  },
+  {
+   "n": "Western",
+   "i": "Barat"
+  },
+  {
+   "n": "Dessert",
+   "i": "Penutup"
+  },
+  {
+   "n": "Breakfast",
+   "i": "Sarapan"
+  },
+  {
+   "n": "Beverages",
+   "i": "Minuman"
+  },
+  {
+   "n": "Minibar",
+   "i": "Minibar"
+  }
+ ],
+ "items": [
+  {
+   "name": "Tofu Salad",
+   "cat": "Appetizer",
+   "desc": "Fried tofu, sprouts and peanut sauce.",
+   "price": 35000,
+   "icon": "🥗",
+   "img": "",
+   "hidden": false,
+   "nameId": "Salad Tahu",
+   "descId": "Tahu goreng, tauge, dan saus kacang."
+  },
+  {
+   "name": "Beef Soup",
+   "cat": "Soup",
+   "desc": "Clear broth with tender beef.",
+   "price": 96000,
+   "icon": "🍲",
+   "img": "",
+   "hidden": false,
+   "nameId": "Sup Daging Sapi",
+   "descId": "Kuah bening dengan daging sapi empuk."
+  },
+  {
+   "name": "Chicken Rice",
+   "cat": "Rice",
+   "desc": "Steamed rice, grilled chicken, sambal.",
+   "price": 45000,
+   "icon": "🍛",
+   "img": "",
+   "hidden": false,
+   "nameId": "Nasi Ayam",
+   "descId": "Nasi putih, ayam bakar, sambal."
+  },
+  {
+   "name": "Fried Noodles",
+   "cat": "Rice",
+   "desc": "Wok-fried noodles with egg.",
+   "price": 38000,
+   "icon": "🍜",
+   "img": "",
+   "hidden": false,
+   "nameId": "Mie Goreng",
+   "descId": "Mie goreng dengan telur."
+  },
+  {
+   "name": "Club Sandwich",
+   "cat": "Western",
+   "desc": "Triple-decker with fries.",
+   "price": 68000,
+   "icon": "🥪",
+   "img": "",
+   "hidden": false,
+   "nameId": "Club Sandwich",
+   "descId": "Sandwich tiga lapis dengan kentang goreng."
+  },
+  {
+   "name": "Banana Pancake",
+   "cat": "Dessert",
+   "desc": "Warm pancakes, honey, banana.",
+   "price": 33000,
+   "icon": "🥞",
+   "img": "",
+   "hidden": false,
+   "nameId": "Pancake Pisang",
+   "descId": "Pancake hangat, madu, pisang."
+  },
+  {
+   "name": "Fries",
+   "cat": "Appetizer",
+   "desc": "Crispy fries with dip.",
+   "price": 27000,
+   "icon": "🍟",
+   "img": "",
+   "hidden": false,
+   "nameId": "Kentang Goreng",
+   "descId": "Kentang goreng renyah dengan saus."
+  },
+  {
+   "name": "Cheesecake",
+   "cat": "Dessert",
+   "desc": "Baked, with berry sauce.",
+   "price": 42000,
+   "icon": "🍰",
+   "img": "",
+   "hidden": false,
+   "nameId": "Kue Keju",
+   "descId": "Dipanggang, dengan saus beri."
+  },
+  {
+   "name": "Nasi Goreng Breakfast",
+   "cat": "Breakfast",
+   "desc": "Fried rice, egg and crackers.",
+   "price": 48000,
+   "icon": "🍳",
+   "img": "",
+   "hidden": false,
+   "nameId": "Nasi Goreng Sarapan",
+   "descId": "Nasi goreng, telur, dan kerupuk."
+  },
+  {
+   "name": "Continental Breakfast",
+   "cat": "Breakfast",
+   "desc": "Pastry, fruit, juice and coffee.",
+   "price": 65000,
+   "icon": "🥐",
+   "img": "",
+   "hidden": false,
+   "nameId": "Sarapan Kontinental",
+   "descId": "Pastri, buah, jus, dan kopi."
+  },
+  {
+   "name": "Toast & Eggs",
+   "cat": "Breakfast",
+   "desc": "Two eggs, toast, butter and jam.",
+   "price": 42000,
+   "icon": "🍞",
+   "img": "",
+   "hidden": false,
+   "nameId": "Roti Bakar & Telur",
+   "descId": "Dua telur, roti bakar, mentega, dan selai."
+  },
+  {
+   "name": "Coffee",
+   "cat": "Beverages",
+   "desc": "Hot or iced.",
+   "price": 25000,
+   "icon": "☕",
+   "img": "",
+   "hidden": false,
+   "nameId": "Kopi",
+   "descId": "Panas atau dingin."
+  },
+  {
+   "name": "Iced Tea",
+   "cat": "Beverages",
+   "desc": "Sweet or unsweet.",
+   "price": 18000,
+   "icon": "🍵",
+   "img": "",
+   "hidden": false,
+   "nameId": "Es Teh",
+   "descId": "Manis atau tawar."
+  },
+  {
+   "name": "Fresh Orange Juice",
+   "cat": "Beverages",
+   "desc": "Squeezed to order.",
+   "price": 28000,
+   "icon": "🍊",
+   "img": "",
+   "hidden": false,
+   "nameId": "Jus Jeruk Segar",
+   "descId": "Diperas saat dipesan."
+  },
+  {
+   "name": "Mineral Water",
+   "cat": "Beverages",
+   "desc": "600 ml bottle.",
+   "price": 15000,
+   "icon": "💧",
+   "img": "",
+   "hidden": false,
+   "nameId": "Air Mineral",
+   "descId": "Botol 600 ml."
+  },
+  {
+   "name": "Soft Drink",
+   "cat": "Minibar",
+   "desc": "Can, from the minibar.",
+   "price": 20000,
+   "icon": "🥤",
+   "img": "",
+   "hidden": false,
+   "nameId": "Minuman Bersoda",
+   "descId": "Kaleng, dari minibar."
+  },
+  {
+   "name": "Mixed Nuts",
+   "cat": "Minibar",
+   "desc": "Small pack.",
+   "price": 30000,
+   "icon": "🥜",
+   "img": "",
+   "hidden": false,
+   "nameId": "Kacang Campur",
+   "descId": "Kemasan kecil."
+  },
+  {
+   "name": "Chocolate Bar",
+   "cat": "Minibar",
+   "desc": "Small bar.",
+   "price": 25000,
+   "icon": "🍫",
+   "img": "",
+   "hidden": false,
+   "nameId": "Cokelat Batang",
+   "descId": "Ukuran kecil."
+  }
+ ],
+ "charges": [
+  [
+   "Service charge",
+   0.1,
+   0
+  ],
+  [
+   "Tax",
+   0.1,
+   1
+  ]
+ ]
+}

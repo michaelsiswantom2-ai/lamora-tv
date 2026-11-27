@@ -1,0 +1,20 @@
+# systemd unit for the check-out sign-out worker (streaming apps).  Needs: sudo apt install android-tools-adb curl
+#   sudo cp lamora-signout.service /etc/systemd/system/ && sudo systemctl enable --now lamora-signout
+# /etc/lamora-tv/tv-ips.txt lists "room ip" per line, see tools/signout-worker.sh --help
+[Unit]
+Description=Lamora TV check-out sign-out worker
+After=network-online.target lamora-tv.service
+Wants=network-online.target
+
+[Service]
+User=lamora
+Group=lamora
+# adb keeps its keys and state in the user's home
+Environment=HOME=/var/lib/lamora-tv/adb-home
+EnvironmentFile=/etc/lamora-tv/server.env
+ExecStart=/opt/lamora-tv/tools/signout-worker.sh --server http://127.0.0.1:8787 --rooms /etc/lamora-tv/tv-ips.txt --interval 60
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

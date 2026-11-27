@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.gradle/
+.idea/
+*.iml
+local.properties
+captures/
+.cxx/
+.externalNativeBuild/
+
+# The reference server's live data: hashed TV tokens, orders, guest stays, menu photos, backups.
+# It belongs to the hotel, never to the repository.
+server/data/
+
+# Signing keys and secrets: the hotel's release key must stay out of version control
+*.jks
+*.keystore
+.env
+.env.*
+*.pem
+*.key
+
+# Test output and system clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

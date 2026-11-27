@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu editor · Lamora Sagan</title>
+<style>
+:root{--ac:#0b7a75;--acd:#075a56;--bg:#f2f5f8;--card:#fff;--tx:#15202c;--mu:#5b6b7c;--line:#d5dde6;--red:#b42318;--amb:#8a5a00}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--ac);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;padding:.6rem 1rem}
+header h1{margin:0;font-size:1.15rem}header small{opacity:.85;display:block;font-size:.75rem;letter-spacing:.05em}
+header .sp{flex:1}
+header a,header .lg button{color:#fff;text-decoration:none;font-size:.9rem;padding:.35rem .7rem;border:1px solid rgba(255,255,255,.55);border-radius:2rem;background:none}
+header .lg{display:flex;gap:.25rem}header .lg button.on{background:#fff;color:var(--ac);font-weight:700}
+main{max-width:1180px;margin:0 auto;padding:1rem}
+.note{background:#e6f3f2;border:1px solid #b7dcda;border-radius:.6rem;padding:.6rem .9rem;margin:0 0 .9rem;font-size:.92rem}
+.bar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-bottom:.7rem}
+.bar input[type=search]{flex:1;min-width:12rem;padding:.65rem .9rem;border:1px solid var(--line);border-radius:.6rem;background:#fff}
+.btn{min-height:2.75rem;padding:.55rem 1.1rem;border-radius:.6rem;border:1px solid var(--line);background:#fff;font-weight:600}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}.btn.pri:hover{background:var(--acd)}
+.btn.bad{color:var(--red);border-color:#e7b4af}.btn.bad.arm{background:var(--red);color:#fff;border-color:var(--red)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chips{display:flex;gap:.45rem;overflow-x:auto;padding-bottom:.4rem;margin-bottom:.6rem}
+.chip{flex:none;padding:.4rem .95rem;border-radius:2rem;border:1px solid var(--line);background:#fff;font-size:.92rem}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+h2.cat{font-size:1.05rem;margin:1.1rem 0 .5rem;color:var(--acd)}h2.cat span{color:var(--mu);font-weight:400;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.8rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.8rem;overflow:hidden;display:flex;flex-direction:column}
+.card.dim{opacity:.62}
+.ph{position:relative;aspect-ratio:2/1;background:#e8edf2;display:flex;align-items:center;justify-content:center;font-size:2.6rem;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.tag{position:absolute;top:.4rem;left:.4rem;padding:.12rem .55rem;border-radius:1rem;font-size:.75rem;color:#fff;background:#59687a}.tag.red{background:var(--red)}.tag+.tag{left:auto;right:.4rem}
+.bd{padding:.6rem .8rem .2rem;flex:1}.bd h3{margin:0;font-size:1.02rem}.bd p{margin:.15rem 0;color:var(--mu);font-size:.88rem}.bd .pr{color:var(--tx);font-weight:700;font-size:1.05rem}
+.ac{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;padding:.4rem .8rem .7rem}
+.ac .btn{min-height:2.4rem;padding:.3rem .9rem}
+.sw{display:flex;align-items:center;gap:.4rem;font-size:.88rem;min-height:2.2rem}.sw input{width:1.25rem;height:1.25rem;accent-color:var(--ac)}
+.mv{margin-left:auto;display:flex;gap:.3rem}.mv button{min-width:2.4rem;height:2.4rem;border:1px solid var(--line);border-radius:.5rem;background:#fff}.mv button.arm{background:var(--red);color:#fff;border-color:var(--red);padding:0 .6rem}
+.empty{text-align:center;padding:2.2rem 1rem;background:#fff;border:1px dashed var(--line);border-radius:.8rem}
+.empty .btn{margin:.3rem}
+.ov{position:fixed;inset:0;background:rgba(10,20,30,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;z-index:20;padding:1rem}
+.ov.on{display:flex}
+.box{background:#fff;border-radius:.9rem;width:100%;max-width:640px;padding:1.1rem 1.2rem 1.2rem;margin:auto}
+.box h2{margin:0 0 .8rem;font-size:1.15rem}
+.f{margin:0 0 .8rem}.f>label,.f>b{display:block;font-weight:600;margin-bottom:.25rem;font-size:.92rem}
+.f input[type=text],.f input[type=search],.f select,.f textarea,.f input[inputmode]{width:100%;padding:.6rem .75rem;border:1px solid var(--line);border-radius:.55rem;background:#fff}
+.f textarea{min-height:4rem;resize:vertical}
+.f small{display:block;color:var(--mu);margin-top:.2rem;font-size:.82rem}
+.row{display:flex;gap:.7rem}.row>*{flex:1;min-width:0}
+.pv{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start}
+.pv .ph{width:100%;max-width:280px;border-radius:.7rem;border:1px solid var(--line)}
+.crop canvas{width:100%;max-width:420px;border-radius:.6rem;border:1px solid var(--line);display:block;margin-bottom:.4rem}
+.crop label{display:flex;align-items:center;gap:.6rem;font-size:.9rem;margin:.2rem 0}.crop input[type=range]{flex:1}
+.tvc{width:250px;background:#fff;border-radius:.9rem;padding:.6rem;box-shadow:0 1px 6px rgba(0,0,0,.18)}
+.tvc .ph{border-radius:.5rem;aspect-ratio:2/1}.tvc b{display:block;margin:.35rem 0 .1rem;font-size:.95rem}.tvc p{margin:0 0 .3rem;color:var(--mu);font-size:.8rem;min-height:2.2em}.tvc .pr{font-weight:700}
+.foot{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}.foot .sp{flex:1}
+details{margin:.2rem 0 .8rem}summary{cursor:pointer;font-weight:600;padding:.3rem 0}
+.cr{display:grid;grid-template-columns:1fr 1fr auto;gap:.4rem;align-items:center;margin-bottom:.45rem}
+.cr input{padding:.5rem .6rem;border:1px solid var(--line);border-radius:.5rem;min-width:0;width:100%}
+.cr .mv{margin:0}
+.hl{border-bottom:1px solid var(--line);padding:.55rem 0;display:flex;gap:.6rem;align-items:center}.hl div{flex:1;min-width:0}.hl small{color:var(--mu);display:block}
+#toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:92vw;padding:.7rem 1.1rem;border-radius:.7rem;background:#14532d;color:#fff;font-weight:600;display:none;z-index:40;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+#toast.bad{background:var(--red)}#toast.on{display:block}
+@media (max-width:520px){.row{flex-direction:column;gap:0}.box{padding:1rem}.ov{padding:.4rem}.tvc{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="h-title"></h1><small id="h-sub"></small></div>
+  <span class="sp"></span>
+  <a id="h-kit" href="/staff/kitchen"></a><a id="h-staff" href="/staff" hidden></a>
+  <span class="lg"><button id="l-en">EN</button><button id="l-id">ID</button></span>
+</header>
+<main id="app"></main>
+<div class="ov" id="ov"><div class="box" id="box"></div></div>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- language: English or Bahasa Indonesia (the staff choose; the browser language is the first guess) ---------- */
+const ID = {
+ 'Menu editor':'Editor menu','Lamora Sagan · Room service':'Lamora Sagan · Layanan kamar','Kitchen board':'Papan dapur','Staff page':'Halaman staf',
+ 'Add item':'Tambah menu','Categories':'Kategori','History':'Riwayat','Search the menu':'Cari menu','All':'Semua','Edit':'Ubah','Show on TV':'Tampilkan di TV','Sold out':'Habis','Hidden':'Disembunyikan',
+ 'Up':'Naik','Down':'Turun','Save':'Simpan','Cancel':'Batal','Close':'Tutup','Delete item':'Hapus menu','Tap again to delete':'Ketuk lagi untuk menghapus',
+ 'Photo':'Foto','Choose or take a photo':'Pilih atau ambil foto','Remove photo':'Hapus foto','Zoom':'Perbesar','Left / right':'Kiri / kanan','Up / down':'Atas / bawah','Use this photo':'Pakai foto ini',
+ 'Name':'Nama','Category':'Kategori','New category…':'Kategori baru…','New category name':'Nama kategori baru','Price (Rupiah)':'Harga (Rupiah)','Description':'Deskripsi',
+ 'Indonesian version (optional)':'Versi bahasa Indonesia (opsional)','Indonesian name':'Nama (Indonesia)','Indonesian description':'Deskripsi (Indonesia)','Emoji, shown when there is no photo':'Emoji, tampil jika tidak ada foto',
+ 'Guest pays':'Tamu membayar','including service charge and tax':'termasuk biaya layanan dan pajak','Looks very low. Prices are in Rupiah, for example 35000.':'Terlalu rendah? Harga dalam Rupiah, contoh 35000.',
+ 'Saved. The TVs show it within a minute.':'Tersimpan. TV akan menampilkannya dalam satu menit.','No connection. Nothing was saved.':'Tidak ada koneksi. Tidak ada yang tersimpan.','Photo ready. Tap Save to keep it.':'Foto siap. Ketuk Simpan untuk menyimpannya.',
+ 'There is no menu yet':'Belum ada menu','Start with the sample menu':'Mulai dengan menu contoh','Start with an empty menu':'Mulai dengan menu kosong','The sample has made-up dishes and prices. Change or delete all of them before guests see them.':'Menu contoh berisi menu dan harga rekaan. Ubah atau hapus semuanya sebelum dilihat tamu.',
+ 'No items match.':'Tidak ada menu yang cocok.','Restore this version':'Pulihkan versi ini','Tap again to restore':'Ketuk lagi untuk memulihkan','Version':'Versi','No changes yet.':'Belum ada perubahan.',
+ 'Prices are before service charge and tax. A change appears on the TVs within a minute.':'Harga belum termasuk biaya layanan dan pajak. Perubahan tampil di TV dalam satu menit.',
+ 'Add':'Tambah','Order of the categories on the TV':'Urutan kategori di TV','Delete':'Hapus','New':'Baru','Choose a picture file.':'Pilih file gambar.','That picture could not be opened.':'Gambar tidak dapat dibuka.',
+ 'Enter a price.':'Isi harga.','Enter a name.':'Isi nama.','Pick a category.':'Pilih kategori.','Enter a name for the new category.':'Isi nama kategori baru.',
+ 'This is how it looks on the TV':'Begini tampilannya di TV','Restoring a version puts the whole menu back as it was then. Later changes are undone, but they stay in this list, so you can restore them too.':'Memulihkan satu versi mengembalikan seluruh menu seperti saat itu. Perubahan sesudahnya dibatalkan, tetapi tetap ada di daftar ini sehingga bisa dipulihkan lagi.',
+ 'Prices':'Harga','Loading…':'Memuat…','Reload':'Muat ulang','by':'oleh','staff':'staf','fnb':'F&B',
+ 'The item needs a name.':'Menu harus punya nama.','Another item already has this name.':'Menu lain sudah memakai nama ini.','Pick a category for the item.':'Pilih kategori untuk menu ini.',
+ 'The price must be a whole number of rupiah, from 0 to 10,000,000.':'Harga harus bilangan bulat rupiah, dari 0 sampai 10.000.000.','The picture is too big. Use a smaller picture.':'Foto terlalu besar. Pakai foto yang lebih kecil.',
+ 'That category already exists.':'Kategori itu sudah ada.','The category needs a name.':'Kategori harus punya nama.','That item no longer exists. Reload the page.':'Menu itu sudah tidak ada. Muat ulang halaman.'
+};
+let LANG; try { LANG = localStorage.getItem('lang') } catch (e) {}
+if (LANG !== 'id' && LANG !== 'en') LANG = /^id/i.test(navigator.language || '') ? 'id' : 'en';
+const T = s => (LANG === 'id' && ID[s]) || s;
+const setLang = l => { LANG = l; try { localStorage.setItem('lang', l) } catch (e) {} document.documentElement.lang = l; head(); shell(); drawList(); };
+
+/* ---------- state and server calls ---------- */
+let S = { role: '', hasMenu: false, menu: null, soldout: [], history: [] }, cat = 'All', q = '', busy = false, E = null, CR = null, armed = null, armT = 0;
+const rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+async function call(path, body) {
+  let r;
+  try { r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Staff': '1' }, body: JSON.stringify(body) } : { headers: {} }); }
+  catch (e) { throw new Error(T('No connection. Nothing was saved.')); }
+  let j = {}; try { j = await r.json() } catch (e) {}
+  if (r.status === 401) { location.reload(); throw new Error('Login needed'); }
+  if (!r.ok) throw new Error(T(j.error || 'Error ' + r.status));
+  return j;
+}
+let tt;
+const say = (m, bad) => { const t = $('#toast'); t.textContent = m; t.className = (bad ? 'bad ' : '') + 'on'; clearTimeout(tt); tt = setTimeout(() => t.className = '', bad ? 6000 : 3000); };
+const take = j => { if (j && j.menu !== undefined) { S.menu = j.menu; S.hasMenu = !!j.hasMenu; S.soldout = j.soldout || []; S.history = j.history || []; S.role = j.role || S.role; } };
+async function load(quiet) { try { take(await call('/staff/api/menu')); head(); if (!dlgOpen()) { shell(); drawList(); } } catch (e) { if (!quiet) say(e.message, 1); } }
+async function act(body, ok) {
+  if (busy) return false; busy = true;
+  try { const j = await call('/staff/api/menu', body); take(j); if (!dlgOpen()) { shell(); drawList(); } else if ($('#cats-list')) catsDlg(); if (ok !== false) say(T('Saved. The TVs show it within a minute.')); return true; }
+  catch (e) { say(e.message, 1); return false; }
+  finally { busy = false; }
+}
+const dlgOpen = () => $('#ov').classList.contains('on');
+const open = html => { $('#box').innerHTML = html; $('#ov').classList.add('on'); $('#ov').scrollTop = 0; };
+const closeDlg = () => { $('#ov').classList.remove('on'); $('#box').innerHTML = ''; E = null; CR = null; armed = null; shell(); drawList(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && dlgOpen()) closeDlg(); });
+const arm = k => { if (armed === k) { armed = null; return true; } armed = k; clearTimeout(armT); armT = setTimeout(() => { armed = null; refreshArm(); }, 4000); refreshArm(); return false; };
+const refreshArm = () => document.querySelectorAll('[data-arm]').forEach(b => { const on = armed === b.dataset.arm; b.classList.toggle('arm', on); b.textContent = on ? T(b.dataset.armText) : T(b.dataset.text); });
+
+/* ---------- page ---------- */
+function head() {
+  $('#h-title').textContent = T('Menu editor'); $('#h-sub').textContent = T('Lamora Sagan · Room service');
+  $('#h-kit').textContent = T('Kitchen board'); $('#h-staff').textContent = T('Staff page'); $('#h-staff').hidden = S.role !== 'staff';
+  $('#l-en').classList.toggle('on', LANG === 'en'); $('#l-id').classList.toggle('on', LANG === 'id');
+}
+function shell() {
+  const app = $('#app');
+  if (!S.menu && !S.hasMenu) {
+    app.innerHTML = `<div class="empty"><h2>${esc(T('There is no menu yet'))}</h2><p class="mu">${esc(T('The sample has made-up dishes and prices. Change or delete all of them before guests see them.'))}</p>
+      <button class="btn pri" data-start="sample">${esc(T('Start with the sample menu'))}</button><button class="btn" data-start="empty">${esc(T('Start with an empty menu'))}</button></div>`;
+    return;
+  }
+  const m = S.menu;
+  if (cat !== 'All' && !m.cats.some(c => c.n === cat)) cat = 'All';
+  const cnt = c => m.items.filter(i => c === 'All' || i.cat === c).length;
+  app.innerHTML = `<p class="note">${esc(T('Prices are before service charge and tax. A change appears on the TVs within a minute.'))}</p>
+   <div class="bar"><input type="search" id="q" placeholder="${esc(T('Search the menu'))}" value="${esc(q)}" aria-label="${esc(T('Search the menu'))}">
+     <button class="btn pri" id="b-add">＋ ${esc(T('Add item'))}</button><button class="btn" id="b-cats">${esc(T('Categories'))}</button><button class="btn" id="b-hist">${esc(T('History'))}</button></div>
+   <div class="chips">${['All'].concat(m.cats.map(c => c.n)).map(c => `<button class="chip${c === cat ? ' on' : ''}" data-cat="${esc(c)}">${esc(c === 'All' ? T('All') : c)} (${cnt(c)})</button>`).join('')}</div>
+   <div id="list"></div>`;
+}
+const photo = it => it.img ? `<img src="/menu-img/${esc(it.img)}" alt="" loading="lazy">` : `<span>${esc(it.icon || '🍽️')}</span>`;
+function drawList() {
+  const L = $('#list'); if (!L || !S.menu) return;
+  const m = S.menu, ql = q.trim().toLowerCase();
+  const match = it => (cat === 'All' || it.cat === cat) && (!ql || (it.name + ' ' + it.desc + ' ' + it.cat + ' ' + it.nameId).toLowerCase().includes(ql));
+  const card = it => {
+    const so = S.soldout.includes(it.name);
+    return `<article class="card${it.hidden ? ' dim' : ''}"><div class="ph">${photo(it)}${so ? `<b class="tag red">${esc(T('Sold out'))}</b>` : ''}${it.hidden ? `<b class="tag">${esc(T('Hidden'))}</b>` : ''}</div>
+     <div class="bd"><h3>${esc(it.name)}</h3><p>${esc(it.cat)}</p><p class="pr">${rp(it.price)}</p></div>
+     <div class="ac"><button class="btn" data-edit="${it.id}">${esc(T('Edit'))}</button>
+      <label class="sw"><input type="checkbox" data-show="${it.id}"${it.hidden ? '' : ' checked'}> ${esc(T('Show on TV'))}</label>
+      <label class="sw"><input type="checkbox" data-sold="${esc(it.name)}"${so ? ' checked' : ''}> ${esc(T('Sold out'))}</label>
+      ${cat !== 'All' ? `<span class="mv"><button data-mv="${it.id}" data-d="-1" aria-label="${esc(T('Up'))}">▲</button><button data-mv="${it.id}" data-d="1" aria-label="${esc(T('Down'))}">▼</button></span>` : ''}</div></article>`;
+  };
+  let html = '';
+  for (const c of m.cats) {
+    const L2 = m.items.filter(i => i.cat === c.n && match(i)); if (!L2.length) continue;
+    if (cat === 'All') html += `<h2 class="cat">${esc(c.n)} <span>${L2.length}</span></h2>`;
+    html += `<div class="grid">${L2.map(card).join('')}</div>`;
+  }
+  L.innerHTML = html || `<div class="empty">${esc(T('No items match.'))}</div>`;
+}
+$('#app').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.start) { if (await act({ op: 'start', from: t.dataset.start }, false)) say(T('Saved. The TVs show it within a minute.')); }
+  else if (t.id === 'b-add') editDlg(null);
+  else if (t.id === 'b-cats') catsDlg();
+  else if (t.id === 'b-hist') histDlg();
+  else if (t.dataset.cat) { cat = t.dataset.cat; shell(); drawList(); }
+  else if (t.dataset.edit) editDlg(t.dataset.edit);
+  else if (t.dataset.mv) { await act({ op: 'move', id: t.dataset.mv, dir: +t.dataset.d }, false); }
+});
+$('#app').addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; drawList(); } });
+$('#app').addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.show) { if (!(await act({ op: 'item', item: { id: t.dataset.show, hidden: !t.checked } }))) drawList(); }
+  else if (t.dataset.sold) {
+    try { const j = await call('/staff/api/kitchen/soldout', { name: t.dataset.sold, out: t.checked }); S.soldout = j.soldout; say(T('Saved. The TVs show it within a minute.')); } catch (er) { say(er.message, 1); }
+    drawList();
+  }
+});
+
+/* ---------- add / edit an item ---------- */
+const checkout = price => {
+  const c = S.menu && S.menu.charges; if (!c || !Number.isFinite(price)) return '';
+  let run = price; for (const x of c) run += Math.round((x[2] ? run : price) * x[1]);
+  return `${T('Guest pays')} ${rp(run)} ${T('including service charge and tax')}`;
+};
+function pvCard() {
+  if (!$('#pv')) return;
+  const nm = $('#f-name').value.trim() || '…', ds = $('#f-desc').value.trim(), p = parseInt($('#f-price').value.replace(/\D/g, ''), 10);
+  $('#pv').innerHTML = `<div class="ph">${E.img ? `<img src="/menu-img/${esc(E.img)}" alt="">` : `<span>${esc($('#f-icon').value.trim() || '🍽️')}</span>`}</div><b>${esc(nm)}</b><p>${esc(ds)}</p><div class="pr">${Number.isFinite(p) ? rp(p) : ''}</div>`;
+  $('#f-hint').textContent = (Number.isFinite(p) && p > 0 && p < 1000 ? T('Looks very low. Prices are in Rupiah, for example 35000.') + ' ' : '') + checkout(p);
+}
+function editDlg(id) {
+  const m = S.menu, it = id ? m.items.find(x => x.id === id) : null; if (id && !it) { say(T('That item no longer exists. Reload the page.'), 1); return; }
+  E = { id: it ? it.id : null, img: it ? it.img : '', name: it ? it.name : '' }; CR = null;
+  const cats = m.cats.map(c => `<option value="${esc(c.n)}"${(it ? it.cat : (cat !== 'All' ? cat : '')) === c.n ? ' selected' : ''}>${esc(c.n)}</option>`).join('');
+  open(`<h2>${esc(it ? T('Edit') + ': ' + it.name : T('Add item'))}</h2>
+   <div class="f"><b>${esc(T('Photo'))}</b>
+    <div class="pv"><div class="tvc" id="pv-wrap"><div id="pv"></div></div>
+     <div><label class="btn pri" for="f-file" style="display:inline-block;cursor:pointer">📷 ${esc(T('Choose or take a photo'))}</label>
+      <input type="file" id="f-file" accept="image/*" hidden><div style="height:.5rem"></div><button class="btn" id="b-rmph"${E.img ? '' : ' hidden'}>${esc(T('Remove photo'))}</button>
+      <small class="mu" style="display:block;margin-top:.4rem">${esc(T('This is how it looks on the TV'))}</small></div></div>
+    <div class="crop" id="crop" hidden><canvas id="cv" width="560" height="280"></canvas>
+     <label>${esc(T('Zoom'))} <input type="range" id="c-z" min="1" max="3" step="0.05" value="1"></label>
+     <label>${esc(T('Left / right'))} <input type="range" id="c-x" min="0" max="1" step="0.01" value="0.5"></label>
+     <label>${esc(T('Up / down'))} <input type="range" id="c-y" min="0" max="1" step="0.01" value="0.5"></label>
+     <button class="btn pri" id="b-usep">${esc(T('Use this photo'))}</button></div></div>
+   <div class="f"><label for="f-name">${esc(T('Name'))}</label><input type="text" id="f-name" maxlength="60" value="${esc(it ? it.name : '')}" autocomplete="off"></div>
+   <div class="row"><div class="f"><label for="f-cat">${esc(T('Category'))}</label><select id="f-cat">${it || cat !== 'All' || !m.cats.length ? '' : '<option value="" selected></option>'}${cats}<option value="__new"${m.cats.length ? '' : ' selected'}>${esc(T('New category…'))}</option></select>
+     <input type="text" id="f-newcat" maxlength="40" placeholder="${esc(T('New category name'))}"${m.cats.length ? ' hidden' : ''} style="margin-top:.4rem"></div>
+    <div class="f"><label for="f-price">${esc(T('Price (Rupiah)'))}</label><input type="text" inputmode="numeric" id="f-price" value="${it ? it.price : ''}" autocomplete="off"></div></div>
+   <small class="mu" id="f-hint" style="display:block;margin:-.4rem 0 .8rem"></small>
+   <div class="f"><label for="f-desc">${esc(T('Description'))}</label><textarea id="f-desc" maxlength="140">${esc(it ? it.desc : '')}</textarea></div>
+   <details><summary>${esc(T('Indonesian version (optional)'))}</summary>
+    <div class="f"><label for="f-nid">${esc(T('Indonesian name'))}</label><input type="text" id="f-nid" maxlength="60" value="${esc(it ? it.nameId : '')}"></div>
+    <div class="f"><label for="f-did">${esc(T('Indonesian description'))}</label><textarea id="f-did" maxlength="140">${esc(it ? it.descId : '')}</textarea></div>
+    <div class="f"><label for="f-icon">${esc(T('Emoji, shown when there is no photo'))}</label><input type="text" id="f-icon" maxlength="8" value="${esc(it ? it.icon : '')}" style="max-width:8rem"></div></details>
+   <label class="sw"><input type="checkbox" id="f-show"${it && it.hidden ? '' : ' checked'}> ${esc(T('Show on TV'))}</label>
+   <div class="foot">${it ? `<button class="btn bad" id="b-del" data-arm="del" data-text="Delete item" data-arm-text="Tap again to delete">${esc(T('Delete item'))}</button>` : ''}<span class="sp"></span>
+    <button class="btn" id="b-cancel">${esc(T('Cancel'))}</button><button class="btn pri" id="b-save">${esc(T('Save'))}</button></div>`);
+  pvCard();
+  setTimeout(() => { if (!it) $('#f-name').focus(); }, 30);
+}
+$('#box').addEventListener('input', e => {
+  const t = e.target;
+  if (['f-name', 'f-desc', 'f-price', 'f-icon'].includes(t.id)) pvCard();
+  else if (t.id === 'c-z' || t.id === 'c-x' || t.id === 'c-y') { CR.zoom = +$('#c-z').value; CR.x = +$('#c-x').value; CR.y = +$('#c-y').value; drawCrop(); }
+});
+$('#box').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'f-cat') $('#f-newcat').hidden = t.value !== '__new';
+  else if (t.id === 'f-file') { pick(t.files && t.files[0]); t.value = ''; }
+});
+function pick(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { say(T('Choose a picture file.'), 1); return; }
+  const u = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { CR = { im, zoom: 1, x: .5, y: .5, url: u }; $('#c-z').value = 1; $('#c-x').value = .5; $('#c-y').value = .5; $('#crop').hidden = false; drawCrop(); $('#crop').scrollIntoView({ block: 'nearest' }); };
+  im.onerror = () => { URL.revokeObjectURL(u); say(T('That picture could not be opened.'), 1); };
+  im.src = u;
+}
+function drawCrop() {
+  const c = $('#cv'), g = c.getContext('2d'), W = 560, H = 280, { im, zoom, x, y } = CR;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  const sc = Math.max(W / im.naturalWidth, H / im.naturalHeight) * zoom, sw = W / sc, sh = H / sc;
+  g.drawImage(im, (im.naturalWidth - sw) * x, (im.naturalHeight - sh) * y, sw, sh, 0, 0, W, H);
+}
+async function usePhoto() {
+  const c = $('#cv'); let qv = .82, blob;
+  for (;;) { blob = await new Promise(r => c.toBlob(r, 'image/jpeg', qv)); if (!blob || blob.size <= 140 * 1024 || qv < .5) break; qv -= .1; }
+  if (!blob) { say(T('That picture could not be opened.'), 1); return; }
+  const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  try { const j = await call('/staff/api/menu/photo', { data: b64 }); E.img = j.img; URL.revokeObjectURL(CR.url); CR = null; $('#crop').hidden = true; $('#b-rmph').hidden = false; pvCard(); say(T('Photo ready. Tap Save to keep it.')); }
+  catch (er) { say(er.message, 1); }
+}
+$('#box').addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'b-cancel' || t.id === 'b-close') closeDlg();
+  else if (t.id === 'b-usep') usePhoto();
+  else if (t.id === 'b-rmph') { E.img = ''; t.hidden = true; pvCard(); }
+  else if (t.id === 'b-save') saveItem();
+  else if (t.id === 'b-del') { if (arm('del') && await act({ op: 'delete', id: E.id }, true)) closeDlg(); }
+  else if (t.dataset.catmv) { await act({ op: 'cat-move', name: t.dataset.catmv, dir: +t.dataset.d }, false); }
+  else if (t.dataset.catdel) { if (arm('cd' + t.dataset.catdel) && await act({ op: 'cat-delete', name: t.dataset.catdel }, true)) catsDlg(); }
+  else if (t.id === 'b-catadd') { const n = $('#cn-new').value.trim(); if (!n) { say(T('Enter a name for the new category.'), 1); return; } if (await act({ op: 'cat-add', name: n, i: $('#ci-new').value.trim() })) catsDlg(); }
+  else if (t.id === 'b-catsave') {
+    let ok = true; for (const r of document.querySelectorAll('[data-crow]')) {
+      const from = r.dataset.crow, to = r.querySelector('.cn').value.trim(), i = r.querySelector('.ci').value.trim(), c = S.menu.cats.find(x => x.n === from);
+      if (c && (c.n !== to || c.i !== i)) { if (!(await act({ op: 'cat-rename', from, to, i }, false))) { ok = false; break; } }
+    }
+    if (ok) { say(T('Saved. The TVs show it within a minute.')); catsDlg(); }
+  }
+  else if (t.dataset.restore) { if (arm('rs' + t.dataset.restore) && await act({ op: 'restore', rev: +t.dataset.restore }, true)) closeDlg(); }
+});
+async function saveItem() {
+  if (CR) { await usePhoto(); if (CR) return; }   // a photo that was chosen but not confirmed is used, not lost
+  const name = $('#f-name').value.trim(), price = $('#f-price').value.replace(/[\s.,]/g, '');
+  if (!name) { say(T('Enter a name.'), 1); $('#f-name').focus(); return; }
+  if (!/^\d{1,8}$/.test(price)) { say(T('Enter a price.'), 1); $('#f-price').focus(); return; }
+  let c = $('#f-cat').value;
+  if (c === '__new') {
+    c = $('#f-newcat').value.trim(); if (!c) { say(T('Enter a name for the new category.'), 1); $('#f-newcat').focus(); return; }
+    const have = S.menu.cats.find(x => x.n.toLowerCase() === c.toLowerCase());
+    if (have) c = have.n; else if (!(await act({ op: 'cat-add', name: c }, false))) return;
+  }
+  if (!c) { say(T('Pick a category.'), 1); $('#f-cat').focus(); return; }
+  const item = { name, cat: c, price: +price, desc: $('#f-desc').value.trim(), nameId: $('#f-nid').value.trim(), descId: $('#f-did').value.trim(), icon: $('#f-icon').value.trim(), img: E.img, hidden: !$('#f-show').checked };
+  if (E.id) item.id = E.id;
+  if (await act({ op: 'item', item })) closeDlg();
+}
+
+/* ---------- categories, history ---------- */
+function catsDlg() {
+  const m = S.menu;
+  open(`<h2>${esc(T('Categories'))}</h2><p class="mu" style="margin-top:-.4rem">${esc(T('Order of the categories on the TV'))}</p><div id="cats-list">
+   ${m.cats.map(c => { const n = m.items.filter(i => i.cat === c.n).length; return `<div class="cr" data-crow="${esc(c.n)}"><input class="cn" value="${esc(c.n)}" maxlength="40" aria-label="${esc(T('Name'))}"><input class="ci" value="${esc(c.i)}" maxlength="40" placeholder="${esc(T('Indonesian name'))}" aria-label="${esc(T('Indonesian name'))}">
+     <span class="mv"><button data-catmv="${esc(c.n)}" data-d="-1" aria-label="${esc(T('Up'))}">▲</button><button data-catmv="${esc(c.n)}" data-d="1" aria-label="${esc(T('Down'))}">▼</button>
+     <button class="bad" data-catdel="${esc(c.n)}" data-arm="cd${esc(c.n)}" data-text="🗑" data-arm-text="Delete" ${n ? 'disabled title="' + n + '"' : ''}>🗑</button></span></div>`; }).join('')}</div>
+   <button class="btn pri" id="b-catsave">${esc(T('Save'))}</button>
+   <h2 style="margin-top:1.1rem">${esc(T('New'))}</h2><div class="cr"><input id="cn-new" maxlength="40" placeholder="${esc(T('Name'))}"><input id="ci-new" maxlength="40" placeholder="${esc(T('Indonesian name'))}"><button class="btn" id="b-catadd">${esc(T('Add'))}</button></div>
+   <div class="foot"><span class="sp"></span><button class="btn" id="b-close">${esc(T('Close'))}</button></div>`);
+}
+function histDlg() {
+  const H = S.history;
+  open(`<h2>${esc(T('History'))}</h2><p class="mu" style="margin-top:-.4rem">${esc(T('Restoring a version puts the whole menu back as it was then. Later changes are undone, but they stay in this list, so you can restore them too.'))}</p>
+   ${H.length ? H.map((h, i) => `<div class="hl"><div><b>${esc(T('Version'))} ${h.rev}</b> · ${esc(new Date(h.at).toLocaleString(LANG === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }))} · ${esc(T('by'))} ${esc(T(h.by))}<small>${esc(h.summary)}</small></div>
+     ${i ? `<button class="btn bad" data-restore="${h.rev}" data-arm="rs${h.rev}" data-text="Restore this version" data-arm-text="Tap again to restore">${esc(T('Restore this version'))}</button>` : ''}</div>`).join('') : `<p>${esc(T('No changes yet.'))}</p>`}
+   <div class="foot"><span class="sp"></span><button class="btn" id="b-close">${esc(T('Close'))}</button></div>`);
+}
+
+/* ---------- start ---------- */
+$('#l-en').onclick = () => setLang('en'); $('#l-id').onclick = () => setLang('id');
+document.documentElement.lang = LANG; head();
+$('#app').innerHTML = `<p class="mu">${esc(T('Loading…'))}</p>`;
+load();
+setInterval(() => { if (!document.hidden && !dlgOpen() && !busy) load(true); }, 30000);
+addEventListener('focus', () => { if (!dlgOpen() && !busy) load(true); });
+</script>
+</body>
+</html>

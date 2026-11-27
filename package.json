@@ -1,0 +1,13 @@
+{
+  "name": "lamora-tv",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "build:dev": "node tools/build.mjs --dev",
+    "test": "python3 tools/verify/run-all.py"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
