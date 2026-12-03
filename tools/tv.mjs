@@ -121,8 +121,8 @@ if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(api)) fa
 const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`;          // adb shell joins its arguments into one command line on the TV
 const extras = ['--es', 'room', q(room), '--es', 'api', q(api), '--es', 'token', q(token)];
 if (opt('--guest')) extras.push('--es', 'guest', q(opt('--guest')));
-const s = A('shell', 'am', 'start', '-S', '-n', ACTIVITY, ...extras);
-if (/Error|Exception/.test(s.out)) fail('Could not open the app: ' + s.out);
+const s = A('shell', 'am', 'start', '-W', '-S', '-n', ACTIVITY, ...extras);    // -W: return once the app is on screen
+if (/Error|Exception/.test(s.out) || !/Status: ok|Complete/.test(s.out)) fail('Could not open the app: ' + s.out);
 const dbg = A('shell', 'dumpsys', 'package', PKG).out.includes('DEBUGGABLE');
 say(`
 Opened Lamora TV on ${serial} as room ${room}${demo ? ', using the laptop demo' : ''}.

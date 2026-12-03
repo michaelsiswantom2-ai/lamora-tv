@@ -128,6 +128,7 @@ try:
     check("opened from the TV app list, the release build comes on screen", wait(resumed, 20))
     hb = wait(lambda: next((x for x in get(B + "/staff/api/rooms", "staff", PW["staff"])["rooms"] if x.get("room") == "0517" and x.get("tv")), None), 30)
     check("it reports to the server with version 1.4, read through the Java bridge (the shrinker kept it)", hb and hb["tv"].get("version") == "1.4", hb)
+    if not hb: print("logcat (chromium, the app):\n" + "\n".join(adb("logcat", "-d", "-s", "chromium:*", "Lamora:*", "AndroidRuntime:*").splitlines()[-40:]))
     check("... without page errors", hb and hb["tv"].get("errs") == 0, hb and hb.get("tv"))
     time.sleep(3)
     p, colours = screenshot("release_home")

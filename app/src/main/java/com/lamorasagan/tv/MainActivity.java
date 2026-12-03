@@ -264,7 +264,8 @@ public class MainActivity extends Activity {
                 changed = true;
             }
         }
-        if (changed) e.apply();
+        // commit(), not apply(): provisioning must survive a TV that is unplugged or force-stopped right after it (rare, small write)
+        if (changed) e.commit();
         return changed;
     }
 

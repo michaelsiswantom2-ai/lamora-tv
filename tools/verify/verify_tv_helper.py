@@ -27,7 +27,7 @@ open(stub, "w").write(textwrap.dedent(f"""\
     if a[0] == "install": out("Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match]" if mode == "incompat" and not os.path.exists({tmp!r} + "/uninstalled") else "Success", 0)
     if a[0] == "uninstall": open({tmp!r} + "/uninstalled", "w").write("1"); out("Success")
     if a[0] == "reverse": out(a[1].split(":")[1])
-    if cmd.startswith("shell am start"): out("Starting: Intent {{ cmp=com.lamorasagan.tv/.MainActivity }}")
+    if cmd.startswith("shell am start"): out("Starting: Intent {{ cmp=com.lamorasagan.tv/.MainActivity }}\\nStatus: ok\\nLaunchState: COLD\\nComplete")
     if cmd.startswith("shell dumpsys package"): out("pkgFlags=[ DEBUGGABLE HAS_CODE ]")
     out("")
     """))
@@ -53,8 +53,8 @@ check("a TV address: connects to port 5555, waits for it, installs with -r, link
       and names.index(f"install -r {apk}") < names.index("reverse tcp:28799 tcp:28799") < next(i for i, n in enumerate(names) if n.startswith("shell am start")), names)
 am = next(c for c in calls if "am" in c)
 check("every adb call after connecting names the TV (-s 192.168.1.50:5555)", all(c[:2] == ["-s", "192.168.1.50:5555"] for c in calls[1:]), calls[1:3])
-check("the app is force-restarted (-S) as room 0516 with the laptop demo's address and that room's token, each value quoted for the TV's shell",
-      am[2:] == ["shell", "am", "start", "-S", "-n", "com.lamorasagan.tv/.MainActivity", "--es", "room", "'0516'", "--es", "api", "'http://localhost:28799'", "--es", "token", "'TOK516abc'"], am)
+check("the app is force-restarted (-S) and waited for (-W) as room 0516 with the laptop demo's address and that room's token, each value quoted for the TV's shell",
+      am[2:] == ["shell", "am", "start", "-W", "-S", "-n", "com.lamorasagan.tv/.MainActivity", "--es", "room", "'0516'", "--es", "api", "'http://localhost:28799'", "--es", "token", "'TOK516abc'"], am)
 check("it says what it did, and mentions chrome://inspect for a test build", "Opened Lamora TV on 192.168.1.50:5555 as room 0516" in out and "chrome://inspect" in out and "MiTV-A32, Android 11" in out, out[-500:])
 check("it notes when the laptop demo is not running (but still links the TV)", "not answering on port 28799" in out)
 

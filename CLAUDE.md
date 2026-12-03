@@ -16,13 +16,16 @@ Three parts in one repo:
 **Target hardware (hard constraint):** Xiaomi A32 Google TVs with 1–1.5 GB RAM and 8 GB flash, **1366×768**, **D-pad remote only**
 (no mouse, no touch, no keyboard). Everything is judged against that budget: one small page, no frameworks, no web fonts, no DOM storage,
 minified, the QR library inlined. The APK is about 55 KB.
+**Screen size the page actually gets:** the WebView's CSS viewport is the panel size divided by the TV's density. On the Android TV 11 and 14
+emulators (1080p, density 2) and on typical 720p-UI TVs (density 1.33) that is **960×540**; a 1366×768 tvdpi panel gives 1024×576. The page
+sizes everything in `vw`, and `verify.py` checks layout at 1366×768, 1024×576@1.334 and 960×540@2. Keep it that way.
 
 ## Commands
 ```
 npm install                     # esbuild (the page build); package-lock.json is committed
 npm run build:dev               # web/index.html -> app/src/main/assets/index.html, placeholders allowed (test build)
 npm run build                   # same, but REFUSES while placeholder/sample content remains (release guard)
-npm test                        # python3 tools/verify/run-all.py: 24 steps, ~910 checks, ~5 min (needs python: playwright opencv-python-headless numpy)
+npm test                        # python3 tools/verify/run-all.py: 24 steps, ~930 checks, ~5 min (needs python: playwright opencv-python-headless numpy)
 npm run demo [-- --reset|--lan] # whole system on one laptop: server + demo logins + sample data + TV page (tools/demo.mjs)
 npm run tv -- <tv-ip>           # install newest APK on a TV, adb reverse to the demo, open as room 0516 (tools/tv.mjs; --help)
 ./gradlew assembleDebug         # test APK (debuggable, chrome://inspect works)   Windows: gradlew.bat
@@ -138,7 +141,7 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
   Co-Authored-By / Claude-Session lines when Claude writes them.
 
 ## Tests (`tools/verify/`, run by `run-all.py` in this order)
-Build guard steps (dev build; strict build refuses; real-values builds; real-values page smoke) → `verify.py` (layout, D-pad, orders, payments)
+Build guard steps (dev build; strict build refuses; real-values builds; real-values page smoke) → `verify.py` (139: layout at three screen sizes, D-pad, orders, payments)
 → `verify_wa.py` (WhatsApp) → `verify_star.py` (229 checks: home, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
 → `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` → `menu-test.mjs` + `verify_menu.py`
 → `stay-test.mjs` + `verify_stay.py` → `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
@@ -147,13 +150,17 @@ emulator): `npm run tv` installs the debug APK, launcher resolution, the WebView
 then the release APK from the TV app list with its heartbeat version read through the bridge.
 
 ## Status at handoff
-- Built and tested in CI (headless browser, real server code, Android TV emulators); see the latest GitHub Actions run.
+- Tested in a headless browser against the real server code (`npm test`, on GitHub too). It also runs on **Android TV 11 and 14 emulators** on
+  GitHub (`verify_tv_emulator.py`). There, the test build installed with `npm run tv` starts from Android Studio's launcher intent and from the
+  TV app list, the page reads the laptop demo through `adb reverse`, the D-pad moves focus, and an order reaches the kitchen board. The R8
+  release build starts from the app list and reports its version through the bridge. Emulator WebViews: 90 (Android 11), 113 (Android 14).
 - **Not yet run on a real Xiaomi A32.** Unverified there: memory, focus feel, the Live TV route, the Prime Video and YouTube package names,
   and the adb sign-out of streaming apps. Also unverified: https and the certificate on the hotel LAN, a real kitchen tablet, a phone camera
   for menu photos, and PowerPro.
-- Before version 1.4 the IT team could not start the app from Android Studio or adb. The manifest had only LEANBACK_LAUNCHER, so Android
-  Studio's Run said "Default Activity not found". 1.4 adds LAUNCHER, plus `npm run tv` and the emulator checks.
-- The IT team (GitHub collaborators) is testing with TESTING.md: the laptop demo, then a test TV with the GitHub test APK.
+- **Why 1.4:** the IT team could open the page in a browser but not the app from Android Studio or adb. The manifest had only
+  LEANBACK_LAUNCHER, so Android Studio's Run said "Default Activity not found". 1.4 adds LAUNCHER, `npm run tv`, chrome://inspect in test
+  builds, and provisioning saved with `commit()` so it survives an immediate force-stop or power-off.
+- The IT team (GitHub collaborators) is testing with TESTING.md: the laptop demo, then a test TV (`npm run tv`, Android Studio, or the GitHub APK).
 
 ## Open items
 - **Hotel content editor** (`/staff/content`, "Phase B"): promotions, facility hours and hotel facts are still in `CONFIG`, so changing one

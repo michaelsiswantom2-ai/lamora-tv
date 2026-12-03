@@ -226,7 +226,7 @@ It builds, checks the placeholder guard, and then runs, in a headless browser at
 transfers, requests, **wake-up call**, **My orders** and its status messages, language, Do Not Disturb, rating, Wi-Fi and the idle screens. It also tests, against the real server code: the weather / flights / trains feeds, the kitchen board,
 the **menu editor** (server rules, photo upload, undo, the page on a desktop and a phone, the TV reading the menu and photos and keeping the last menu), **guest stays** (check-in/out, PMS in-house import, what each TV is told, privacy of `/my`, `REQUIRE_STAY`,
 audit trail, restart, daily backups), the Rooms page in a browser with a TV greeting, forgetting and reloading by itself, the check-out sign-out chain (server → `signout-worker.sh` → `checkout.sh` → a stand-in `adb`), and the laptop demo (`npm run demo`). It finishes by compiling the Java shell.
-Last full run (2026-12-03, from a fresh copy with only `npm ci`, and on GitHub): 24 steps, all green, about 910 checks. GitHub also installs and
+Last full run (2026-12-03, from a fresh copy with only `npm ci`, and on GitHub): 24 steps, all green, about 930 checks. GitHub also installs and
 opens the debug and release APKs on Android TV 11 and 14 emulators (`verify_tv_emulator.py`).
 
 What it **cannot** do: measure speed or memory on the real TV (use `tools/check-tv.sh` and PILOT.md); prove the `adb` sign-out of Netflix / YouTube / Spotify / Prime on a real A32
