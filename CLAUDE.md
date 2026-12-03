@@ -153,7 +153,8 @@ then the release APK from the TV app list with its heartbeat version read throug
 - Tested in a headless browser against the real server code (`npm test`, on GitHub too). It also runs on **Android TV 11 and 14 emulators** on
   GitHub (`verify_tv_emulator.py`). There, the test build installed with `npm run tv` starts from Android Studio's launcher intent and from the
   TV app list, the page reads the laptop demo through `adb reverse`, the D-pad moves focus, and an order reaches the kitchen board. The R8
-  release build starts from the app list and reports its version through the bridge. Emulator WebViews: 90 (Android 11), 113 (Android 14).
+  release build starts from the app list and reports its version through the bridge (25/25 checks on each emulator). Emulator WebViews:
+  90 (Android 11), 113 (Android 14). A cold start of the release build took 3–9 s to its first frame on the emulators; measure it on the A32.
 - **Not yet run on a real Xiaomi A32.** Unverified there: memory, focus feel, the Live TV route, the Prime Video and YouTube package names,
   and the adb sign-out of streaming apps. Also unverified: https and the certificate on the hotel LAN, a real kitchen tablet, a phone camera
   for menu photos, and PowerPro.
