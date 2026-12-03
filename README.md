@@ -3,6 +3,8 @@
 A full-screen WebView that shows the guest page and acts as the TV's Home app. A small bridge (`window.Android`)
 lets the page launch TV apps, switch HDMI inputs, remember Do-Not-Disturb and (staff only) open Settings.
 
+**Testing it?** Start with **TESTING.md**: GitHub's automatic checks, a downloadable test APK, and `npm run demo`, which runs the whole system on one laptop.
+
 ## Hardware budget and what was done about it
 
 | Spec | What the app does |
@@ -25,21 +27,44 @@ without a key press it returns to Home, after 10 minutes it shows the screensave
 The last good menu is kept on the TV, so a TV that restarts while the server is down can still build an order.
 
 ## 1. Build
-Needs Node (for the page) and Android Studio (for the APK).
+**Just testing?** You do not need to build anything: every pull request and every push to `main` builds a test APK on GitHub
+(Actions → the newest run of "Tests and test APK" → Artifacts → `lamora-tv-test-apk`). TESTING.md explains how to use it, and how to run
+the whole system on a laptop with `npm run demo`.
+
+To build it yourself you need Node (for the page) and Java 17 with the Android SDK (Android Studio brings both).
 
     npm install
     npm run build            # web/index.html -> app/src/main/assets/index.html (minified, QR inlined)
     npm run build:dev        # same, but allowed while placeholder content is still there (testing only)
+    ./gradlew assembleRelease     # Windows: gradlew.bat assembleRelease   (or Android Studio → Build > Build APK(s))
 
 **`npm run build` refuses to build while `CONFIG` still holds placeholders** (sample menu / prices / charges / transfer prices / facts
 listed in `CONFIG.sample`, the fake WhatsApp and phone numbers, the demo Wi-Fi password). Enter your real values, then empty
 `CONFIG.sample`. That is deliberate: an unfinished page cannot be shipped to guests by accident.
 
-Then Android Studio → File > Open this folder → Build > Build APK(s). (There is no Gradle wrapper in this folder; Android Studio
-supplies Gradle, or run `gradle assembleRelease` if you have it installed.)
-Release APK: `app/build/outputs/apk/release/app-release.apk` (signed with the debug key, which is fine for adb sideloading;
-**use the same key for every update**, otherwise `adb install -r` is refused).
+Release APK: `app/build/outputs/apk/release/app-release.apk`.
 Edit `web/index.html` (hotel name, menu, apps, Wi-Fi, WhatsApp… are in the `CONFIG` block), never the generated asset.
+
+### Signing key
+Android only installs an update over an app signed with **the same key**. Two keys are involved:
+- **Test key** (`app/signing/lamora-test.jks`, in the repository): every build uses it unless the hotel key below is set up, on GitHub, in
+  Android Studio and on any laptop alike, so a newer test APK installs over an older one with `adb install -r`. Everyone with the repository
+  has it, so **never put an APK signed with it on guest TVs**. The build prints a warning while it is in use.
+- **Hotel key**, for the TVs guests use. Make it once, on the machine that builds the hotel's APKs, and keep it out of the repository:
+
+        keytool -genkeypair -keystore lamora-hotel.jks -alias lamora -keyalg RSA -keysize 2048 -validity 10000
+
+  Then create `keystore.properties` in the project folder (git ignores it):
+
+        storeFile=/full/path/to/lamora-hotel.jks
+        storePassword=...
+        keyAlias=lamora
+        keyPassword=...
+
+  (or set `LAMORA_KEYSTORE`, `LAMORA_KEYSTORE_PASSWORD`, `LAMORA_KEY_ALIAS`, `LAMORA_KEY_PASSWORD`). From then on `./gradlew assembleRelease`
+  signs with it. **Keep two copies of the .jks file and its passwords in safe places** (for example the hotel's password manager and an
+  encrypted USB stick in the safe): if it is lost, no update can be installed on the TVs without uninstalling the app from every one of them.
+  A TV that has a test APK must uninstall it once (`adb uninstall com.lamorasagan.tv`) before the first hotel-key APK, then provision again.
 
 ## 2. One TV (pilot)
 Follow **PILOT.md**: it is the checklist for the first TV and for the go / no-go decision. In short, on the TV: Settings > Device
@@ -194,14 +219,15 @@ Only use pages you control: the page can launch apps through the bridge. The cac
 server cannot be reached, the TV falls back to the bundled page.
 
 ## 9. Tests
-    npm test            # = python3 tools/verify/run-all.py   (see the header of that file for what it needs)
+    npm test            # = python3 tools/verify/run-all.py   (TESTING.md, part D, lists what it needs)
+GitHub runs the same suite on every pull request and every push to `main`, and builds a test APK (`.github/workflows/ci.yml`; TESTING.md, part A).
 It builds, checks the placeholder guard, and then runs, in a headless browser at 1366×768 and 1024×576@1.334 (D-pad only, English and Indonesian): layout and focus, orders and payments, the WhatsApp route and the WhatsApp **fallback** when the server is unreachable,
 transfers, requests, **wake-up call**, **My orders** and its status messages, language, Do Not Disturb, rating, Wi-Fi and the idle screens. It also tests, against the real server code: the weather / flights / trains feeds, the kitchen board,
 the **menu editor** (server rules, photo upload, undo, the page on a desktop and a phone, the TV reading the menu and photos and keeping the last menu), **guest stays** (check-in/out, PMS in-house import, what each TV is told, privacy of `/my`, `REQUIRE_STAY`,
-audit trail, restart, daily backups), the Rooms page in a browser with a TV greeting, forgetting and reloading by itself, and the check-out sign-out chain (server → `signout-worker.sh` → `checkout.sh` → a stand-in `adb`). It finishes by compiling the Java shell.
-Last full run on this build (2026-11-26): 22 steps, all green, about 870 checks.
+audit trail, restart, daily backups), the Rooms page in a browser with a TV greeting, forgetting and reloading by itself, the check-out sign-out chain (server → `signout-worker.sh` → `checkout.sh` → a stand-in `adb`), and the laptop demo (`npm run demo`). It finishes by compiling the Java shell.
+Last full run (2026-12-03, from a fresh copy with only `npm ci`, and on GitHub): 23 steps, all green, about 890 checks.
 
-What it **cannot** do: measure speed or memory on the real TV (use `tools/check-tv.sh` and PILOT.md); run the Gradle / APK build (only the Java shell is compiled, against the Android API jar); prove the `adb` sign-out of Netflix / YouTube / Spotify / Prime on a real A32
+What it **cannot** do: install or start the APK (GitHub builds and signs it, nothing runs it); measure speed or memory on the real TV (use `tools/check-tv.sh` and PILOT.md); prove the `adb` sign-out of Netflix / YouTube / Spotify / Prime on a real A32
 (it runs against a stand-in `adb`); or show that each streaming app's package name and deep link exist on the hotel's TVs.
 
 ## Trade-offs to know about

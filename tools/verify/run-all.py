@@ -9,6 +9,8 @@ import os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 PAGE = os.path.join(ROOT, "app/src/main/assets/index.html"); SHOTS = os.path.join(tempfile.gettempdir(), "lamora-shots")
 env = dict(os.environ)
+# builds of temporary copies (below) find esbuild in this project's node_modules unless TOOLS_DIR points elsewhere
+env.setdefault("TOOLS_DIR", ROOT)
 results = []
 def step(name, cmd, cwd=ROOT, expect_fail=False):
     print(f"\n##### {name}", flush=True)

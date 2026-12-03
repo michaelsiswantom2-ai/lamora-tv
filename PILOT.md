@@ -5,7 +5,8 @@ Xiaomi TV yet.** This checklist is how you find out, on one TV, before you roll 
 
 ## Day 0: prepare (30 min)
 - [ ] `CONFIG` filled with real values and `npm run build` succeeds (it refuses while placeholders remain).
-- [ ] APK built in Android Studio; the signing key is saved somewhere safe (every update must use the same one).
+- [ ] APK built with the **hotel's own key** (README, "Signing key"), not the test key; the key and its passwords are saved in two safe places (every update must use the same one).
+- [ ] Before this: the laptop demo and a test TV went through TESTING.md without open problems.
 - [ ] Pick **one room you control** (a staff room, not a guest room).
 - [ ] Decide the mode: WhatsApp numbers set, or the order server running behind https (see `server/README.md`).
 
