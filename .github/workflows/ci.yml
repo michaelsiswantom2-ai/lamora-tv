@@ -1,0 +1,100 @@
+# Runs on every push to main, every pull request, and on demand (Actions tab > "Tests and test APK" > Run workflow).
+# 1. tests: the whole suite (tools/verify/run-all.py, the same as "npm test") in a headless browser.
+# 2. apk:   builds the TV app and attaches it to the run as "lamora-tv-test-apk" (Actions > the run > Artifacts).
+#           It carries the TEST page (sample menu, placeholder numbers) and is signed with the shared TEST key: for test TVs only.
+name: Tests and test APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Test suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Browser and image tools for the tests
+        run: |
+          python -m pip install --quiet playwright opencv-python-headless numpy
+          python -m playwright install --with-deps chromium
+
+      - name: Find android.jar (to compile the Java shell)
+        run: echo "ANDROID_JAR=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)" >> "$GITHUB_ENV"
+
+      - name: Run every check (npm test)
+        run: python tools/verify/run-all.py
+
+      - name: Screenshots, if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-screenshots
+          path: /tmp/lamora-shots
+          retention-days: 14
+
+  apk:
+    name: Test APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build the TV page (test build, placeholders allowed)
+        run: node tools/build.mjs --dev
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the APK
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Name it, and check it is signed with the test key
+        run: |
+          VER=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          NAME="lamora-tv-${VER}-test-${GITHUB_SHA::7}.apk"
+          mkdir -p out && cp app/build/outputs/apk/release/app-release.apk "out/$NAME"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "out/$NAME" | tee out/signature.txt
+          grep -q "TEST KEY" out/signature.txt
+          ls -l out
+          {
+            echo "### Test APK: \`$NAME\`"
+            echo "Download it under **Artifacts** below (lamora-tv-test-apk)."
+            echo "Signed with the shared TEST key: a newer test APK installs over an older one with \`adb install -r\`."
+            echo "For test TVs only: it carries the sample menu and placeholder numbers."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lamora-tv-test-apk
+          path: out/*.apk
+          retention-days: 30

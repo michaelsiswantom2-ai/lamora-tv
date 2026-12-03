@@ -72,6 +72,7 @@ step("guest stays: check-in/out, in-house list, what each TV is told, message sc
 step("front-desk Rooms page in a browser, and the TV greeting, forgetting and reloading by itself (verify_stay.py)", [sys.executable, os.path.join(V, "verify_stay.py"), ROOT, PAGE, SHOTS])
 
 step("check-out sign-out chain: server -> signout-worker.sh -> checkout.sh -> stub adb -> confirmation (verify_signout.py)", [sys.executable, os.path.join(V, "verify_signout.py"), ROOT])
+step("laptop demo (npm run demo): logins, sample data, the TV page ordering to the kitchen, restart, --lan (verify_demo.py)", [sys.executable, os.path.join(V, "verify_demo.py"), ROOT, SHOTS])
 
 jar = os.environ.get("ANDROID_JAR")
 if jar and os.path.exists(jar):

@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "build:dev": "node tools/build.mjs --dev",
-    "test": "python3 tools/verify/run-all.py"
+    "test": "python3 tools/verify/run-all.py",
+    "demo": "node tools/demo.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
