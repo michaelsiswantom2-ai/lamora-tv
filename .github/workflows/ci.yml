@@ -134,6 +134,11 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --quiet websocket-client pillow
 
+      - name: Make room on the disk for the emulator (removes preinstalled tools this job does not use)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk"
+          df -h /
+
       - name: Let the emulator use the CPU's virtualisation (KVM)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -147,6 +152,9 @@ jobs:
           target: android-tv
           arch: x86
           profile: tv_1080p
+          cores: 4
+          ram-size: 2048M
+          disk-size: 3G
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: python tools/verify/verify_tv_emulator.py . app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk /tmp/emu-shots api${{ matrix.api }}
