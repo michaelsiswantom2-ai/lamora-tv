@@ -25,8 +25,8 @@ android {
         applicationId = "com.lamorasagan.tv"
         minSdk = 26                    // Android 8.0; the page needs System WebView 84+ (see README)
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     signingConfigs {

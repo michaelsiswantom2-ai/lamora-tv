@@ -75,6 +75,7 @@ step("front-desk Rooms page in a browser, and the TV greeting, forgetting and re
 
 step("check-out sign-out chain: server -> signout-worker.sh -> checkout.sh -> stub adb -> confirmation (verify_signout.py)", [sys.executable, os.path.join(V, "verify_signout.py"), ROOT])
 step("laptop demo (npm run demo): logins, sample data, the TV page ordering to the kitchen, restart, --lan (verify_demo.py)", [sys.executable, os.path.join(V, "verify_demo.py"), ROOT, SHOTS])
+step("npm run tv against a stand-in adb: install, link to the demo, open as a room, and its error messages (verify_tv_helper.py)", [sys.executable, os.path.join(V, "verify_tv_helper.py"), ROOT])
 
 jar = os.environ.get("ANDROID_JAR")
 if jar and os.path.exists(jar):

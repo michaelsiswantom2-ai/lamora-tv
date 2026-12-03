@@ -6,7 +6,8 @@
     "build": "node tools/build.mjs",
     "build:dev": "node tools/build.mjs --dev",
     "test": "python3 tools/verify/run-all.py",
-    "demo": "node tools/demo.mjs"
+    "demo": "node tools/demo.mjs",
+    "tv": "node tools/tv.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"
