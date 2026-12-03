@@ -97,7 +97,9 @@ try:
     check("the bridge gives the page the app version (1.4)", st.get("ver") == "1.4", st)
     check("no script errors in the page", st.get("errs") == 0, st)
     check("the greeting names the demo guest", js("document.body.innerText.includes('Demo Guest')"))
-    p, colours = screenshot("home")
+    t1, colours = time.time(), 0
+    while time.time() - t1 < 20 and colours <= 200:
+        p, colours = screenshot("home"); time.sleep(1)
     check("the TV screen shows the page (not a blank screen)", colours > 200, f"{p}: {colours} colours")
 
     before = js("(document.activeElement&&(document.activeElement.id||document.activeElement.className||document.activeElement.tagName))+'|'+JSON.stringify(document.activeElement.getBoundingClientRect())")
@@ -130,9 +132,14 @@ try:
     check("it reports to the server with version 1.4, read through the Java bridge (the shrinker kept it)", hb and hb["tv"].get("version") == "1.4", hb)
     if not hb: print("logcat (chromium, the app):\n" + "\n".join(adb("logcat", "-d", "-s", "chromium:*", "Lamora:*", "AndroidRuntime:*").splitlines()[-40:]))
     check("... without page errors", hb and hb["tv"].get("errs") == 0, hb and hb.get("tv"))
-    time.sleep(3)
-    p, colours = screenshot("release_home")
-    check("the release build shows the page (not a blank screen)", colours > 200, f"{p}: {colours} colours")
+    # the page reports to the server from its first script line, which can be before the first frame is on screen: wait for the picture
+    t1, colours = time.time(), 0
+    while time.time() - t1 < 20 and colours <= 200:
+        p, colours = screenshot("release_home"); time.sleep(1)
+    check("the release build shows the page (not a blank screen)", colours > 200, f"{p}: {colours} colours after {time.time() - t1:.0f} s")
+    if colours <= 200:
+        print("screen state:\n" + "\n".join(l.strip() for l in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in l or "mFocusedApp" in l or "mScreenOn" in l or "mAwake" in l))
+        print("logcat:\n" + "\n".join(adb("logcat", "-d", "-s", "chromium:*", "ActivityTaskManager:I", "AndroidRuntime:*", "cr_*:*").splitlines()[-30:]))
     check("the release build cannot be inspected (no WebView debugging for guests)", "webview_devtools_remote" not in adb("shell", "cat", "/proc/net/unix")
           and "DEBUGGABLE" not in adb("shell", "dumpsys", "package", PKG))
     check("the release build did not crash", not crashes(), crashes()[:5])
