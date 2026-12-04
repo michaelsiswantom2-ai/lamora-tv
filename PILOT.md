@@ -64,6 +64,13 @@ Xiaomi TV yet.** This checklist is how you find out, on one TV, before you roll 
 - [ ] Charge-to-room order: delivered; the front desk finds it in `/staff/api/charges.csv` (or, once `data/pms.mjs` exists, the staff page says posted).
 - [ ] Getting Around on the TV shows the next trains for Tugu and Lempuyangan, and they match the KAI Access app.
 
+## Day 2: orders by phone and WhatsApp, and the runners
+- [ ] Decide who answers room-service calls and WhatsApp, and who confirms the TV's orders (reception or F&B), and on which device. Open `/staff/orders` there (login `fnb` or `staff`) and switch the sound on.
+- [ ] A colleague in the pilot room phones an order: it is typed in, reaches the kitchen tablet as PHONE with the promised time, and the room TV shows the arrival time under My orders.
+- [ ] An order placed on the room TV waits under "Needs confirming" until someone confirms it with a time; the TV then says when it will arrive. Decline a test order with a reason: the TV shows the reason.
+- [ ] Unplug the TV's network and order: the TV gives the WhatsApp message. Send it to the hotel's WhatsApp, paste it on the page, send; the order keeps the TV's reference. Plug the TV back in.
+- [ ] A runner opens `/staff/orders` on their own phone as `kitchen`: only the delivery list, no guest names. They deliver a tray and record how the guest paid (cash, card, QRIS, or charge to room).
+
 ## Day 3: a guest's day (use a real colleague as the guest)
 - [ ] Check-in: the front desk opens `/staff/rooms`, presses **Check in** (name, language, departure date, optional welcome text). Within a minute the TV greets the guest by name, in their language.
       (Without the Rooms page you can still use `--es guest … --es sal … --es depart …`.) Room type and smoking policy appear on the TV only if the front desk entered them.

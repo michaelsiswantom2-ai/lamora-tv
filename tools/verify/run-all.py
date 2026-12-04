@@ -69,6 +69,8 @@ step("kitchen board server: roles, status flow, sold out, PowerPro posting hook,
 step("kitchen board in a browser against the real server (verify_kitchen.py)", [sys.executable, os.path.join(V, "verify_kitchen.py"), ROOT, SHOTS])
 step("menu editor server: logins, edits, pictures, undo history, what the TVs get, pricing (menu-test.mjs)", ["node", os.path.join(V, "menu-test.mjs"), ROOT])
 step("menu editor in a browser (desktop + phone) and the TV reading the menu and photos from it (verify_menu.py)", [sys.executable, os.path.join(V, "verify_menu.py"), ROOT, PAGE, SHOTS])
+step("room-service order taking server: phone, WhatsApp and desk orders, confirm with a time, decline with a reason, delivery and payment, roles (orders-test.mjs)", ["node", os.path.join(V, "orders-test.mjs"), ROOT])
+step("order-taking page in a browser (desk, tablet, phone): phone and WhatsApp orders, confirming, declining, the runner's list, Indonesian, five screen sizes (verify_orders.py)", [sys.executable, os.path.join(V, "verify_orders.py"), ROOT, SHOTS])
 
 step("guest stays: check-in/out, in-house list, what each TV is told, message scoping, REQUIRE_STAY, audit trail, restart, daily backups (stay-test.mjs)", ["node", os.path.join(V, "stay-test.mjs"), ROOT])
 step("front-desk Rooms page in a browser, and the TV greeting, forgetting and reloading by itself (verify_stay.py)", [sys.executable, os.path.join(V, "verify_stay.py"), ROOT, PAGE, SHOTS])
