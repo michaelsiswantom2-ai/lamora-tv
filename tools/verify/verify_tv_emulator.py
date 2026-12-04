@@ -85,18 +85,26 @@ try:
     check("the WebView shows the page bundled in the APK", page, "")
     conn = {"ws": websocket.create_connection(page["webSocketDebuggerUrl"], timeout=20, suppress_origin=True), "id": page["id"]}
     def reconnect(new=True):
-        """The app rebuilds its WebView when it comes back on screen (it frees it while another app is in front). The old page can still be
-        listed for a moment, so with new=True wait for a page other than the one we had."""
+        """The app may rebuild its WebView when it comes back on screen, and a page that is going away can still be listed for a moment:
+        try the listed pages, newest first, and keep the one that answers and is visible."""
         try: conn["ws"].close()
         except Exception: pass
-        sock2 = wait(lambda: re.search(r"@(webview_devtools_remote_\d+)", adb("shell", "cat", "/proc/net/unix")).group(1), 20)
-        adb("forward", "tcp:9333", f"localabstract:{sock2}")
-        pages = lambda: [p for p in json.loads(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5).read())
-                         if p.get("url", "").startswith("file:///android_asset/index.html") and (not new or p["id"] != conn["id"])]
-        pg2 = wait(lambda: pages()[-1], 20)
-        if not pg2: return False
-        conn["ws"] = websocket.create_connection(pg2["webSocketDebuggerUrl"], timeout=20, suppress_origin=True); conn["id"] = pg2["id"]
-        return wait(lambda: js("typeof C!=='undefined'&&!!document.querySelector('#tiles .tile')&&document.visibilityState=='visible'"), 20)
+        t0 = time.time()
+        while time.time() - t0 < 25:
+            m = re.search(r"@(webview_devtools_remote_\d+)", adb("shell", "cat", "/proc/net/unix"))
+            if m:
+                adb("forward", "tcp:9333", f"localabstract:{m.group(1)}")
+                try: cands = [p for p in json.loads(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5).read()) if p.get("url", "").startswith("file:///android_asset/index.html")]
+                except Exception: cands = []
+                for p in reversed(cands):
+                    try:
+                        conn["ws"] = websocket.create_connection(p["webSocketDebuggerUrl"], timeout=5, suppress_origin=True); conn["id"] = p["id"]
+                        if js1("typeof C!=='undefined'&&!!document.querySelector('#tiles .tile')&&document.visibilityState=='visible'"):
+                            conn["ws"].settimeout(20); return True
+                        conn["ws"].close()
+                    except Exception: pass
+            time.sleep(1)
+        return False
     n = [0]
     def js(expr, retry=True):
         try: return js1(expr)
@@ -160,7 +168,8 @@ try:
             opened = wait(lambda: pkg + "/" in top(), 15)
             check(f"pressing the {name} tile starts {pkg}", opened, top())
             adb("shell", "am", "start", "-n", ACT)                   # back to the hotel screen (the remote's Home does this on a real TV)
-            check(f"... and the hotel screen comes back after {name}", wait(resumed, 15) and reconnect())
+            back = wait(resumed, 15)
+            check(f"... and the hotel screen comes back after {name}", back and reconnect(), "app resumed, page not reachable" if back else "app not resumed")
     live = "Live TV" in tiles()
     has_live = js("!!(window.Android&&Android.hasLive&&Android.hasLive('com.android.tv,com.google.android.tv'))")
     check("the Live TV tile shows exactly when the TV has a Live TV app", live == bool(has_live), f"tile {live}, hasLive {has_live}")
