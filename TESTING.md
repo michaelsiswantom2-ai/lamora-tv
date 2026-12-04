@@ -34,6 +34,9 @@ Things to try (each one touches a different part of the system):
 - [ ] **Room Service**: add two dishes, choose Cash, place the order. On the **kitchen board** (login `kitchen`) press START, READY, DELIVERED.
       Back on the TV, within a minute a short message tells the guest about each step, and **My orders** shows it.
 - [ ] **Menu editor** (login `fnb`): change a price, hide a dish, switch one to Sold out. Within a minute the TV's Room Service follows.
+- [ ] **Hotel content** (`/staff/content`, login `staff`): press **Start editing** (it copies what the TVs show now). Add a promotion,
+      untick **Show on TV** on another, change an airport transfer price and the Wi-Fi sign-in password, and press **Save** each time.
+      Within 2 minutes the TV's Home screen, the transfer booking and the Wi-Fi screen follow. **History** can put any earlier version back.
 - [ ] **Request Service** (towels, extra pillow…) and a **Wake-up call**: they appear on the **staff page** (login `staff`); press Done.
 - [ ] **Airport transfer** from the TV: it appears on the staff page with its date, time and people.
 - [ ] **Front desk** (`/staff/rooms`): check a guest in to room 0516 with another name and Bahasa Indonesia. Within a minute the TV greets the

@@ -47,9 +47,11 @@ app/signing/lamora-test.jks   shared TEST key (password lamora-test), committed 
 server/server.mjs         HTTP server, routes, logins, orders/requests/feedback/heartbeat, staff APIs, data in DATA_DIR
 server/feeds.mjs          weather (MET Norway), flights (AeroDataBox or staff file), trains (hotel-kept timetable)
 server/menu.mjs           menu editor model: versions/history/restore, photos, Indonesian names, sold out, pricing rules
+server/content.mjs        hotel content model (/staff/content): facts, promotions, Hotel Info tabs, transfer prices; per-section saves with a
+                          conflict check, history/restore, the TV view. content.example.json = the page's built-in content (the starting point)
 server/stays.mjs          guest stays: check-in/out, PMS in-house CSV import, what each TV is told, /my scoping
 server/ops.mjs            daily backups, pruning
-server/{staff,kitchen,menu,rooms}.html   staff pages (plain HTML/JS, served by the server)
+server/{staff,kitchen,menu,rooms,content}.html   staff pages (plain HTML/JS, served by the server)
 server/deploy/            Caddyfile (https, staff network range), systemd units, server.env.example, install notes
 server/pms.example.mjs    PowerPro posting hook example (no real adapter yet)
 tools/build.mjs           page build + placeholder guard + build stamp
@@ -79,7 +81,9 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 ### TV page (`web/index.html`)
 - `const C={...}` is the **CONFIG**: `sample`, `hotel` (name, ssid, portal user/pass, wa/orderWa/reqWa/deptWa, tel/ext, logo, web, ig…), `guest`,
   `apps` (tiles), `wx`, `fl`, `tr`, `promo`, `promoEve`, `idle`, `menuSrc` ('server'|'page'), `menu`, `food`, `kitchen` (hours), `charges`,
-  `pay`, `transfer`, `rcat`, `req`, `tabs`. Hotel facts are still hard-coded here (see open items).
+  `pay`, `transfer`, `rcat`, `req`, `tabs`. With a server, `applyContent()` overwrites the hotel facts, `kitchen`, `eta`, `promo`,
+  `promoEve`, `tabs` and `transfer` from `GET /content` (staff edit them on `/staff/content`); CONFIG is the fallback. A tab's third element
+  (1/0) marks the tab that lists trains (`trainTab()`); built-in tabs without it fall back to the name "Getting Around".
 - State `S`, screen renderers `SCR={rs,rq,in:inf}` + `show(id)`; **Home is drawn by `home()`** (`show('home')` does not redraw it).
   Actions `A` (dock: home, notif, set, ss, dnd, wifi, wa, rs, rq, info, sys), dock `D`, modal `modal/closeM`.
 - i18n: `ID` (English→Indonesian dictionary), `t(s)` / `T2(s)`. `window.__i18n` is a test hook that collects untranslated strings.
@@ -88,18 +92,18 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - Offline: if the server is unreachable or answers 5xx, an order or request is offered on WhatsApp **with the same reference**.
   A 4xx (sold out, kitchen closed, bad token) never switches channel.
 - Timers: feeds 3 s after start, then every 30 min; guest sync and messages every 60 s; heartbeat at start, then every 5 min;
-  the menu every 60 s while Room Service is open; My orders every 45 s while an order is active (15 s with the list open).
+  the menu every 60 s while Room Service is open; hotel content at start and every 2 min; My orders every 45 s while an order is active (15 s with the list open).
 - `ERR` counts page errors (sent with the heartbeat and shown on Diagnostics). Diagnostics = on Home, Up Up Down Down Left Right.
 
 ### Server
 - Logins (HTTP Basic, env passwords; each must be 8+ characters and different from the others): `staff` (everything), `kitchen` (kitchen board only;
   sees no names), `fnb` (menu editor + kitchen board). TV tokens map to one room; **only SHA-256 hashes are stored** (`tokens.json`).
-- TV endpoints (Bearer token): `POST /orders /requests /feedback /heartbeat`, `GET /menu /soldout /weather /flights /trains /guest /my /ping`.
-  Staff: `/staff`, `/staff/kitchen`, `/staff/menu`, `/staff/rooms` + `/staff/api/*` (state, kitchen, menu, rooms, rooms/import, messages,
+- TV endpoints (Bearer token): `POST /orders /requests /feedback /heartbeat`, `GET /menu /content /soldout /weather /flights /trains /guest /my /ping`.
+  Staff: `/staff`, `/staff/kitchen`, `/staff/menu`, `/staff/rooms`, `/staff/content` (staff login only) + `/staff/api/*` (state, kitchen, menu, content, rooms, rooms/import, messages,
   signouts, report, charges.csv). Staff writes need the `X-Staff: 1` header. CORS `*` (token-auth only).
-- Orders are idempotent by `id`; **prices are recomputed on the server** from `data/menu.json` / `data/transfer.json`; sold-out returns 409.
+- Orders are idempotent by `id`; **prices are recomputed on the server** from `data/menu.json` / the content's transfers (`data/content.json`, else `data/transfer.json`); sold-out returns 409.
 - Data in `DATA_DIR` (default `server/data/`, gitignored): JSON files, menu photos `/menu-img/<hash>.jpg` (public, immutable),
-  `menu-history/` (40 versions), `backups/YYYY-MM-DD/` (`BACKUP_DAYS`, 14), audit trail (500).
+  `menu-history/` and `content-history/` (40 versions each), `backups/YYYY-MM-DD/` (`BACKUP_DAYS`, 14), audit trail (500).
 - Env: `PORT HOST DATA_DIR STAFF_PASSWORD KITCHEN_PASSWORD FNB_PASSWORD TZ_OFFSET_MIN REQUIRE_STAY RATE_PER_MIN BACKUP_DAYS MET_UA HOTEL_LAT HOTEL_LON
   FLIGHTS_PROVIDER FLIGHTS_AIRPORT AERODATABOX_KEY POWERPRO_URL POWERPRO_TOKEN TRAINS_MAX_AGE_DAYS` (server/README.md has the full table).
 - Hotel time is UTC+7 (`TZ_OFFSET_MIN=420`).
@@ -144,7 +148,7 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 Build guard steps (dev build; strict build refuses; real-values builds; real-values page smoke) → `verify.py` (139: layout at three screen sizes, D-pad, orders, payments)
 → `verify_wa.py` (WhatsApp) → `verify_star.py` (229 checks: home, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
 → `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` → `menu-test.mjs` + `verify_menu.py`
-→ `stay-test.mjs` + `verify_stay.py` → `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
+→ `content-test.mjs` + `verify_content.py` → `stay-test.mjs` + `verify_stay.py` → `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
 `perf.py` measures page memory and timing (see the hardware notes in README). `verify_tv_emulator.py` runs on GitHub only (real adb, Android TV
 emulator): `npm run tv` installs the debug APK, launcher resolution, the WebView page via DevTools, the D-pad, an order to the demo kitchen,
 then the release APK from the TV app list with its heartbeat version read through the bridge.
@@ -164,8 +168,8 @@ then the release APK from the TV app list with its heartbeat version read throug
 - The IT team (GitHub collaborators) is testing with TESTING.md: the laptop demo, then a test TV (`npm run tv`, Android Studio, or the GitHub APK).
 
 ## Open items
-- **Hotel content editor** (`/staff/content`, "Phase B"): promotions, facility hours and hotel facts are still in `CONFIG`, so changing one
-  means a rebuild and a reinstall on every TV. The bridge cache already accepts the name `content`. This is the next most valuable feature.
+- **Hotel content editor** (`/staff/content`) is built (facts, promotions, Hotel Info, transfer prices). Not on it yet: the logo, the Request
+  Service tiles and the app tiles (still in `CONFIG`). A logo upload would reuse the menu's photo path.
 - Reasons for ratings of 3 stars or less; wake-up calls pushed into the PBX; a QRIS/e-wallet gateway; a PowerPro posting adapter (only the hook exists).
 - targetSdk 34 (fine for sideloading, outdated for Play); there is no lint gate in CI yet.
 - **Needs the hotel:** real WhatsApp numbers and extensions, the logo file, review URL, facility hours, transfer prices, the real menu with

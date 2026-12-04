@@ -188,6 +188,7 @@ Prices are in `CONFIG.transfer`. **Requests**: 60-second cooldown per request so
 | `GET /rooms/{room}/messages` | `{messages:[{id,text}]}`: shows under Notifications with an unread badge |
 | `GET /guest` | `{managed, stay, room, reload, now, today}`: who is checked in (when the front desk uses stays); the TV greets or forgets accordingly |
 | `GET /my` | `{orders, requests}` of this room during this stay (status, items or destination, total; no names): the TV's "My orders" and status messages |
+| `GET /content` | the hotel's facts, promotions, Hotel Info and transfer prices that staff keep on `/staff/content` (`?rev=` returns `{same:true}`; 404 = not started, the TV keeps its built-in content) |
 | `GET /menu` · `GET /soldout` · `GET /ping` | the menu staff keep on `/staff/menu` (`?rev=` returns `{same:true}` when nothing changed) · dishes switched off · "is the server there" for Diagnostics |
 
 All calls carry `Authorization: Bearer <this TV's token>`; the server must map the token to **one room** and refuse other rooms.
@@ -239,7 +240,8 @@ What it **cannot** do: measure speed or memory on the real TV (use `tools/check-
 - Remote hardware buttons (Assistant, Settings, app hotkeys) still work outside this app.
 
 ## Check before go-live (the build enforces the first block)
-- Replace everything in `CONFIG` marked sample: transfer prices, hotel facts (pool, spa and breakfast hours), WhatsApp numbers, room-service phone / extension, Wi-Fi name and password, and **the logo** (`hotel.logo`). The menu and prices are entered on `/staff/menu` (or in `CONFIG.food` when `menuSrc` is `'page'`).
+- With the server, staff now set transfer prices, hotel facts, promotions, WhatsApp numbers and the Wi-Fi sign-in on `/staff/content` (see server/README.md).
+  The page's `CONFIG` is only what a TV shows before that, or without a server. Replace everything in `CONFIG` marked sample: transfer prices, hotel facts (pool, spa and breakfast hours), WhatsApp numbers, room-service phone / extension, Wi-Fi name and password, and **the logo** (`hotel.logo`). The menu and prices are entered on `/staff/menu` (or in `CONFIG.food` when `menuSrc` is `'page'`).
   Already confirmed by the hotel: Wi-Fi is complimentary, service charge 10% and tax 10% of (price + service charge) = 21%, spa = Alaya, pool on the lobby level, hospital = RS Bethesda.
 - Check the emergency number (`112`) and set `hotel.reviewUrl`.
 - **Wi-Fi sign-in:** the network `Lamora Sagan Yogyakarta` is open and sends guests to a sign-in page (username `lamorasagan`, password `lamora25`, both in `CONFIG.hotel.portal`).

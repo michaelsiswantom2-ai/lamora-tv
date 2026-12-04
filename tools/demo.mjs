@@ -143,6 +143,8 @@ ${line}
    Front desk: Rooms           ${srv}/staff/rooms    staff      (same)
    Kitchen board               ${srv}/staff/kitchen  kitchen    ${LOGINS.kitchen}
    Menu editor (F&B)           ${srv}/staff/menu     fnb        ${LOGINS.fnb}
+   Hotel content (promotions,  ${srv}/staff/content  staff      (same as Orders)
+     Hotel Info, Wi-Fi, transfer prices)
 
  Data folder: ${DATA}
  Room tokens: ${csvFile}${LAN ? `

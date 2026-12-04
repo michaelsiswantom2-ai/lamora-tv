@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createFeeds } from './feeds.mjs';
 import { createMenu } from './menu.mjs';
+import { createContent } from './content.mjs';
 import { createBackups, pruneDb } from './ops.mjs';
 import { ROOM_RE, parseStay, parseList, applyList, checkIn, checkOut, stayForTv, messageCut } from './stays.mjs';
 
@@ -90,6 +91,9 @@ if (!tokens.size) console.warn('No data/tokens.json yet: no TV can connect. Run:
 //  pms.mjs       export async function postCharge(order){ return {ref:'<folio posting id>'} }   charge-to-room orders, posted when delivered; see README
 const readJSON = f => { try { return JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')); } catch { return null; } };
 const menuStore = createMenu({ dataDir: DATA, samplePath: path.join(HERE, 'menu.example.json') });
+// content.json  the hotel's facts, promotions, Hotel Info tabs and transfer prices, kept by the content page (/staff/content); see content.mjs.
+//               Once it exists its transfer prices are the ones billed, and transfer.json is ignored.
+const contentStore = createContent({ dataDir: DATA, samplePath: path.join(HERE, 'content.example.json') });
 let gateway = null;
 if (fs.existsSync(path.join(DATA, 'gateway.mjs'))) gateway = await import(pathToFileURL(path.join(DATA, 'gateway.mjs')).href);
 let pms = null;
@@ -177,7 +181,7 @@ function priceFood(o) {
   return { items: out, sub, charges, total };
 }
 function priceTransfer(o) {
-  const dest = str(o.dest, 80), tbl = readJSON('transfer.json');
+  const dest = str(o.dest, 80), tbl = contentStore.transferPrices() || readJSON('transfer.json');
   let price = int(o.price, 0, 100_000_000);
   if (tbl) { if (!(dest in tbl)) return { error: 'unknown destination' }; price = tbl[dest]; }
   return price === null || !dest ? { error: 'bad destination' } : { dest, price };
@@ -229,6 +233,10 @@ async function tvRoute(req, res, url) {
   if (req.method === 'GET' && p === '/menu') {
     const r = menuStore.tvView(url.searchParams.get('rev') ?? undefined);
     return r ? send(200, r) : send(404, { error: 'no menu' });
+  }
+  if (req.method === 'GET' && p === '/content') {           // the hotel's facts, promotions, Hotel Info and transfer prices; 404 = not started, the TV keeps its built-in content
+    const r = contentStore.tvView(url.searchParams.get('rev') ?? undefined);
+    return r ? send(200, r) : send(404, { error: 'no content' });
   }
   let m;
   if (req.method === 'GET' && (m = /^\/orders\/([a-z0-9]{6,40})$/.exec(p))) {
@@ -435,6 +443,18 @@ async function staffRoute(req, res, url) {
     return res.end(fs.readFileSync(path.join(HERE, 'rooms.html')));
   }
   if (req.method === 'GET' && p === '/staff/api/rooms') return json(res, 200, { now: now(), today: hotelDay(now()), staysOn: !!db.staysOn, rooms: roomsView(), backup: backups.last(), audit: db.audit.slice(-30).reverse() });
+  // ----- hotel content (facts, promotions, Hotel Info, transfer prices): staff only -----
+  if (p === '/staff/content' || p === '/staff/content/' || p === '/staff/api/content') {
+    const state = () => ({ started: contentStore.hasContent(), content: contentStore.current(), history: contentStore.history(), tvs: Object.fromEntries(Object.entries(db.tvs).map(([room, tv]) => [room, tv.crev || 0])) });
+    if (req.method === 'GET' && p !== '/staff/api/content') { res.writeHead(200, PAGE_HEADERS); return res.end(fs.readFileSync(path.join(HERE, 'content.html'))); }
+    if (req.method === 'GET') return json(res, 200, state());
+    if (req.method !== 'POST' || p !== '/staff/api/content') return json(res, 404, { error: 'not found' });
+    if (req.headers['x-staff'] !== '1' || !/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 400, { error: 'bad request' });
+    const r = contentStore.apply(await body(req, 120 * 1024), role);
+    if (!r.ok) return json(res, r.status, { error: r.error });
+    if (!r.unchanged) { audit(role, 'hotel content: ' + (contentStore.history()[0] || {}).summary); save(); }
+    return json(res, 200, { ...state(), ...(r.unchanged ? { unchanged: true } : {}) });
+  }
   if (req.method === 'GET' && p === '/staff/api/signouts') return json(res, 200, { rooms: Object.entries(db.rooms).filter(([, r]) => r.signout).map(([room, r]) => ({ room, at: r.signout.at, occupied: !!r.stay })) });
   // everything below changes data: needs JSON and a custom header, which a web page on another site cannot send
   if (req.method !== 'POST') return json(res, 404, { error: 'not found' });
@@ -523,8 +543,9 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 15000;
 server.listen(PORT, HOST, () => {
   housekeeping();
-  console.log(`Lamora TV server on http://${HOST}:${PORT}  (staff page: /staff, rooms: /staff/rooms, kitchen board: /staff/kitchen, menu editor: /staff/menu, data in ${DATA})`);
+  console.log(`Lamora TV server on http://${HOST}:${PORT}  (staff page: /staff, rooms: /staff/rooms, kitchen board: /staff/kitchen, menu editor: /staff/menu, hotel content: /staff/content, data in ${DATA})`);
   console.log('  ' + (KITCHEN_PASSWORD ? "kitchen login: user 'kitchen' (board only)" : 'kitchen login: off (set KITCHEN_PASSWORD for a separate kitchen password)') + ' · ' + (pms ? 'PMS posting: data/pms.mjs' : 'PMS posting: off (charge-to-room list in /staff/api/charges.csv)'));
   console.log('  ' + (FNB_PASSWORD ? "F&B login: user 'fnb' (menu editor at /staff/menu + kitchen board)" : 'F&B login: off (set FNB_PASSWORD so the F&B team can edit the menu without the staff password)') + ' · menu: ' + (menuStore.hasMenu() ? 'data/menu.json (rev ' + menuStore.current().rev + ')' : 'none yet (start one at /staff/menu)'));
+  console.log('  hotel content: ' + (contentStore.hasContent() ? 'data/content.json (rev ' + contentStore.current().rev + ')' : 'built into the TV page (start editing it at /staff/content)'));
   for (const l of feeds.summary()) console.log('  ' + l);
 });

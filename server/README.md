@@ -26,6 +26,30 @@ Put it behind https (nginx / Caddy / a tunnel) before real TVs use it: the TV ap
 | `AERODATABOX_KEY` | departures for `FLIGHTS_AIRPORT` (default `YIA`) from AeroDataBox via RapidAPI; `FLIGHTS_TTL_MIN` (default 30) keeps you inside the quota |
 | `FLIGHTS_PROVIDER=file` | read `data/flights.json` instead: `{"updated":"2026-11-25T08:00:00+07:00","airport":"YIA","rows":[["Garuda","GA 211","Jakarta","09:15","On time"]]}`, ignored if older than 6 hours |
 
+## Hotel content (`/staff/content`)
+Staff (the `staff` login only) change what every TV shows without a rebuild or a reinstall:
+- **Hotel facts:** telephone and front-desk extension, the WhatsApp numbers (reception, room-service orders, requests), address, website,
+  Instagram, emergency number, nearest hospital, the Wi-Fi network name and its sign-in username and password, kitchen hours, the delivery
+  time guests see, and the review-page link shown after a 4 or 5 star rating.
+- **Promotions** on the Home screen: title, text, Indonesian versions, "always" or "only on the day before the guest leaves", and what
+  Book does (a request to a team, or the transfer booking). Untick **Show on TV** to take one off without deleting it.
+- **Hotel Info** tabs and their entries (with an optional map QR code). One tab can also list the next trains; it no longer has to be
+  called "Getting Around". `{ext}`, `{emg}` and `{hospital}` in any text are filled from the facts.
+- **Transfers:** destinations and prices. **Once the content is started, these are the prices the server bills; `transfer.json` is ignored.**
+
+How it works:
+- Nothing changes until someone presses **Start editing**, which copies the content built into the TV page (`content.example.json`)
+  to `data/content.json`. Until then `GET /content` answers 404 and the TVs keep their built-in content.
+- Each **Save** stores one section. If someone else saved that section since the page was opened, the save is refused with a message
+  to reload, instead of overwriting their change. Every save is a version (the last 40 in `data/content-history/`) with who and what changed;
+  **History → Restore** puts everything back as it was in that version, and the restore is itself a version. Saves also go in the audit trail.
+- TVs ask `GET /content?rev=<their version>` at start and every 2 minutes (`{same:true}` when nothing changed). A change that arrives
+  while a guest has a dialog open waits until it closes. Each TV keeps the last good copy, so a TV that starts while the server is down
+  still shows the current facts. The page shows how many TVs have the latest version (from their heartbeats).
+- Values are checked on the server: WhatsApp numbers must start with the country code (spaces, `+` and dashes are removed), kitchen hours
+  are 24-hour times, the review link must be https, prices are whole rupiah (1,000 to 10,000,000).
+- Not on this page yet: the logo (still `hotel.logo` in the page), the Request Service tiles, the app tiles, and the menu (that is `/staff/menu`).
+
 ## Menu editor (`/staff/menu`)
 F&B staff change the room-service menu, pictures and prices on this page, with no coding. Set `FNB_PASSWORD` (8+ characters, different from the other two) and give the F&B team user `fnb`; the `staff` login opens it too, the `kitchen` login does not.
 - **Items:** name, category, price in rupiah (what the guest pays with 10% service and 10% tax is shown while typing), description, photo, "Show on TV", "Sold out", optional Indonesian name and description, an emoji for items without a photo. Up/down arrows order items inside a category.

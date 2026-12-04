@@ -70,6 +70,9 @@ step("kitchen board in a browser against the real server (verify_kitchen.py)", [
 step("menu editor server: logins, edits, pictures, undo history, what the TVs get, pricing (menu-test.mjs)", ["node", os.path.join(V, "menu-test.mjs"), ROOT])
 step("menu editor in a browser (desktop + phone) and the TV reading the menu and photos from it (verify_menu.py)", [sys.executable, os.path.join(V, "verify_menu.py"), ROOT, PAGE, SHOTS])
 
+step("hotel content editor server: logins, sections, refused values, two editors at once, history/restore, what the TVs get, transfer pricing (content-test.mjs)", ["node", os.path.join(V, "content-test.mjs"), ROOT])
+step("hotel content editor in a browser (desktop + phone) and the TV taking promotions, Hotel Info, Wi-Fi and transfer prices from it (verify_content.py)", [sys.executable, os.path.join(V, "verify_content.py"), ROOT, PAGE, SHOTS])
+
 step("guest stays: check-in/out, in-house list, what each TV is told, message scoping, REQUIRE_STAY, audit trail, restart, daily backups (stay-test.mjs)", ["node", os.path.join(V, "stay-test.mjs"), ROOT])
 step("front-desk Rooms page in a browser, and the TV greeting, forgetting and reloading by itself (verify_stay.py)", [sys.executable, os.path.join(V, "verify_stay.py"), ROOT, PAGE, SHOTS])
 
