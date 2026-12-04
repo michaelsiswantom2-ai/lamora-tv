@@ -83,18 +83,27 @@ try:
     find_page = lambda: next(p for p in json.loads(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5).read()) if p.get("url", "").startswith("file:///android_asset/index.html"))
     page = wait(find_page, 20)
     check("the WebView shows the page bundled in the APK", page, "")
-    conn = {"ws": websocket.create_connection(page["webSocketDebuggerUrl"], timeout=20, suppress_origin=True)}
-    def reconnect():
-        """The app rebuilds its WebView when it comes back on screen (it frees it while another app is in front): find the new page."""
+    conn = {"ws": websocket.create_connection(page["webSocketDebuggerUrl"], timeout=20, suppress_origin=True), "id": page["id"]}
+    def reconnect(new=True):
+        """The app rebuilds its WebView when it comes back on screen (it frees it while another app is in front). The old page can still be
+        listed for a moment, so with new=True wait for a page other than the one we had."""
         try: conn["ws"].close()
         except Exception: pass
         sock2 = wait(lambda: re.search(r"@(webview_devtools_remote_\d+)", adb("shell", "cat", "/proc/net/unix")).group(1), 20)
         adb("forward", "tcp:9333", f"localabstract:{sock2}")
-        pg2 = wait(find_page, 20)
-        conn["ws"] = websocket.create_connection(pg2["webSocketDebuggerUrl"], timeout=20, suppress_origin=True)
-        return wait(lambda: js("typeof C!=='undefined'&&!!document.querySelector('#tiles .tile')"), 20)
+        pages = lambda: [p for p in json.loads(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5).read())
+                         if p.get("url", "").startswith("file:///android_asset/index.html") and (not new or p["id"] != conn["id"])]
+        pg2 = wait(lambda: pages()[-1], 20)
+        if not pg2: return False
+        conn["ws"] = websocket.create_connection(pg2["webSocketDebuggerUrl"], timeout=20, suppress_origin=True); conn["id"] = pg2["id"]
+        return wait(lambda: js("typeof C!=='undefined'&&!!document.querySelector('#tiles .tile')&&document.visibilityState=='visible'"), 20)
     n = [0]
-    def js(expr):
+    def js(expr, retry=True):
+        try: return js1(expr)
+        except (websocket.WebSocketException, OSError):        # the page went away (rebuilt): find it again once
+            if not retry or not reconnect(new=False): raise
+            return js1(expr)
+    def js1(expr):
         n[0] += 1
         ws = conn["ws"]
         ws.send(json.dumps({"id": n[0], "method": "Runtime.evaluate", "params": {"expression": expr, "returnByValue": True, "awaitPromise": True}}))
@@ -135,10 +144,13 @@ try:
     top = lambda: next((l for l in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in l), "")
     tiles = lambda: js("home();[...document.querySelectorAll('#tiles .tile[data-app]')].map(e=>e.dataset.app)")
     APPS = {"Netflix": "com.netflix.ninja", "Spotify": "com.spotify.tv.android", "Prime Video": "com.amazon.amazonvideo.livingroom", "YouTube": "com.google.android.youtube.tv"}
-    before = tiles()
-    check("a tile shows only for an app the TV has (none of the streaming apps are on this emulator yet)", not set(APPS) & set(before), before)
+    on_tv = lambda: {name for name, pkg in APPS.items() if f"package:{pkg}" in adb("shell", "pm", "list", "packages", pkg).split()}
+    before, have = tiles(), on_tv()
+    print("streaming apps already on this emulator:", sorted(have) or "none")
+    check("a tile shows exactly for the streaming apps the TV has", set(APPS) & set(before) == have, f"tiles {before}, installed {sorted(have)}")
     if stubs:
-        for pkg in APPS.values():
+        for name, pkg in APPS.items():
+            if name in have: continue                                  # the emulator image has the real app (YouTube): use that one
             r = adb("install", "-r", os.path.join(stubs, pkg + ".apk"))
             if "Success" not in r: print("stand-in install:", pkg, r)
         after = tiles()
