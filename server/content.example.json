@@ -101,7 +101,8 @@
      "textId": "Lantai lobi · 07:00–20:00"
     }
    ],
-   "nameId": "Fasilitas Hotel"
+   "nameId": "Fasilitas Hotel",
+   "trains": false
   },
   {
    "name": "Rooms Facility",
@@ -135,7 +136,8 @@
      "textId": "Harga ada di Layanan Kamar › Minibar"
     }
    ],
-   "nameId": "Fasilitas Kamar"
+   "nameId": "Fasilitas Kamar",
+   "trains": false
   },
   {
    "name": "Emergency Procedure",
@@ -176,7 +178,8 @@
      "textId": "Tempat parkir depan."
     }
    ],
-   "nameId": "Prosedur Darurat"
+   "nameId": "Prosedur Darurat",
+   "trains": false
   },
   {
    "name": "Health & Wellness",
@@ -196,7 +199,8 @@
      "textId": "Lantai lobi · 07:00–20:00"
     }
    ],
-   "nameId": "Kesehatan & Kebugaran"
+   "nameId": "Kesehatan & Kebugaran",
+   "trains": false
   },
   {
    "name": "Discover Yogyakarta",
@@ -230,7 +234,8 @@
      "textId": "60 menit naik mobil"
     }
    ],
-   "nameId": "Jelajahi Yogyakarta"
+   "nameId": "Jelajahi Yogyakarta",
+   "trains": false
   },
   {
    "name": "Getting Around",
@@ -264,7 +269,34 @@
      "textId": "Kereta bandara dari Tugu: sekitar 35–45 menit. Jadwal: KA Bandara YIA atau aplikasi KAI Access. Atau pesan antar-jemput bandara kami."
     }
    ],
-   "nameId": "Transportasi"
+   "nameId": "Transportasi",
+   "trains": true
+  }
+ ],
+ "transfers": [
+  {
+   "dest": "YIA Airport",
+   "destId": "",
+   "price": 350000,
+   "hidden": false
+  },
+  {
+   "dest": "Adisutjipto Airport (JOG)",
+   "destId": "",
+   "price": 150000,
+   "hidden": false
+  },
+  {
+   "dest": "Tugu Railway Station",
+   "destId": "",
+   "price": 90000,
+   "hidden": false
+  },
+  {
+   "dest": "Lempuyangan Railway Station",
+   "destId": "",
+   "price": 90000,
+   "hidden": false
   }
  ]
 }

@@ -91,7 +91,7 @@ if (!tokens.size) console.warn('No data/tokens.json yet: no TV can connect. Run:
 //  pms.mjs       export async function postCharge(order){ return {ref:'<folio posting id>'} }   charge-to-room orders, posted when delivered; see README
 const readJSON = f => { try { return JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')); } catch { return null; } };
 const menuStore = createMenu({ dataDir: DATA, samplePath: path.join(HERE, 'menu.example.json') });
-const contentStore = createContent({ dataDir: DATA, samplePath: path.join(HERE, 'content.example.json') });
+const contentStore = createContent({ dataDir: DATA, samplePath: path.join(HERE, 'content.example.json'), transferFile: path.join(DATA, 'transfer.json') });
 let gateway = null;
 if (fs.existsSync(path.join(DATA, 'gateway.mjs'))) gateway = await import(pathToFileURL(path.join(DATA, 'gateway.mjs')).href);
 let pms = null;
@@ -179,7 +179,7 @@ function priceFood(o) {
   return { items: out, sub, charges, total };
 }
 function priceTransfer(o) {
-  const dest = str(o.dest, 80), tbl = readJSON('transfer.json');
+  const dest = str(o.dest, 80), tbl = contentStore.transferPrices() || readJSON('transfer.json');   // the prices staff keep on /staff/content, once they do
   let price = int(o.price, 0, 100_000_000);
   if (tbl) { if (!(dest in tbl)) return { error: 'unknown destination' }; price = tbl[dest]; }
   return price === null || !dest ? { error: 'bad destination' } : { dest, price };
@@ -406,9 +406,9 @@ async function staffRoute(req, res, url) {
   if (role !== 'staff') return json(res, 403, { error: 'the kitchen login only opens the kitchen board' });
 
   // ----- everything else: staff only -----
-  // the hotel content editor: name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info
+  // the hotel content editor: name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices (the server bills them)
   if (p === '/staff/content' || p === '/staff/content/' || p.startsWith('/staff/api/content')) {
-    const state = () => ({ has: contentStore.hasContent(), content: contentStore.current(), start: contentStore.hasContent() ? null : contentStore.sample(), history: contentStore.history(), tvs: Object.keys(db.tvs).length });
+    const state = () => { const c = contentStore.current(), tvs = Object.values(db.tvs); return { has: !!c, content: c, start: c ? null : contentStore.sample(), transferStart: c && !c.transfers ? contentStore.transferStart() : null, history: contentStore.history(), tvs: tvs.length, tvsLatest: c ? tvs.filter(t => t.crev === c.rev).length : 0 }; };
     if (req.method === 'GET' && (p === '/staff/content' || p === '/staff/content/')) {
       res.writeHead(200, { ...PAGE_HEADERS, 'Content-Security-Policy': PAGE_HEADERS['Content-Security-Policy'].replace("connect-src 'self';", "connect-src 'self'; img-src 'self' data: blob:;") });
       return res.end(fs.readFileSync(path.join(HERE, 'content.html')));

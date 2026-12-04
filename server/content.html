@@ -14,7 +14,8 @@ button{cursor:pointer}
 header{position:sticky;top:0;z-index:5;background:var(--ac);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;padding:.6rem 1rem}
 header h1{margin:0;font-size:1.15rem}header small{opacity:.85;display:block;font-size:.78rem}
 header .sp{flex:1}
-header a{color:#fff;text-decoration:none;font-size:.9rem;padding:.35rem .7rem;border:1px solid rgba(255,255,255,.55);border-radius:2rem}
+header a,header .lg button{color:#fff;text-decoration:none;font-size:.9rem;padding:.35rem .7rem;border:1px solid rgba(255,255,255,.55);border-radius:2rem;background:none}
+header .lg{display:flex;gap:.25rem}header .lg button.on{background:#fff;color:var(--ac);font-weight:700}
 header .btn{min-height:2.4rem}
 main{max-width:980px;margin:0 auto;padding:1rem}
 .note{background:#e6f3f2;border:1px solid #b7dcda;border-radius:.6rem;padding:.6rem .9rem;margin:0 0 .9rem;font-size:.92rem}
@@ -36,7 +37,7 @@ section.card>p.mu{margin:0 0 .8rem}
 .f input[type=text],.f input[type=time],.f select,.f textarea{width:100%;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.55rem;background:#fff}
 .f textarea{min-height:3.2rem;resize:vertical}
 .f small{display:block;color:var(--mu);margin-top:.2rem;font-size:.8rem}
-.ck{display:flex;align-items:center;gap:.45rem;font-size:.9rem;min-height:2.2rem}.ck input{width:1.2rem;height:1.2rem;accent-color:var(--ac)}
+.ck{display:flex;align-items:center;gap:.45rem;font-size:.9rem;min-height:2.2rem}.ck input{width:1.2rem;height:1.2rem;accent-color:var(--ac);flex:none}
 .logo{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:0 0 .9rem}
 .lgs{display:flex;gap:.5rem}.lgbox{width:180px;height:92px;border-radius:.6rem;background:#f4f6f9;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:#9fb0c2;font-size:.85rem;overflow:hidden;text-align:center}
 .lgbox img{max-width:90%;max-height:90%;display:block}.lgbox.dk{background:#1d2733;border-color:#1d2733}
@@ -54,16 +55,17 @@ section.card>p.mu{margin:0 0 .8rem}
 #dirty{font-size:.85rem;font-weight:600}
 #toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:92vw;padding:.7rem 1.1rem;border-radius:.7rem;background:#14532d;color:#fff;font-weight:600;display:none;z-index:40;box-shadow:0 4px 18px rgba(0,0,0,.3)}
 #toast.bad{background:var(--red)}#toast.on{display:block}
-@media (max-width:620px){.grid{grid-template-columns:1fr}main{padding:.6rem}section.card{padding:.8rem}}
+@media (max-width:620px){.grid{grid-template-columns:1fr}main{padding:.6rem}section.card{padding:.8rem}.lgs{width:100%}.lgbox{flex:1;width:auto;min-width:0}}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>Hotel content</h1><small id="h-sub">Loading…</small></div>
+  <div><h1 id="h-t">Hotel content</h1><small id="h-sub">Loading…</small></div>
   <span class="sp"></span>
   <span id="dirty" hidden>Unsaved changes</span>
   <button class="btn pri" id="save" hidden disabled>Save and send to TVs</button>
-  <a href="/staff">Orders</a><a href="/staff/menu">Menu editor</a><a href="/staff/rooms">Rooms</a>
+  <span class="lg"><button id="l-en" type="button">EN</button><button id="l-id" type="button">ID</button></span>
+  <a href="/staff" id="n-o">Orders</a><a href="/staff/menu" id="n-m">Menu editor</a><a href="/staff/rooms" id="n-r">Rooms</a>
 </header>
 <main id="main"></main>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -71,134 +73,236 @@ section.card>p.mu{margin:0 0 .8rem}
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { has: false, content: null, start: null, history: [], tab: 0, dirty: false };
+const S = { has: false, content: null, start: null, transferStart: null, history: [], tab: 0, dirty: false, tvs: 0, tvsLatest: 0 };
 let D = null;   // the working copy that the form edits; sent whole on Save
+
+/* ---------- language: English or Bahasa Indonesia (shared with the menu editor; the browser language is the first guess) ---------- */
+const ID = {
+ 'Hotel content':'Konten hotel','Loading…':'Memuat…','Unsaved changes':'Ada perubahan yang belum disimpan','Save and send to TVs':'Simpan dan kirim ke TV','Orders':'Pesanan','Menu editor':'Editor menu','Rooms':'Kamar',
+ 'No connection. Nothing was saved.':'Tidak ada koneksi. Tidak ada yang tersimpan.','Login needed':'Perlu login','Error':'Galat',
+ 'The TVs show the text built into the TV app.':'TV menampilkan teks bawaan aplikasi TV.',"Edit the hotel's TV content here":'Ubah konten TV hotel di sini',
+ 'Hotel name, logo, contacts, Wi-Fi, welcome message, hours, promotions, the Hotel Info screens and transfer prices.':'Nama hotel, logo, kontak, Wi-Fi, pesan sambutan, jam, promosi, layar Info Hotel dan harga antar-jemput.',
+ 'Right now the TVs show the text built into the app. Start here and every change reaches the TVs within 2 minutes, with no rebuild and no reinstall.':'Saat ini TV menampilkan teks bawaan aplikasi. Mulai di sini, dan setiap perubahan sampai ke TV dalam 2 menit, tanpa build ulang dan tanpa instal ulang.',
+ 'Start from what the TVs show now':'Mulai dari yang tampil di TV sekarang','Version':'Versi','saved':'disimpan','by':'oleh',
+ '{n} of {m} TVs show this version.':'{n} dari {m} TV menampilkan versi ini.','No TV has reported yet.':'Belum ada TV yang melapor.',
+ 'TVs check every 2 minutes. A TV that is switched off gets the changes when it starts.':'TV memeriksa setiap 2 menit. TV yang mati menerima perubahan saat dinyalakan.',
+ 'Changes reach the TVs within 2 minutes after you press':'Perubahan sampai ke TV dalam 2 menit setelah Anda menekan',
+ 'The menu and its prices are edited in the':'Menu dan harganya diubah di','Indonesian fields are optional: when empty, the TV shows the English text.':'Kolom bahasa Indonesia boleh kosong: bila kosong, TV menampilkan teks bahasa Inggris.',
+ 'Hotel':'Hotel','Wi-Fi':'Wi-Fi','Welcome & hours':'Sambutan & jam','Promotions':'Promosi','Hotel Info':'Info Hotel','Transfers':'Antar-jemput','History':'Riwayat',
+ 'Shown at the top of every screen, in the footer and on the screensaver.':'Tampil di atas setiap layar, di bagian bawah dan di screensaver.',
+ 'Upload logo':'Unggah logo','Remove logo':'Hapus logo','No logo yet':'Belum ada logo',
+ 'PNG with a transparent background looks best. The TV shows it in a light box by day and a dark box at night (both shown here).':'PNG dengan latar transparan terlihat paling baik. TV menampilkannya di kotak terang pada siang hari dan di kotak gelap pada malam hari (keduanya tampil di sini).',
+ 'Hotel name':'Nama hotel','City (next to the weather)':'Kota (di samping cuaca)','Address':'Alamat','Phone':'Telepon','Front desk extension (dial from the room)':'Ekstensi resepsionis (dari telepon kamar)',
+ 'Website':'Situs web','Instagram':'Instagram','Emergency number':'Nomor darurat','Nearest hospital':'Rumah sakit terdekat','WhatsApp number':'Nomor WhatsApp',
+ 'Country code first, like 6281234567890. Used when the hotel server cannot be reached.':'Kode negara di depan, misalnya 6281234567890. Dipakai bila server hotel tidak bisa dihubungi.',
+ 'Review link (shown as a QR after a good rating)':'Tautan ulasan (tampil sebagai QR setelah penilaian bagus)','WhatsApp for room-service orders (optional)':'WhatsApp untuk pesanan layanan kamar (opsional)','WhatsApp for requests (optional)':'WhatsApp untuk permintaan (opsional)',
+ "The TV's Wi-Fi screen shows these with a QR code to join.":'Layar Wi-Fi di TV menampilkan ini dengan kode QR untuk bergabung.','Network name':'Nama jaringan','Network password (empty for an open network)':'Kata sandi jaringan (kosongkan untuk jaringan terbuka)',
+ 'Login page username (optional)':'Nama pengguna halaman login (opsional)','Login page password (optional)':'Kata sandi halaman login (opsional)',
+ 'Welcome message (English)':'Pesan sambutan (bahasa Inggris)','Welcome message (Indonesian)':'Pesan sambutan (bahasa Indonesia)',
+ 'The front desk can still write a personal message for a guest on the Rooms page.':'Resepsionis tetap bisa menulis pesan pribadi untuk tamu di halaman Kamar.',
+ 'Breakfast hours':'Jam sarapan','Shown in the welcome notification.':'Tampil di notifikasi sambutan.','Kitchen opens':'Dapur buka','Kitchen closes':'Dapur tutup',
+ 'Room-service ordering on the TV is closed outside these hours. Leave both empty to keep it always open.':'Di luar jam ini, pemesanan layanan kamar di TV ditutup. Kosongkan keduanya agar selalu buka.',
+ 'Shown on the TV home screen, one after another. The guest presses Book to send a request to staff.':'Tampil di layar utama TV, bergantian. Tamu menekan Pesan untuk mengirim permintaan ke staf.',
+ '＋ Add a promotion':'＋ Tambah promosi','No promotions. The home screen then shows only the departures (if any).':'Tidak ada promosi. Layar utama hanya menampilkan jadwal keberangkatan (bila ada).',
+ 'New promotion':'Promosi baru','hidden':'disembunyikan','Title':'Judul','Title (Indonesian)':'Judul (bahasa Indonesia)','Text':'Teks','Text (Indonesian)':'Teks (bahasa Indonesia)',
+ 'When the guest presses Book':'Saat tamu menekan Pesan','Send a request to staff':'Kirim permintaan ke staf','Open the airport & station transfer booking':'Buka pemesanan antar-jemput bandara & stasiun',
+ 'Show':'Tampilkan','Every day':'Setiap hari','Only the day before the guest leaves':'Hanya sehari sebelum tamu pulang','Request goes to':'Permintaan dikirim ke','Request title staff see':'Judul permintaan yang dilihat staf',
+ 'Hide from the TVs for now':'Sembunyikan dari TV untuk sementara',
+ 'The tabs of the Hotel Info screen. In any text, {ext}, {emg} and {hospital} are replaced with the extension, emergency number and hospital above.':'Tab di layar Info Hotel. Di teks mana pun, {ext}, {emg} dan {hospital} diganti dengan ekstensi, nomor darurat dan rumah sakit di atas.',
+ 'New tab':'Tab baru','＋ Tab':'＋ Tab','Tab':'Tab','Tab name':'Nama tab','Tab name (Indonesian)':'Nama tab (bahasa Indonesia)','New line':'Baris baru',
+ 'Show a QR code to open it in Google Maps':'Tampilkan kode QR untuk membukanya di Google Maps',
+ 'Also list the next trains from Tugu and Lempuyangan on this tab':'Tampilkan juga kereta berikutnya dari Tugu dan Lempuyangan di tab ini',
+ '＋ Add a line to':'＋ Tambah baris ke','this tab':'tab ini',
+ 'Airport & station transfers':'Antar-jemput bandara & stasiun',
+ 'The places a guest can book a car to from the TV, with one price per booking whatever the number of passengers. The guest pays exactly this price: no service charge or tax is added. The hotel server bills these prices.':'Tujuan yang bisa dipesan tamu dari TV, dengan satu harga per pemesanan berapa pun jumlah penumpangnya. Tamu membayar tepat harga ini: tanpa biaya layanan atau pajak. Server hotel menagih harga ini.',
+ 'The transfer prices are still the ones built into the TV app (and the price file on the server, if there is one).':'Harga antar-jemput masih harga bawaan aplikasi TV (dan file harga di server, bila ada).',
+ 'Keep the transfer prices here':'Atur harga antar-jemput di sini','Destination':'Tujuan','Destination (Indonesian)':'Tujuan (bahasa Indonesia)','Price (rupiah)':'Harga (rupiah)',
+ 'New destination':'Tujuan baru','＋ Add a destination':'＋ Tambah tujuan','No destination is offered. The TV then asks the guest to call the front desk.':'Tidak ada tujuan yang ditawarkan. TV lalu meminta tamu menghubungi resepsionis.',
+ 'Press Save to send the transfer prices to the TVs and start billing them.':'Tekan Simpan untuk mengirim harga antar-jemput ke TV dan mulai menagihnya.',
+ 'The last 40 versions. Putting one back saves it as a new version, so it can be undone too.':'40 versi terakhir. Mengembalikan satu versi menyimpannya sebagai versi baru, jadi bisa dibatalkan juga.',
+ 'No versions yet.':'Belum ada versi.','Now on the TVs':'Sedang tampil di TV','Put back':'Kembalikan',
+ 'Done. You can now edit the content.':'Selesai. Sekarang Anda bisa mengubah konten.','Save or reload first: you have unsaved changes.':'Simpan atau muat ulang dulu: ada perubahan yang belum disimpan.',
+ 'Version {n} is back on the TVs.':'Versi {n} kembali tampil di TV.','Delete?':'Hapus?','Move up':'Naikkan','Move down':'Turunkan','Delete':'Hapus',
+ 'Nothing changed.':'Tidak ada yang berubah.','Saved. The TVs will show it within 2 minutes.':'Tersimpan. TV akan menampilkannya dalam 2 menit.',
+ 'That file is not a picture the browser can open. Use a PNG or JPEG.':'File itu bukan gambar yang bisa dibuka browser. Pakai PNG atau JPEG.','That picture is too small for a logo.':'Gambar itu terlalu kecil untuk logo.',
+ 'Logo ready. Press Save to send it to the TVs.':'Logo siap. Tekan Simpan untuk mengirimnya ke TV.','Logo':'Logo',
+};
+/* the server's answers (a refused save can hold several sentences) */
+const SID = {
+ 'Someone else saved changes in the meantime. Reload the page to see them, then make your change again.':'Orang lain menyimpan perubahan sementara itu. Muat ulang halaman untuk melihatnya, lalu ulangi perubahan Anda.',
+ 'The hotel needs a name.':'Hotel harus punya nama.','The review link must start with https://':'Tautan ulasan harus diawali https://',
+ 'WhatsApp numbers start with the country code, like 6281234567890 (not 0812…).':'Nomor WhatsApp diawali kode negara, misalnya 6281234567890 (bukan 0812…).',
+ 'Kitchen hours need both times, written like 06:30 and 22:30 (or leave both empty).':'Jam dapur perlu kedua waktu, ditulis seperti 06:30 dan 22:30 (atau kosongkan keduanya).',
+ 'Every promotion needs a title.':'Setiap promosi harus punya judul.','Every Hotel Info tab needs a name.':'Setiap tab Info Hotel harus punya nama.','Keep at least one Hotel Info tab.':'Sisakan paling sedikit satu tab Info Hotel.',
+ 'Only one Hotel Info tab can show the train times.':'Hanya satu tab Info Hotel yang bisa menampilkan jadwal kereta.','Every transfer destination needs a name.':'Setiap tujuan antar-jemput harus punya nama.',
+ 'The logo was not found. Upload it again.':'Logo tidak ditemukan. Unggah lagi.','The logo file is too big. Use a smaller picture.':'File logo terlalu besar. Pakai gambar yang lebih kecil.','That version is no longer kept.':'Versi itu sudah tidak disimpan.'
+};
+let LANG; try { LANG = localStorage.getItem('lang'); } catch (e) {}
+if (LANG !== 'id' && LANG !== 'en') LANG = /^id/i.test(navigator.language || '') ? 'id' : 'en';
+const T = s => (LANG === 'id' && ID[s]) || s;
+// a server answer may hold several sentences; each one is translated when it can be
+function TS(m) {
+  if (LANG !== 'id') return m;
+  m = String(m); for (const k in SID) m = m.split(k).join(SID[k]);
+  return m.replace(/"([^"]+)": the price must be a whole number of rupiah, from 1\.000 to 10\.000\.000\./g, '"$1": harga harus bilangan bulat rupiah, dari 1.000 sampai 10.000.000.')
+    .replace(/The destination "([^"]+)" is listed twice\./g, 'Tujuan "$1" tercantum dua kali.').replace(/There are two tabs called "([^"]+)"\./g, 'Ada dua tab bernama "$1".').replace(/A line in "([^"]+)" needs a title\./g, 'Satu baris di "$1" harus punya judul.');
+}
+function head() {
+  document.documentElement.lang = LANG; document.title = T('Hotel content') + ' · Lamora Sagan';
+  for (const [id, s] of [['h-t', 'Hotel content'], ['dirty', 'Unsaved changes'], ['save', 'Save and send to TVs'], ['n-o', 'Orders'], ['n-m', 'Menu editor'], ['n-r', 'Rooms']]) $('#' + id).textContent = T(s);
+  $('#l-en').classList.toggle('on', LANG === 'en'); $('#l-id').classList.toggle('on', LANG === 'id');
+}
+const setLang = l => { LANG = l; try { localStorage.setItem('lang', l); } catch (e) {} head(); if (S.loaded) draw(); };
 
 async function call(path, body) {
   let r;
   try { r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Staff': '1' }, body: JSON.stringify(body) } : {}); }
-  catch (e) { throw new Error('No connection. Nothing was saved.'); }
+  catch (e) { throw new Error(T('No connection. Nothing was saved.')); }
   let j = {}; try { j = await r.json(); } catch (e) {}
-  if (r.status === 401) { location.reload(); throw new Error('Login needed'); }
-  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  if (r.status === 401) { location.reload(); throw new Error(T('Login needed')); }
+  if (!r.ok) throw new Error(j.error ? TS(j.error) : T('Error') + ' ' + r.status);
   return j;
 }
 let tt;
 const say = (m, bad) => { const t = $('#toast'); t.textContent = m; t.className = (bad ? 'bad ' : '') + 'on'; clearTimeout(tt); tt = setTimeout(() => t.className = '', bad ? 7000 : 3000); };
-const when = s => { try { return new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return s; } };
+const when = s => { try { return new Date(s).toLocaleString(LANG === 'id' ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return s; } };
+const rp = n => 'Rp ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const copy = o => JSON.parse(JSON.stringify(o));
-function take(j) { S.has = !!j.has; S.content = j.content; S.start = j.start; S.history = j.history || []; S.tvs = j.tvs || 0; D = S.content ? copy(S.content) : null; setDirty(false); }
+function counts(j) { S.tvs = j.tvs || 0; S.tvsLatest = j.tvsLatest || 0; }
+function take(j) { S.loaded = true; S.has = !!j.has; S.content = j.content; S.start = j.start; S.transferStart = j.transferStart || null; S.history = j.history || []; counts(j); D = S.content ? copy(S.content) : null; setDirty(false); }
 function setDirty(v) { S.dirty = v; $('#dirty').hidden = !v; $('#save').disabled = !v; $('#save').hidden = !S.has; }
 addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- form helpers: every input carries the path of the value it edits (data-k="promos.2.title") ----------
 const get = k => k.split('.').reduce((o, p) => o == null ? o : o[p], D);
 function set(k, v) { const ps = k.split('.'), last = ps.pop(); const o = ps.reduce((o, p) => o[p], D); o[last] = v; }
-const txt = (k, label, o = {}) => `<div class="f"><label for="${esc(k)}">${esc(label)}</label>${o.area ? `<textarea id="${esc(k)}" data-k="${esc(k)}" maxlength="${o.max || 200}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${esc(get(k))}</textarea>` : `<input type="${o.type || 'text'}" id="${esc(k)}" data-k="${esc(k)}" value="${esc(get(k))}" maxlength="${o.max || 200}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.num ? ' inputmode="numeric"' : ''} autocomplete="off">`}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</div>`;
-const ck = (k, label) => `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${get(k) ? ' checked' : ''}> ${esc(label)}</label>`;
-const mover = (kind, i, n) => `<button type="button" data-up="${kind}:${i}" title="Move up" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-dn="${kind}:${i}" title="Move down" aria-label="Move down"${i < n - 1 ? '' : ' disabled'}>↓</button><button type="button" data-del="${kind}:${i}" title="Delete" aria-label="Delete">🗑</button>`;
+const txt = (k, label, o = {}) => `<div class="f"><label for="${esc(k)}">${esc(T(label))}</label>${o.area ? `<textarea id="${esc(k)}" data-k="${esc(k)}" maxlength="${o.max || 200}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${esc(get(k))}</textarea>` : `<input type="${o.type || 'text'}" id="${esc(k)}" data-k="${esc(k)}" value="${esc(get(k))}" maxlength="${o.max || 200}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.num ? ' inputmode="numeric"' : ''} autocomplete="off">`}${o.hint ? `<small>${esc(T(o.hint))}</small>` : ''}</div>`;
+const ck = (k, label) => `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${get(k) ? ' checked' : ''}> ${esc(T(label))}</label>`;
+const mover = (kind, i, n) => `<button type="button" data-up="${kind}:${i}" title="${T('Move up')}" aria-label="${T('Move up')}"${i ? '' : ' disabled'}>↑</button><button type="button" data-dn="${kind}:${i}" title="${T('Move down')}" aria-label="${T('Move down')}"${i < n - 1 ? '' : ' disabled'}>↓</button><button type="button" data-del="${kind}:${i}" title="${T('Delete')}" aria-label="${T('Delete')}">🗑</button>`;
+const tvLine = () => S.tvs ? T('{n} of {m} TVs show this version.').replace('{n}', S.tvsLatest).replace('{m}', S.tvs) : T('No TV has reported yet.');
 
 function draw() {
   const m = $('#main');
   if (!S.has) {
-    $('#h-sub').textContent = 'The TVs show the text built into the TV app.';
-    m.innerHTML = `<div class="empty"><h2>Edit the hotel's TV content here</h2><p>Hotel name, logo, contacts, Wi-Fi, welcome message, hours, promotions and the Hotel Info screens.<br>Right now the TVs show the text built into the app. Start here and every change reaches the TVs within 30 minutes, with no rebuild and no reinstall.</p><button class="btn pri" id="start">Start from what the TVs show now</button></div>`;
+    $('#h-sub').textContent = T('The TVs show the text built into the TV app.');
+    m.innerHTML = `<div class="empty"><h2>${T("Edit the hotel's TV content here")}</h2><p>${T('Hotel name, logo, contacts, Wi-Fi, welcome message, hours, promotions, the Hotel Info screens and transfer prices.')}<br>${T('Right now the TVs show the text built into the app. Start here and every change reaches the TVs within 2 minutes, with no rebuild and no reinstall.')}</p><button class="btn pri" id="start">${T('Start from what the TVs show now')}</button></div>`;
     setDirty(false); return;
   }
   const h = S.history[0];
-  $('#h-sub').textContent = `Version ${S.content.rev}` + (h ? ` · saved ${when(h.at)} by ${h.by}` : '');
-  m.innerHTML = `<p class="note">Changes reach the TVs within 30 minutes after you press <b>Save and send to TVs</b> (a TV that is switched off gets them when it starts). The menu and prices are edited in the <a href="/staff/menu">Menu editor</a>. Indonesian fields are optional: when empty, the TV shows the English text.</p>
-  <nav class="jump"><a href="#s-hotel">Hotel</a><a href="#s-wifi">Wi-Fi</a><a href="#s-welcome">Welcome & hours</a><a href="#s-promo">Promotions</a><a href="#s-info">Hotel Info</a><a href="#s-hist">History</a></nav>
-  <section class="card" id="s-hotel"><h2>Hotel</h2><p class="mu">Shown at the top of every screen, in the footer and on the screensaver.</p>
-   <div class="logo"><div class="lgs"><div class="lgbox" id="lgbox"></div><div class="lgbox dk" id="lgbox2"></div></div><div><input type="file" id="lgfile" accept="image/png,image/jpeg" hidden><button class="btn" type="button" id="lgpick">Upload logo</button> <button class="btn bad" type="button" id="lgdel"${D.hotel.logo ? '' : ' hidden'}>Remove logo</button><p class="mu">PNG with a transparent background looks best. The TV shows it in a light box by day and a dark box at night (both shown here).</p></div></div>
+  $('#h-sub').textContent = `${T('Version')} ${S.content.rev}` + (h ? ` · ${T('saved')} ${when(h.at)} ${T('by')} ${h.by}` : '');
+  m.innerHTML = `<p class="note"><b id="tvn">${esc(tvLine())}</b> ${T('TVs check every 2 minutes. A TV that is switched off gets the changes when it starts.')}<br>${T('Changes reach the TVs within 2 minutes after you press')} <b>${T('Save and send to TVs')}</b>. ${T('The menu and its prices are edited in the')} <a href="/staff/menu">${T('Menu editor')}</a>. ${T('Indonesian fields are optional: when empty, the TV shows the English text.')}</p>
+  <nav class="jump"><a href="#s-hotel">${T('Hotel')}</a><a href="#s-wifi">${T('Wi-Fi')}</a><a href="#s-welcome">${T('Welcome & hours')}</a><a href="#s-promo">${T('Promotions')}</a><a href="#s-info">${T('Hotel Info')}</a><a href="#s-tr">${T('Transfers')}</a><a href="#s-hist">${T('History')}</a></nav>
+  <section class="card" id="s-hotel"><h2>${T('Hotel')}</h2><p class="mu">${T('Shown at the top of every screen, in the footer and on the screensaver.')}</p>
+   <div class="logo"><div class="lgs"><div class="lgbox" id="lgbox"></div><div class="lgbox dk" id="lgbox2"></div></div><div><input type="file" id="lgfile" accept="image/png,image/jpeg" hidden><button class="btn" type="button" id="lgpick">${T('Upload logo')}</button> <button class="btn bad" type="button" id="lgdel"${D.hotel.logo ? '' : ' hidden'}>${T('Remove logo')}</button><p class="mu">${T('PNG with a transparent background looks best. The TV shows it in a light box by day and a dark box at night (both shown here).')}</p></div></div>
    <div class="grid">${txt('hotel.name', 'Hotel name', { max: 40 })}${txt('hotel.city', 'City (next to the weather)', { max: 40 })}</div>
    ${txt('hotel.addr', 'Address', { max: 140 })}
    <div class="grid">${txt('hotel.tel', 'Phone', { max: 30 })}${txt('hotel.ext', 'Front desk extension (dial from the room)', { max: 10 })}
    ${txt('hotel.web', 'Website', { max: 80 })}${txt('hotel.ig', 'Instagram', { max: 40 })}
    ${txt('hotel.emergency', 'Emergency number', { max: 10 })}${txt('hotel.hospital', 'Nearest hospital', { max: 60 })}
-   ${txt('hotel.wa', 'WhatsApp number', { max: 20, num: 1, ph: '6281…', hint: 'Country code first, digits only. Used when the hotel server cannot be reached.' })}${txt('hotel.reviewUrl', 'Review link (shown as a QR after a good rating)', { max: 200, ph: 'https://…' })}
+   ${txt('hotel.wa', 'WhatsApp number', { max: 20, num: 1, ph: '6281…', hint: 'Country code first, like 6281234567890. Used when the hotel server cannot be reached.' })}${txt('hotel.reviewUrl', 'Review link (shown as a QR after a good rating)', { max: 200, ph: 'https://…' })}
    ${txt('hotel.orderWa', 'WhatsApp for room-service orders (optional)', { max: 20, num: 1 })}${txt('hotel.reqWa', 'WhatsApp for requests (optional)', { max: 20, num: 1 })}</div></section>
-  <section class="card" id="s-wifi"><h2>Wi-Fi</h2><p class="mu">The TV's Wi-Fi screen shows these with a QR code to join.</p>
+  <section class="card" id="s-wifi"><h2>${T('Wi-Fi')}</h2><p class="mu">${T("The TV's Wi-Fi screen shows these with a QR code to join.")}</p>
    <div class="grid">${txt('wifi.ssid', 'Network name', { max: 32 })}${txt('wifi.pass', 'Network password (empty for an open network)', { max: 63 })}
    ${txt('wifi.user', 'Login page username (optional)', { max: 40 })}${txt('wifi.portalPass', 'Login page password (optional)', { max: 40 })}</div></section>
-  <section class="card" id="s-welcome"><h2>Welcome & hours</h2>
+  <section class="card" id="s-welcome"><h2>${T('Welcome & hours')}</h2>
    <div class="grid">${txt('welcome.en', 'Welcome message (English)', { area: 1, max: 200 })}${txt('welcome.id', 'Welcome message (Indonesian)', { area: 1, max: 200 })}</div>
-   <p class="mu">The front desk can still write a personal message for a guest on the Rooms page.</p>
+   <p class="mu">${T('The front desk can still write a personal message for a guest on the Rooms page.')}</p>
    <div class="grid">${txt('hours.breakfast', 'Breakfast hours', { max: 40, ph: '06:30–10:00', hint: 'Shown in the welcome notification.' })}<div></div>
    ${txt('hours.kitchenOpen', 'Kitchen opens', { type: 'time' })}${txt('hours.kitchenClose', 'Kitchen closes', { type: 'time', hint: 'Room-service ordering on the TV is closed outside these hours. Leave both empty to keep it always open.' })}</div></section>
-  <section class="card" id="s-promo"><h2>Promotions</h2><p class="mu">Shown on the TV home screen, one after another. The guest presses <b>Book</b> to send a request to staff.</p><div id="promos"></div><button class="btn" type="button" id="addpromo">＋ Add a promotion</button></section>
-  <section class="card" id="s-info"><h2>Hotel Info</h2><p class="mu">The tabs of the Hotel Info screen. In any text, <b>{ext}</b>, <b>{emg}</b> and <b>{hospital}</b> are replaced with the extension, emergency number and hospital above. The tab called "Getting Around" also shows the train times.</p><div id="tabs"></div></section>
-  <section class="card" id="s-hist"><h2>History</h2><p class="mu">The last 40 versions. Putting one back saves it as a new version, so it can be undone too.</p><div id="hist"></div></section>`;
-  drawLogo(); drawPromos(); drawTabs(); drawHist(); setDirty(S.dirty);
+  <section class="card" id="s-promo"><h2>${T('Promotions')}</h2><p class="mu">${T('Shown on the TV home screen, one after another. The guest presses Book to send a request to staff.')}</p><div id="promos"></div><button class="btn" type="button" id="addpromo">${T('＋ Add a promotion')}</button></section>
+  <section class="card" id="s-info"><h2>${T('Hotel Info')}</h2><p class="mu">${esc(T('The tabs of the Hotel Info screen. In any text, {ext}, {emg} and {hospital} are replaced with the extension, emergency number and hospital above.'))}</p><div id="tabs"></div></section>
+  <section class="card" id="s-tr"><h2>${T('Airport & station transfers')}</h2><p class="mu">${T('The places a guest can book a car to from the TV, with one price per booking whatever the number of passengers. The guest pays exactly this price: no service charge or tax is added. The hotel server bills these prices.')}</p><div id="trs"></div></section>
+  <section class="card" id="s-hist"><h2>${T('History')}</h2><p class="mu">${T('The last 40 versions. Putting one back saves it as a new version, so it can be undone too.')}</p><div id="hist"></div></section>`;
+  drawLogo(); drawPromos(); drawTabs(); drawTr(); drawHist(); setDirty(S.dirty);
 }
 function drawLogo() {
   const b = $('#lgbox'); b.textContent = '';
   const b2 = $('#lgbox2'); b2.textContent = '';
-  if (D.hotel.logo) for (const x of [b, b2]) { const i = new Image(); i.src = '/content-img/' + D.hotel.logo; i.alt = 'Logo'; x.appendChild(i); } else b.textContent = b2.textContent = 'No logo yet';
+  if (D.hotel.logo) for (const x of [b, b2]) { const i = new Image(); i.src = '/content-img/' + D.hotel.logo; i.alt = T('Logo'); x.appendChild(i); } else b.textContent = b2.textContent = T('No logo yet');
   $('#lgdel').hidden = !D.hotel.logo;
 }
 const DEPTS = ['Front desk', 'Housekeeping', 'FnB', 'Food & drink', 'Concierge', 'Transport', 'Engineering', 'Security'];
 function drawPromos() {
   const n = D.promos.length;
-  $('#promos').innerHTML = (n ? '' : '<p class="mu">No promotions. The home screen then shows only the departures (if any).</p>') + D.promos.map((p, i) => {
+  $('#promos').innerHTML = (n ? '' : `<p class="mu">${T('No promotions. The home screen then shows only the departures (if any).')}</p>`) + D.promos.map((p, i) => {
     const k = 'promos.' + i, tr = p.ask === '@transfer';
-    return `<div class="it${p.hidden ? ' dim' : ''}"><div class="ith"><b>${esc(p.title || 'New promotion')}${p.hidden ? ' · hidden' : ''}</b>${mover('promos', i, n)}</div>
+    return `<div class="it${p.hidden ? ' dim' : ''}"><div class="ith"><b>${esc(p.title || T('New promotion'))}${p.hidden ? ' · ' + T('hidden') : ''}</b>${mover('promos', i, n)}</div>
     <div class="grid">${txt(k + '.title', 'Title', { max: 60 })}${txt(k + '.titleId', 'Title (Indonesian)', { max: 60 })}${txt(k + '.text', 'Text', { max: 200, area: 1 })}${txt(k + '.textId', 'Text (Indonesian)', { max: 200, area: 1 })}
-    <div class="f"><label for="${k}.act">When the guest presses Book</label><select id="${k}.act" data-act="${i}"><option value="req"${tr ? '' : ' selected'}>Send a request to staff</option><option value="tr"${tr ? ' selected' : ''}>Open the airport & station transfer booking</option></select></div>
-    <div class="f"><label for="${k}.when">Show</label><select id="${k}.when" data-k="${k}.when"><option value="always"${p.when === 'eve' ? '' : ' selected'}>Every day</option><option value="eve"${p.when === 'eve' ? ' selected' : ''}>Only the day before the guest leaves</option></select></div>
-    ${tr ? '' : `<div class="f"><label for="${k}.dept">Request goes to</label><select id="${k}.dept" data-k="${k}.dept">${[...new Set(DEPTS.concat(p.dept || []))].map(d => `<option${d === p.dept ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></div>${txt(k + '.ask', 'Request title staff see', { max: 60, ph: p.title })}`}</div>
+    <div class="f"><label for="${k}.act">${T('When the guest presses Book')}</label><select id="${k}.act" data-act="${i}"><option value="req"${tr ? '' : ' selected'}>${T('Send a request to staff')}</option><option value="tr"${tr ? ' selected' : ''}>${T('Open the airport & station transfer booking')}</option></select></div>
+    <div class="f"><label for="${k}.when">${T('Show')}</label><select id="${k}.when" data-k="${k}.when"><option value="always"${p.when === 'eve' ? '' : ' selected'}>${T('Every day')}</option><option value="eve"${p.when === 'eve' ? ' selected' : ''}>${T('Only the day before the guest leaves')}</option></select></div>
+    ${tr ? '' : `<div class="f"><label for="${k}.dept">${T('Request goes to')}</label><select id="${k}.dept" data-k="${k}.dept">${[...new Set(DEPTS.concat(p.dept || []))].map(d => `<option${d === p.dept ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></div>${txt(k + '.ask', 'Request title staff see', { max: 60, ph: p.title })}`}</div>
     ${ck(k + '.hidden', 'Hide from the TVs for now')}</div>`;
   }).join('');
 }
 function drawTabs() {
   if (S.tab >= D.tabs.length) S.tab = Math.max(0, D.tabs.length - 1);
   const t = D.tabs[S.tab], k = 'tabs.' + S.tab;
-  $('#tabs').innerHTML = `<div class="chips">${D.tabs.map((x, i) => `<button type="button" class="chip${i === S.tab ? ' on' : ''}" data-tab="${i}">${esc(x.name || 'New tab')}</button>`).join('')}<button type="button" class="chip" id="addtab">＋ Tab</button></div>` + (!t ? '' :
-    `<div class="it"><div class="ith"><b>Tab: ${esc(t.name || 'New tab')}</b>${mover('tabs', S.tab, D.tabs.length)}</div><div class="grid">${txt(k + '.name', 'Tab name', { max: 40 })}${txt(k + '.nameId', 'Tab name (Indonesian)', { max: 40 })}</div></div>` +
-    t.items.map((it, i) => { const q = k + '.items.' + i; return `<div class="it"><div class="ith"><b>${esc(it.title || 'New line')}</b>${mover('items', i, t.items.length)}</div><div class="grid">${txt(q + '.title', 'Title', { max: 60 })}${txt(q + '.titleId', 'Title (Indonesian)', { max: 60 })}${txt(q + '.text', 'Text', { max: 200, area: 1 })}${txt(q + '.textId', 'Text (Indonesian)', { max: 200, area: 1 })}</div>${ck(q + '.map', 'Show a QR code to open it in Google Maps')}</div>`; }).join('') +
-    `<button class="btn" type="button" id="additem">＋ Add a line to "${esc(t.name || 'this tab')}"</button>`);
+  $('#tabs').innerHTML = `<div class="chips">${D.tabs.map((x, i) => `<button type="button" class="chip${i === S.tab ? ' on' : ''}" data-tab="${i}">${esc(x.name || T('New tab'))}${x.trains ? ' 🚆' : ''}</button>`).join('')}<button type="button" class="chip" id="addtab">${T('＋ Tab')}</button></div>` + (!t ? '' :
+    `<div class="it"><div class="ith"><b>${T('Tab')}: ${esc(t.name || T('New tab'))}</b>${mover('tabs', S.tab, D.tabs.length)}</div><div class="grid">${txt(k + '.name', 'Tab name', { max: 40 })}${txt(k + '.nameId', 'Tab name (Indonesian)', { max: 40 })}</div>${ck(k + '.trains', 'Also list the next trains from Tugu and Lempuyangan on this tab')}</div>` +
+    t.items.map((it, i) => { const q = k + '.items.' + i; return `<div class="it"><div class="ith"><b>${esc(it.title || T('New line'))}</b>${mover('items', i, t.items.length)}</div><div class="grid">${txt(q + '.title', 'Title', { max: 60 })}${txt(q + '.titleId', 'Title (Indonesian)', { max: 60 })}${txt(q + '.text', 'Text', { max: 200, area: 1 })}${txt(q + '.textId', 'Text (Indonesian)', { max: 200, area: 1 })}</div>${ck(q + '.map', 'Show a QR code to open it in Google Maps')}</div>`; }).join('') +
+    `<button class="btn" type="button" id="additem">${T('＋ Add a line to')} "${esc(t.name || T('this tab'))}"</button>`);
+}
+// transfers: null while they are not kept here; then one button copies the prices billed today (the server's price file, else the TV's built-in list)
+function drawTr() {
+  if (!D.transfers) { $('#trs').innerHTML = `<p class="note warn">${T('The transfer prices are still the ones built into the TV app (and the price file on the server, if there is one).')}</p><button class="btn pri" type="button" id="trstart">${T('Keep the transfer prices here')}</button>`; return; }
+  const n = D.transfers.length;
+  $('#trs').innerHTML = (S.content.transfers ? '' : `<p class="note">${T('Press Save to send the transfer prices to the TVs and start billing them.')}</p>`) +
+    (D.transfers.some(d => !d.hidden) ? '' : `<p class="note warn">${T('No destination is offered. The TV then asks the guest to call the front desk.')}</p>`) +
+    D.transfers.map((d, i) => { const k = 'transfers.' + i; return `<div class="it${d.hidden ? ' dim' : ''}"><div class="ith"><b>${esc(d.dest || T('New destination'))} · <span data-rp="${i}">${Number.isInteger(d.price) ? rp(d.price) : '—'}</span>${d.hidden ? ' · ' + T('hidden') : ''}</b>${mover('transfers', i, n)}</div>
+    <div class="grid">${txt(k + '.dest', 'Destination', { max: 60 })}${txt(k + '.destId', 'Destination (Indonesian)', { max: 60 })}${txt(k + '.price', 'Price (rupiah)', { max: 12, num: 1, ph: '350000' })}<div></div></div>${ck(k + '.hidden', 'Hide from the TVs for now')}</div>`; }).join('') +
+    `<button class="btn" type="button" id="addtr">${T('＋ Add a destination')}</button>`;
 }
 function drawHist() {
-  $('#hist').innerHTML = S.history.length ? S.history.map(h => `<div class="hl"><div><b>Version ${h.rev}</b> · ${esc(h.summary)}<small>${esc(when(h.at))} · ${esc(h.by)}</small></div>${h.rev === S.content.rev ? '<span class="mu">Now on the TVs</span>' : `<button class="btn sm" type="button" data-restore="${h.rev}">Put back</button>`}</div>`).join('') : '<p class="mu">No versions yet.</p>';
+  $('#hist').innerHTML = S.history.length ? S.history.map(h => `<div class="hl"><div><b>${T('Version')} ${h.rev}</b> · ${esc(h.summary)}<small>${esc(when(h.at))} · ${esc(h.by)}</small></div>${h.rev === S.content.rev ? `<span class="mu">${T('Now on the TVs')}</span>` : `<button class="btn sm" type="button" data-restore="${h.rev}">${T('Put back')}</button>`}</div>`).join('') : `<p class="mu">${T('No versions yet.')}</p>`;
 }
 
 // ---------- events ----------
 document.addEventListener('input', e => {
   const k = e.target.dataset && e.target.dataset.k; if (!k || !D) return;
-  set(k, e.target.type === 'checkbox' ? e.target.checked : e.target.value); setDirty(true);
+  let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  if (/^transfers\.\d+\.price$/.test(k)) { const d = v.replace(/\D/g, ''); v = d ? Number(d) : ''; const s = document.querySelector(`[data-rp="${k.split('.')[1]}"]`); if (s) s.textContent = d ? rp(v) : '—'; }
+  set(k, v); setDirty(true);
   if (/^promos\.\d+\.hidden$/.test(k)) return drawPromos();
-  const m = /^(promos\.\d+\.title|tabs\.\d+\.name|tabs\.\d+\.items\.\d+\.title)$/.exec(k);   // keep the card's heading (and the tab chip) in step while typing
-  if (m) { const v = e.target.value || (k.startsWith('promos') ? 'New promotion' : k.includes('items') ? 'New line' : 'New tab'), hb = e.target.closest('.it').querySelector('.ith b');
-    if (k.endsWith('.name')) { hb.textContent = 'Tab: ' + v; const c = document.querySelector(`[data-tab="${S.tab}"]`); if (c) c.textContent = v; } else hb.textContent = v; }
+  if (/^transfers\.\d+\.hidden$/.test(k)) return drawTr();
+  if (/^tabs\.\d+\.trains$/.test(k)) { if (v) D.tabs.forEach((t, j) => { if (j !== S.tab) t.trains = false; }); return drawTabs(); }   // only one tab lists the trains
+  const m = /^(promos\.\d+\.title|tabs\.\d+\.name|tabs\.\d+\.items\.\d+\.title|transfers\.\d+\.dest)$/.exec(k);   // keep the card's heading (and the tab chip) in step while typing
+  if (m) { const nv = e.target.value || T(k.startsWith('promos') ? 'New promotion' : k.startsWith('transfers') ? 'New destination' : k.includes('items') ? 'New line' : 'New tab'), hb = e.target.closest('.it').querySelector('.ith b');
+    if (k.endsWith('.name')) { hb.textContent = T('Tab') + ': ' + nv; const c = document.querySelector(`[data-tab="${S.tab}"]`); if (c) c.textContent = nv + (D.tabs[S.tab].trains ? ' 🚆' : ''); }
+    else if (k.endsWith('.dest')) hb.firstChild.textContent = nv + ' · ';
+    else hb.textContent = nv; }
 });
 document.addEventListener('change', e => {
   const a = e.target.dataset && e.target.dataset.act;
   if (a !== undefined) { const p = D.promos[+a]; p.ask = e.target.value === 'tr' ? '@transfer' : p.title; if (!p.dept) p.dept = 'Front desk'; setDirty(true); drawPromos(); }
 });
 const armed = new Set();
+const focusId = id => { const f = document.getElementById(id); f && f.focus(); };
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if (b.id === 'start') { try { take(await call('/staff/api/content', { op: 'start' })); draw(); say('Done. You can now edit the content.'); } catch (x) { say(x.message, 1); } return; }
+  if (b.id === 'l-en' || b.id === 'l-id') return setLang(b.id.slice(2));
+  if (b.id === 'start') { try { take(await call('/staff/api/content', { op: 'start' })); draw(); say(T('Done. You can now edit the content.')); } catch (x) { say(x.message, 1); } return; }
   if (b.id === 'save') return save();
   if (b.id === 'lgpick') return $('#lgfile').click();
   if (b.id === 'lgdel') { D.hotel.logo = ''; drawLogo(); setDirty(true); return; }
-  if (b.id === 'addpromo') { D.promos.push({ title: '', text: '', titleId: '', textId: '', dept: 'Front desk', ask: '', when: 'always', hidden: false }); setDirty(true); drawPromos(); const f = document.getElementById('promos.' + (D.promos.length - 1) + '.title'); f && f.focus(); return; }
-  if (b.id === 'addtab') { D.tabs.push({ name: '', nameId: '', items: [] }); S.tab = D.tabs.length - 1; setDirty(true); drawTabs(); const f = document.getElementById('tabs.' + S.tab + '.name'); f && f.focus(); return; }
-  if (b.id === 'additem') { D.tabs[S.tab].items.push({ title: '', text: '', titleId: '', textId: '', map: false }); setDirty(true); drawTabs(); const f = document.getElementById(`tabs.${S.tab}.items.${D.tabs[S.tab].items.length - 1}.title`); f && f.focus(); return; }
+  if (b.id === 'addpromo') { D.promos.push({ title: '', text: '', titleId: '', textId: '', dept: 'Front desk', ask: '', when: 'always', hidden: false }); setDirty(true); drawPromos(); return focusId('promos.' + (D.promos.length - 1) + '.title'); }
+  if (b.id === 'addtab') { D.tabs.push({ name: '', nameId: '', trains: false, items: [] }); S.tab = D.tabs.length - 1; setDirty(true); drawTabs(); return focusId('tabs.' + S.tab + '.name'); }
+  if (b.id === 'additem') { D.tabs[S.tab].items.push({ title: '', text: '', titleId: '', textId: '', map: false }); setDirty(true); drawTabs(); return focusId(`tabs.${S.tab}.items.${D.tabs[S.tab].items.length - 1}.title`); }
+  if (b.id === 'trstart') { D.transfers = copy(S.transferStart || []); setDirty(true); drawTr(); return; }
+  if (b.id === 'addtr') { D.transfers.push({ dest: '', destId: '', price: '', hidden: false }); setDirty(true); drawTr(); return focusId('transfers.' + (D.transfers.length - 1) + '.dest'); }
   if (d.tab !== undefined) { S.tab = +d.tab; drawTabs(); return; }
-  if (d.restore) { if (S.dirty) return say('Save or reload first: you have unsaved changes.', 1); try { take(await call('/staff/api/content', { op: 'restore', rev: +d.restore })); draw(); say('Version ' + d.restore + ' is back on the TVs.'); } catch (x) { say(x.message, 1); } return; }
+  if (d.restore) { if (S.dirty) return say(T('Save or reload first: you have unsaved changes.'), 1); try { take(await call('/staff/api/content', { op: 'restore', rev: +d.restore })); draw(); say(T('Version {n} is back on the TVs.').replace('{n}', d.restore)); } catch (x) { say(x.message, 1); } return; }
   const mv = d.up || d.dn || d.del; if (!mv) return;
   const [kind, si] = mv.split(':'), i = +si, list = kind === 'items' ? D.tabs[S.tab].items : D[kind];
   if (d.del) {   // delete needs a second press
-    if (!armed.has(mv)) { armed.add(mv); b.classList.add('arm'); b.textContent = 'Delete?'; setTimeout(() => { armed.delete(mv); if (b.isConnected) { b.classList.remove('arm'); b.textContent = '🗑'; } }, 4000); return; }
+    if (!armed.has(mv)) { armed.add(mv); b.classList.add('arm'); b.textContent = T('Delete?'); setTimeout(() => { armed.delete(mv); if (b.isConnected) { b.classList.remove('arm'); b.textContent = '🗑'; } }, 4000); return; }
     armed.delete(mv); list.splice(i, 1);
   } else { const j = i + (d.up ? -1 : 1); if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; if (kind === 'tabs') S.tab = j; }
-  setDirty(true); kind === 'promos' ? drawPromos() : drawTabs();
+  setDirty(true); kind === 'promos' ? drawPromos() : kind === 'transfers' ? drawTr() : drawTabs();
 });
 async function save() {
   const bt = $('#save'); bt.disabled = true;
-  try { const j = await call('/staff/api/content', { op: 'save', base: S.content.rev, content: D }); take(j); draw(); say(j.unchanged ? 'Nothing changed.' : 'Saved. The TVs will show it within 30 minutes.'); }
+  try { const j = await call('/staff/api/content', { op: 'save', base: S.content.rev, content: D }); take(j); draw(); say(T(j.unchanged ? 'Nothing changed.' : 'Saved. The TVs will show it within 2 minutes.')); }
   catch (x) { say(x.message, 1); bt.disabled = false; }
 }
 
@@ -207,16 +311,21 @@ $('#main').addEventListener('change', e => { if (e.target.id === 'lgfile') { con
 async function logo(file) {
   let img;
   try { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
-  catch (e) { return say('That file is not a picture the browser can open. Use a PNG or JPEG.', 1); }
+  catch (e) { return say(T('That file is not a picture the browser can open. Use a PNG or JPEG.'), 1); }
   const r = Math.min(1, 600 / img.naturalWidth, 300 / img.naturalHeight), w = Math.max(1, Math.round(img.naturalWidth * r)), h = Math.max(1, Math.round(img.naturalHeight * r));
-  if (w < 40 || h < 20) return say('That picture is too small for a logo.', 1);
+  if (w < 40 || h < 20) return say(T('That picture is too small for a logo.'), 1);
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
   let data = c.toDataURL('image/png');
   if (data.length > 270000) { const g = c.getContext('2d'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); data = c.toDataURL('image/jpeg', 0.9); }
-  try { const j = await call('/staff/api/content/logo', { data: data.split(',')[1] }); D.hotel.logo = j.img; drawLogo(); setDirty(true); say('Logo ready. Press Save to send it to the TVs.'); }
+  try { const j = await call('/staff/api/content/logo', { data: data.split(',')[1] }); D.hotel.logo = j.img; drawLogo(); setDirty(true); say(T('Logo ready. Press Save to send it to the TVs.')); }
   catch (x) { say(x.message, 1); }
 }
 
+// how many TVs show the latest version: asked again every 30 s while the page is open (the form is left as it is)
+async function refreshCount() { if (document.hidden || !S.has) return; try { const j = await call('/staff/api/content'); counts(j); const e = $('#tvn'); if (e) e.textContent = tvLine(); } catch (e) {} }
+setInterval(refreshCount, 3e4);
+
+head();
 (async () => { try { take(await call('/staff/api/content')); draw(); } catch (e) { $('#h-sub').textContent = ''; say(e.message, 1); } })();
 </script>
 </body>
