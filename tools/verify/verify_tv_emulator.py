@@ -2,15 +2,18 @@
   - the test build (what Android Studio's Run installs) through `npm run tv`, linked to the laptop demo with adb reverse;
     Android Studio's launcher intent and the TV app list both find the app; it starts and stays up; the page inside the WebView
     reads the demo server, the remote's D-pad moves the focus, and an order reaches the kitchen board;
+  - the Home tiles: a tile appears only for an app the TV has, and pressing it starts that app (stand-in apps with the real
+    Netflix, Spotify, Prime Video and YouTube package names, made by make_stub_apps.py); Live TV opens the TV's own channel list if it has one;
   - the release build (what the TVs get) opened from the TV app list: it starts, reports its version to the server through the
     Java bridge (so the shrinker kept it), and cannot be inspected.
 Needs: a booted emulator (adb sees exactly one device), node, python with websocket-client and pillow.
-Usage: verify_tv_emulator.py <project dir> <debug apk> <release apk> <shots dir> <label>"""
+Usage: verify_tv_emulator.py <project dir> <debug apk> <release apk> <shots dir> <label> [<stand-in apps dir>]"""
 import base64, json, os, re, signal, subprocess, sys, tempfile, time, urllib.request
 import websocket
 from PIL import Image
 
 proj, debug_apk, release_apk, shots, label = sys.argv[1:6]
+stubs = sys.argv[6] if len(sys.argv) > 6 else ""
 os.makedirs(shots, exist_ok=True)
 PKG, ACT = "com.lamorasagan.tv", "com.lamorasagan.tv/.MainActivity"
 res = []
@@ -77,12 +80,23 @@ try:
     sock = wait(lambda: re.search(r"@(webview_devtools_remote_\d+)", adb("shell", "cat", "/proc/net/unix")).group(1), 20)
     check("the test build can be inspected (chrome://inspect)", sock, adb("shell", "cat", "/proc/net/unix")[-300:] if not sock else "")
     adb("forward", "tcp:9333", f"localabstract:{sock}")
-    page = wait(lambda: next(p for p in json.loads(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5).read()) if p.get("url", "").startswith("file:///android_asset/index.html")), 20)
+    find_page = lambda: next(p for p in json.loads(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=5).read()) if p.get("url", "").startswith("file:///android_asset/index.html"))
+    page = wait(find_page, 20)
     check("the WebView shows the page bundled in the APK", page, "")
-    ws = websocket.create_connection(page["webSocketDebuggerUrl"], timeout=20, suppress_origin=True)
+    conn = {"ws": websocket.create_connection(page["webSocketDebuggerUrl"], timeout=20, suppress_origin=True)}
+    def reconnect():
+        """The app rebuilds its WebView when it comes back on screen (it frees it while another app is in front): find the new page."""
+        try: conn["ws"].close()
+        except Exception: pass
+        sock2 = wait(lambda: re.search(r"@(webview_devtools_remote_\d+)", adb("shell", "cat", "/proc/net/unix")).group(1), 20)
+        adb("forward", "tcp:9333", f"localabstract:{sock2}")
+        pg2 = wait(find_page, 20)
+        conn["ws"] = websocket.create_connection(pg2["webSocketDebuggerUrl"], timeout=20, suppress_origin=True)
+        return wait(lambda: js("typeof C!=='undefined'&&!!document.querySelector('#tiles .tile')"), 20)
     n = [0]
     def js(expr):
         n[0] += 1
+        ws = conn["ws"]
         ws.send(json.dumps({"id": n[0], "method": "Runtime.evaluate", "params": {"expression": expr, "returnByValue": True, "awaitPromise": True}}))
         while True:
             m = json.loads(ws.recv())
@@ -115,7 +129,35 @@ try:
     k = wait(lambda: [o for o in get(B + "/staff/api/kitchen", "kitchen", PW["kitchen"])["orders"] if o.get("room") == "0516"], 20)
     check("an order placed in the app reaches the demo's kitchen board", k and k[0]["items"][0]["name"] == "Tofu Salad", k)
     time.sleep(1); screenshot("order_placed")
-    ws.close()
+    js("closeM&&S.modal&&closeM();show('home');home()")
+
+    # ---- the Home tiles start the TV's apps ----
+    top = lambda: next((l for l in adb("shell", "dumpsys", "activity", "activities").splitlines() if "ResumedActivity" in l), "")
+    tiles = lambda: js("home();[...document.querySelectorAll('#tiles .tile[data-app]')].map(e=>e.dataset.app)")
+    APPS = {"Netflix": "com.netflix.ninja", "Spotify": "com.spotify.tv.android", "Prime Video": "com.amazon.amazonvideo.livingroom", "YouTube": "com.google.android.youtube.tv"}
+    before = tiles()
+    check("a tile shows only for an app the TV has (none of the streaming apps are on this emulator yet)", not set(APPS) & set(before), before)
+    if stubs:
+        for pkg in APPS.values():
+            r = adb("install", "-r", os.path.join(stubs, pkg + ".apk"))
+            if "Success" not in r: print("stand-in install:", pkg, r)
+        after = tiles()
+        check("once the apps are installed, their tiles appear (Spotify, Prime Video, Netflix, YouTube)", set(APPS) <= set(after), after)
+        for name, pkg in APPS.items():
+            js(f"document.querySelector('[data-app=\"{name}\"]').click()")
+            opened = wait(lambda: pkg + "/" in top(), 15)
+            check(f"pressing the {name} tile starts {pkg}", opened, top())
+            adb("shell", "am", "start", "-n", ACT)                   # back to the hotel screen (the remote's Home does this on a real TV)
+            check(f"... and the hotel screen comes back after {name}", wait(resumed, 15) and reconnect())
+    live = "Live TV" in tiles()
+    has_live = js("!!(window.Android&&Android.hasLive&&Android.hasLive('com.android.tv,com.google.android.tv'))")
+    check("the Live TV tile shows exactly when the TV has a Live TV app", live == bool(has_live), f"tile {live}, hasLive {has_live}")
+    if live:
+        js("document.querySelector('[data-app=\"Live TV\"]').click()")
+        opened = wait(lambda: PKG not in top() and "ResumedActivity" in top(), 15)
+        check("pressing Live TV opens the TV's own Live TV app", opened, top())
+        adb("shell", "am", "start", "-n", ACT); wait(resumed, 15); reconnect()
+    conn["ws"].close()
     check("the test build did not crash", not crashes(), crashes()[:5])
 
     # ---- the release build, opened from the TV app list ----
