@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createFeeds } from './feeds.mjs';
 import { createMenu } from './menu.mjs';
 import { createBackups, pruneDb } from './ops.mjs';
+import { makePrinter, parseAddr } from './printer.mjs';
 import { ROOM_RE, parseStay, parseList, applyList, checkIn, checkOut, stayForTv, messageCut } from './stays.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +25,7 @@ const TZ_OFFSET_MIN = +(process.env.TZ_OFFSET_MIN ?? 420);    // hotel time = UT
 const RATE_PER_MIN = +process.env.RATE_PER_MIN || 60;         // per TV token
 const REQUIRE_STAY = process.env.REQUIRE_STAY === '1';        // orders and requests are refused from a room that has no guest checked in (only once the front desk uses /staff/rooms)
 const MAX_BODY = 16 * 1024;
+const KITCHEN_PRINTER = process.env.KITCHEN_PRINTER || '';    // optional: a network receipt printer (ESC/POS, port 9100) that prints each new room-service order: 192.168.1.50 or host:port
 
 if (!STAFF_PASSWORD || STAFF_PASSWORD.length < 8) {
   console.error('Set STAFF_PASSWORD (at least 8 characters). The staff page is never served without a password.');
@@ -35,6 +37,10 @@ if (KITCHEN_PASSWORD && (KITCHEN_PASSWORD.length < 8 || KITCHEN_PASSWORD === STA
 }
 if (FNB_PASSWORD && (FNB_PASSWORD.length < 8 || FNB_PASSWORD === STAFF_PASSWORD || FNB_PASSWORD === KITCHEN_PASSWORD)) {
   console.error('FNB_PASSWORD needs at least 8 characters and must differ from STAFF_PASSWORD and KITCHEN_PASSWORD.');
+  process.exit(1);
+}
+if (KITCHEN_PRINTER && !parseAddr(KITCHEN_PRINTER)) {
+  console.error('KITCHEN_PRINTER must be the printer address, such as 192.168.1.50 or 192.168.1.50:9100.');
   process.exit(1);
 }
 fs.mkdirSync(DATA, { recursive: true });
@@ -94,6 +100,17 @@ let gateway = null;
 if (fs.existsSync(path.join(DATA, 'gateway.mjs'))) gateway = await import(pathToFileURL(path.join(DATA, 'gateway.mjs')).href);
 let pms = null;
 if (fs.existsSync(path.join(DATA, 'pms.mjs'))) pms = await import(pathToFileURL(path.join(DATA, 'pms.mjs')).href);
+
+// ---------- kitchen ticket printer (printer.mjs): each new food order prints once; the board's Print button reprints ----------
+const hotelWhen = iso => { const d = new Date(Date.parse(iso) + TZ_OFFSET_MIN * 60000).toISOString(); return d.slice(8, 10) + '/' + d.slice(5, 7) + ' ' + d.slice(11, 16); };
+const printer = KITCHEN_PRINTER ? makePrinter(KITCHEN_PRINTER, { when: hotelWhen, cols: +process.env.KITCHEN_PRINTER_COLS || 42 }) : null;
+async function printOrder(rec, reprint = false) {
+  if (!printer) return { ok: false, error: 'no printer set' };
+  const r = await printer.print(rec, { reprint });
+  rec.print = { status: r.ok ? 'printed' : 'failed', at: now(), ...(r.ok ? {} : { error: r.error }) }; save();
+  if (!r.ok) console.error('kitchen ticket for', rec.id, 'did not print:', r.error);
+  return r;
+}
 
 // ---------- weather and departures for the TV's Home screen: see feeds.mjs and README ----------
 const feeds = createFeeds({ env: process.env, dataDir: DATA });
@@ -219,6 +236,7 @@ async function tvRoute(req, res, url) {
     }
     if (rec.online && gateway) { try { rec.pay = await gateway.createCharge({ ...rec }); } catch (e) { console.error('gateway error:', e.message); } }
     db.orders.push(rec); save();
+    if (rec.type === 'food') printOrder(rec);      // not awaited: the guest's TV does not wait for the paper
     return send(200, { id: rec.id, status: rec.status, ...(rec.pay ? { pay: rec.pay } : {}) });
   }
   if (req.method === 'GET' && (p === '/weather' || p === '/flights' || p === '/trains')) {
@@ -260,7 +278,7 @@ async function tvRoute(req, res, url) {
     if (db.staysOn && !sid) return send(200, { orders: [], requests: [] });
     const mine = x => x.room === room && (sid ? x.stay === sid : Date.parse(x.at) >= since);
     const orders = db.orders.filter(mine).slice(-8).reverse().map(o => ({ id: o.id, at: o.at, type: o.type, status: o.status, total: o.total, pay: o.paymentStatus,
-      ...(o.type === 'food' ? { items: o.items.map(i => ({ name: i.name, qty: i.qty })) } : { dest: o.dest, date: o.date, time: o.time, pax: o.pax }) }));
+      ...(o.type === 'food' ? { items: o.items.map(i => ({ name: i.name, qty: i.qty })), ...(o.due && ['new', 'preparing', 'ready'].includes(o.status) ? { due: o.due } : {}) } : { dest: o.dest, date: o.date, time: o.time, pax: o.pax }) }));
     const requests = db.requests.filter(mine).slice(-8).reverse().map(q => ({ id: q.id, at: q.at, title: q.title, text: q.text, status: q.status }));
     return send(200, { orders, requests });
   }
@@ -313,14 +331,14 @@ function setStatus(r, status) {
 function kitchenState() {
   const t = Date.now(), day = hotelDay(now());
   const food = db.orders.filter(o => o.type === 'food');
-  const view = o => ({ id: o.id, at: o.at, room: o.room, items: o.items, notes: o.notes || [], status: o.status, payment: o.payment, paymentStatus: o.paymentStatus, total: o.total, times: o.times || {} });
+  const view = o => ({ id: o.id, at: o.at, room: o.room, items: o.items, notes: o.notes || [], status: o.status, payment: o.payment, paymentStatus: o.paymentStatus, total: o.total, times: o.times || {}, due: o.due || null, print: o.print ? o.print.status : null });
   const active = food.filter(o => ['new', 'preparing', 'ready'].includes(o.status));
   const recent = food.filter(o => ['delivered', 'cancelled'].includes(o.status) && t - Date.parse(o.updated || o.at) < 3 * 3600e3).slice(-30);
   const today = food.filter(o => hotelDay(o.at) === day);
   const prep = today.filter(o => o.times && o.times.ready).map(o => (Date.parse(o.times.ready) - Date.parse(o.at)) / 60000);
   const menu = menuStore.current();
   return {
-    now: now(), orders: active.concat(recent).map(view), soldout: db.soldout,
+    now: now(), orders: active.concat(recent).map(view), soldout: db.soldout, printer: printer ? { addr: printer.state.addr, ok: printer.state.last ? printer.state.last.ok : null, error: printer.state.last && !printer.state.last.ok ? printer.state.last.error : '' } : null,
     menu: menu ? menu.items.filter(i => !i.hidden).map(i => i.name).slice(0, 300) : null,
     stats: { today: today.filter(o => o.status !== 'cancelled').length, delivered: today.filter(o => o.status === 'delivered').length, cancelled: today.filter(o => o.status === 'cancelled').length, avgPrepMin: prep.length ? Math.round(prep.reduce((a, b) => a + b, 0) / prep.length) : null },
   };
@@ -360,9 +378,23 @@ async function staffRoute(req, res, url) {
     if ((m = /^\/staff\/api\/kitchen\/orders\/([a-z0-9]{6,40})$/.exec(p))) {
       const r = db.orders.find(x => x.id === m[1] && x.type === 'food'); if (!r) return json(res, 404, { error: 'not found' });
       if (!STATUSES.includes(o.status)) return json(res, 400, { error: 'bad status' });
+      // The cook promises a time when they start (readyIn, minutes from now) and can push it back (later, minutes added);
+      // the guest's TV shows it as "arriving about 19:40". Back to NEW forgets the promise.
+      const readyIn = o.readyIn === undefined ? null : int(o.readyIn, 5, 120), later = o.later === undefined ? null : int(o.later, 5, 60);
+      if ((o.readyIn !== undefined && readyIn === null) || (o.later !== undefined && later === null)) return json(res, 400, { error: 'bad time' });
+      if ((readyIn || later) && o.status !== 'preparing') return json(res, 400, { error: 'a time goes with preparing' });
       if (r.status !== o.status) setStatus(r, o.status);
+      if (o.status === 'new') delete r.due;
+      if (readyIn) r.due = new Date(Date.now() + readyIn * 60000).toISOString();
+      if (later) r.due = new Date(Math.max(Date.now(), Date.parse(r.due || 0) || 0) + later * 60000).toISOString();
       save(); await pmsPost(r);
       return json(res, 200, { ok: true });
+    }
+    if ((m = /^\/staff\/api\/kitchen\/print\/([a-z0-9]{6,40})$/.exec(p))) {
+      const r = db.orders.find(x => x.id === m[1] && x.type === 'food'); if (!r) return json(res, 404, { error: 'not found' });
+      if (!printer) return json(res, 409, { error: 'no printer set' });
+      const x = await printOrder(r, true);
+      return x.ok ? json(res, 200, { ok: true }) : json(res, 502, { error: x.error });
     }
     if (p === '/staff/api/kitchen/soldout') {
       const name = str(o.name, 80), menu = menuStore.current();
@@ -524,7 +556,7 @@ server.requestTimeout = 15000;
 server.listen(PORT, HOST, () => {
   housekeeping();
   console.log(`Lamora TV server on http://${HOST}:${PORT}  (staff page: /staff, rooms: /staff/rooms, kitchen board: /staff/kitchen, menu editor: /staff/menu, data in ${DATA})`);
-  console.log('  ' + (KITCHEN_PASSWORD ? "kitchen login: user 'kitchen' (board only)" : 'kitchen login: off (set KITCHEN_PASSWORD for a separate kitchen password)') + ' · ' + (pms ? 'PMS posting: data/pms.mjs' : 'PMS posting: off (charge-to-room list in /staff/api/charges.csv)'));
+  console.log('  ' + (KITCHEN_PASSWORD ? "kitchen login: user 'kitchen' (board only)" : 'kitchen login: off (set KITCHEN_PASSWORD for a separate kitchen password)') + ' · ' + (pms ? 'PMS posting: data/pms.mjs' : 'PMS posting: off (charge-to-room list in /staff/api/charges.csv)') + ' · ' + (printer ? 'kitchen printer: ' + printer.state.addr : 'kitchen printer: off (set KITCHEN_PRINTER to print each order)'));
   console.log('  ' + (FNB_PASSWORD ? "F&B login: user 'fnb' (menu editor at /staff/menu + kitchen board)" : 'F&B login: off (set FNB_PASSWORD so the F&B team can edit the menu without the staff password)') + ' · menu: ' + (menuStore.hasMenu() ? 'data/menu.json (rev ' + menuStore.current().rev + ')' : 'none yet (start one at /staff/menu)'));
   for (const l of feeds.summary()) console.log('  ' + l);
 });
