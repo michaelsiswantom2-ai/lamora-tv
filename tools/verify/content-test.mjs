@@ -1,4 +1,5 @@
-// End-to-end test of the hotel content editor's server side: logins, start, save, conflicts, checks, logo, history/restore, what the TVs get.
+// End-to-end test of the hotel content editor's server side: logins, start, save, conflicts, checks, logo, history/restore, what the TVs get,
+// transfer prices (kept here and billed by the server), the train tab, how many TVs have the latest version.
 // It starts the real server on a free port with a temp data folder.   node tools/verify/content-test.mjs <project dir>
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -34,6 +35,21 @@ check('pngInfo refuses a cut-off PNG, a JPEG-looking start and text', !pngInfo(p
   check('cleaning: control characters and spaces, WhatsApp digits only, a bad logo name dropped, empty promotions reported', n.doc.hotel.name === 'X Y' && n.doc.hotel.wa === '628120000' && n.doc.hotel.logo === '' && n.problems.includes('Every promotion needs a title.'), JSON.stringify(n));
   check('cleaning: a non-https review link and two tabs with the same name are reported', n.problems.some(p => /https/.test(p)) && n.problems.some(p => /two tabs/.test(p)), n.problems);
   check('a promotion without a request title uses its own title, and goes to the front desk', n.doc.promos[0].ask === 'A' && n.doc.promos[0].dept === 'Front desk' && n.doc.promos[0].when === 'always');
+  check('the starting content has the TV\'s 4 transfer destinations and prices, and "Getting Around" lists the trains', s.transfers.map(d => d.dest + '=' + d.price).join() === 'YIA Airport=350000,Adisutjipto Airport (JOG)=150000,Tugu Railway Station=90000,Lempuyangan Railway Station=90000' && s.tabs.filter(t => t.trains).map(t => t.name).join() === 'Getting Around', JSON.stringify(s.transfers));
+  const old = c.normalize({ hotel: { name: 'H' }, tabs: [{ name: 'Getting Around', items: [{ title: 'x' }] }, { name: 'Spa', items: [{ title: 'y' }] }] });
+  check('a file saved before transfer prices and the train flag existed: transfers not kept here (null), the tab called "Getting Around" lists the trains', old.doc.transfers === null && old.doc.tabs[0].trains === true && old.doc.tabs[1].trains === false);
+  const wa = c.normalize({ hotel: { name: 'H', wa: '+62 812-3456-7890', orderWa: '0812 3456 7890' }, tabs: [{ name: 'T', items: [{ title: 'i' }] }] }, { strict: true });
+  check('WhatsApp: "+62 812-3456-7890" becomes 6281234567890; a number starting with 0 is refused (wa.me needs the country code)', wa.doc.hotel.wa === '6281234567890' && wa.problems.some(p => /country code/.test(p)), JSON.stringify(wa));
+  const tp = c.normalize({ hotel: { name: 'H' }, tabs: [{ name: 'A', trains: true, items: [{ title: 'i' }] }, { name: 'B', trains: true, items: [{ title: 'j' }] }],
+    transfers: [{ dest: 'YIA', price: 350000 }, { dest: 'yia', price: 1000 }, { dest: '', price: 5000 }, { dest: 'Cheap', price: 500 }, { dest: 'Text', price: '90000' }, { dest: 'Ok', price: 90000, hidden: true }] }, { strict: true });
+  check('checks: one train tab only; a destination twice, without a name, under Rp 1.000 or not a whole number is refused in plain words', tp.problems.some(p => /Only one Hotel Info tab/.test(p)) && tp.problems.some(p => /listed twice/.test(p)) && tp.problems.some(p => /needs a name/.test(p)) && tp.problems.filter(p => /whole number of rupiah/.test(p)).length === 2 && tp.doc.transfers.map(d => d.dest).join() === 'YIA,Ok' && tp.doc.tabs.filter(t => t.trains).length === 1, JSON.stringify(tp.problems));
+}
+{
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'content-tf-'));
+  fs.writeFileSync(path.join(d, 'transfer.json'), JSON.stringify({ 'YIA Airport': 375000, 'Tugu Railway Station': 95000 }));
+  const c = createContent({ dataDir: d, samplePath: path.join(proj, 'server/content.example.json'), transferFile: path.join(d, 'transfer.json') });
+  const r = c.apply({ op: 'start' });
+  check('start with the server\'s old price file (transfer.json): the transfer list starts from it, so what is billed does not jump', r.ok && r.content.transfers.map(x => x.dest + '=' + x.price).join() === 'YIA Airport=375000,Tugu Railway Station=95000' && JSON.stringify(c.transferPrices()) === '{"YIA Airport":375000,"Tugu Railway Station":95000}', JSON.stringify(r.content && r.content.transfers));
 }
 
 // ---------- the server ----------
@@ -85,7 +101,8 @@ check('starting twice is refused', (await edit({ op: 'start' })).s === 409);
 let t = await tv();
 check('the TV now gets the content: hotel, Wi-Fi, welcome with Indonesian, hours, promotions with when they show, tabs', t.s === 200 && t.j.rev === 1 && t.j.hotel.name === 'LAMORA SAGAN' && t.j.wifi.user === 'lamorasagan' && t.j.welcome.id.length > 20 && t.j.hours.kitchenOpen === '06:30' && t.j.promos.length === 4 && t.j.promos.filter(p => p.when === 'eve').length === 2 && t.j.tabs.length === 6, JSON.stringify(t.j).slice(0, 300));
 check('a TV that already has this version gets a short answer', JSON.stringify((await tv('?rev=1')).j) === '{"rev":1,"same":true}');
-check('the TV view carries no editor ids and no hidden flags', t.j.promos.concat(t.j.tabs).every(x => !('id' in x) && !('hidden' in x)));
+check('the TV view carries no editor ids and no hidden flags', t.j.promos.concat(t.j.tabs, t.j.transfers).every(x => !('id' in x) && !('hidden' in x)));
+check('the TV gets the transfer destinations and prices, and which tab lists the trains', t.j.transfers.length === 4 && t.j.transfers[0].dest === 'YIA Airport' && t.j.transfers[0].price === 350000 && t.j.tabs.filter(x => x.trains).map(x => x.name).join() === 'Getting Around');
 
 // ----- save -----
 const base = r.j.content;
@@ -112,6 +129,38 @@ check('an oversized save is refused (413)', big.s === 413);
 const closed = await edit({ op: 'save', base: 2, content: { ...r.j.content, hours: { ...r.j.content.hours, kitchenOpen: '', kitchenClose: '' } } });
 check('kitchen hours can be left empty (always open)', closed.s === 200 && (await tv()).j.hours.kitchenOpen === '');
 
+// ----- transfer prices: staff keep them here, the TVs offer them and the server bills them -----
+let ordN = 0;
+const book = (dest, price = 1) => call('POST', '/orders', { token: TOK, body: { id: 'tr' + (++ordN) + 'abcdef', type: 'transfer', room: '0516', dest, date: '2026-12-01', time: '10:30', pax: 2, price, total: price, payment: 'bill' } });
+const billed = id => call('GET', '/staff/api/state', { auth: SA }).then(x => (x.j.orders.find(o => o.id === id) || {}).total);
+let b1 = await book('YIA Airport', 1);
+check('a transfer is billed at the price kept here, whatever price the TV sends', b1.s === 200 && await billed(b1.j.id) === 350000);
+let cur = (await state()).content;
+let trs = JSON.parse(JSON.stringify(cur.transfers));
+trs[0].price = 375000; trs[2].hidden = true; trs.push({ dest: 'Prambanan Temple', destId: 'Candi Prambanan', price: 450000, hidden: false });
+r = await edit({ op: 'save', base: cur.rev, content: { ...cur, transfers: trs } });
+check('changing transfer prices: the history lists each price change and new destination', r.s === 200 && /^Changed transfer prices \(YIA Airport Rp 350\.000 → Rp 375\.000, new destination Prambanan Temple Rp 450\.000\)$/.test(r.j.history[0].summary), r.j.history && r.j.history[0].summary);
+t = await tv();
+check('the TVs get the new prices; a hidden destination is not offered', t.j.transfers.map(d => d.dest + '=' + d.price).join() === 'YIA Airport=375000,Adisutjipto Airport (JOG)=150000,Lempuyangan Railway Station=90000,Prambanan Temple=450000' && t.j.transfers[3].destId === 'Candi Prambanan', JSON.stringify(t.j.transfers));
+b1 = await book('YIA Airport', 350000); const b2 = await book('Prambanan Temple', 1), b3 = await book('Tugu Railway Station', 90000);
+check('the server bills the new prices at once, and refuses a destination that staff hid', b1.s === 200 && await billed(b1.j.id) === 375000 && b2.s === 200 && await billed(b2.j.id) === 450000 && b3.s === 400 && /unknown destination/.test(b3.j.error));
+const badTr = await edit({ op: 'save', base: r.j.content.rev, content: { ...r.j.content, transfers: [...r.j.content.transfers, { dest: 'Borobudur', price: 'about 500k' }] } });
+check('a price that is not a whole number of rupiah is refused, and nothing changes', badTr.s === 400 && /whole number of rupiah/.test(badTr.j.error) && (await state()).content.rev === r.j.content.rev);
+cur = r.j.content;
+let tabs = JSON.parse(JSON.stringify(cur.tabs)); const gi = tabs.findIndex(x => x.trains);
+tabs[gi].name = 'Transport'; tabs[gi].items = [];
+r = await edit({ op: 'save', base: cur.rev, content: { ...cur, tabs } });
+t = await tv();
+check('the train tab keeps its train times when renamed, and stays on the TV with no lines of its own (the trains are its lines)', r.s === 200 && t.j.tabs.some(x => x.name === 'Transport' && x.trains && x.items.length === 0));
+tabs = JSON.parse(JSON.stringify(r.j.content.tabs)); tabs[0].trains = true;
+check('two tabs that list the trains are refused', (await edit({ op: 'save', base: r.j.content.rev, content: { ...r.j.content, tabs } })).j.error.includes('Only one Hotel Info tab'));
+await call('POST', '/heartbeat', { token: TOK, body: { room: '0516', version: '1.4', crev: r.j.content.rev } });
+st = await state();
+check('the editor knows how many TVs show the latest version (from the heartbeat)', st.tvs === 1 && st.tvsLatest === 1, JSON.stringify([st.tvs, st.tvsLatest]));
+await call('POST', '/heartbeat', { token: TOK, body: { room: '0516', version: '1.4', crev: r.j.content.rev - 1 } });
+st = await state();
+check('a TV still on an older version is not counted', st.tvs === 1 && st.tvsLatest === 0);
+
 // ----- logo -----
 const lg = png(400, 160);
 let L = await call('POST', '/staff/api/content/logo', { auth: SA, body: { data: lg.toString('base64') } });
@@ -124,7 +173,7 @@ check('the F&B login cannot upload a logo', (await call('POST', '/staff/api/cont
 const img = await call('GET', '/content-img/' + L.j.img);
 check('the logo is served without a token (an <img> cannot send one), as image/png, cached for a year, no scripts', img.s === 200 && img.h.get('content-type') === 'image/png' && /immutable/.test(img.h.get('cache-control')) && img.h.get('content-security-policy') === "default-src 'none'" && img.buf.equals(lg));
 check('names that are not logo files are not served', (await call('GET', '/content-img/..%2Fcontent.json')).s !== 200 && (await call('GET', '/content-img/0123456789abcdef.png')).s === 404);
-let cur = (await state()).content;
+cur = (await state()).content;
 r = await edit({ op: 'save', base: cur.rev, content: { ...cur, hotel: { ...cur.hotel, logo: L.j.img } } });
 check('saving with the logo: the history says "new logo", the TV gets its file name', r.s === 200 && /new logo/.test(r.j.history[0].summary) && (await tv()).j.hotel.logo === L.j.img);
 check('a save naming a logo that was never uploaded is refused', (await edit({ op: 'save', base: r.j.content.rev, content: { ...r.j.content, hotel: { ...r.j.content.hotel, logo: 'ffffffffffffffff.png' } } })).s === 400);
@@ -152,6 +201,17 @@ srv.kill(); await new Promise(r => setTimeout(r, 300));
 const srv2 = spawn('node', [path.join(proj, 'server/server.mjs')], { env, stdio: 'ignore' }); process.on('exit', () => srv2.kill());
 for (let i = 0; i < 60; i++) { try { await fetch(BASE + '/health'); break; } catch { await new Promise(r => setTimeout(r, 100)); } }
 check('after a restart the TV gets the same content', (await tv()).j.rev === cur.rev + 1);
+
+// ----- a hotel that started before transfer prices were kept here (its content.json has none) -----
+fs.writeFileSync(path.join(DATA, 'transfer.json'), JSON.stringify({ 'YIA Airport': 360000 }));
+const f2 = JSON.parse(fs.readFileSync(path.join(DATA, 'content.json'), 'utf8')); delete f2.transfers; for (const x of f2.tabs) delete x.trains;
+fs.writeFileSync(path.join(DATA, 'content.json'), JSON.stringify(f2));
+st = await state(); t = await tv();
+check('older content: transfers are not kept here, the TV gets none (it keeps its own), the editor is offered the prices billed today', st.content.transfers === null && !('transfers' in t.j) && JSON.stringify(st.transferStart.map(d => [d.dest, d.price])) === '[["YIA Airport",360000]]', JSON.stringify(st.transferStart));
+const b4 = await book('YIA Airport', 1);
+check('older content: transfers are billed from transfer.json as before', b4.s === 200 && await billed(b4.j.id) === 360000);
+r = await edit({ op: 'save', base: st.content.rev, content: { ...st.content, transfers: st.transferStart } });
+check('taking the prices over: the history says so and the TV gets them', r.s === 200 && /transfer prices now kept here/.test(r.j.history[0].summary) && (await tv()).j.transfers[0].price === 360000 && (await state()).transferStart === null);
 srv2.kill();
 
 console.log(`\n${pass} checks passed${fail ? ', ' + fail + ' FAILED' : ''}`);
