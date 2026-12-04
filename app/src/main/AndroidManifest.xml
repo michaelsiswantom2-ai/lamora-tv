@@ -48,9 +48,11 @@
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- Shows it in the TV app list so it can be started from adb -->
+            <!-- Starts it from the TV's app list (LEANBACK_LAUNCHER), from Android Studio's Run button and "adb shell monkey"
+                 (LAUNCHER: without it Android Studio reports "Default Activity not found"), and on a phone or tablet emulator. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>

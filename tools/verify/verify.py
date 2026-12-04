@@ -1,5 +1,6 @@
 """Verify the built TV page. Usage: verify.py <built index.html> <screenshot dir>
-Geometries: 1366x768 @1.0 and 1024x576 @1.334 (what Android reports for a 1366x768 tvdpi panel).
+Geometries: 1366x768 @1.0, 1024x576 @1.334 (what Android reports for a 1366x768 tvdpi panel) and 960x540 @2 (what the WebView gets on
+1080p and 720p Android TVs; seen on the Android TV 11 and 14 emulators).
 Software-rendered Chromium: layout, input and decoding are real; GPU speed is not measured."""
 import json, os, re, sys
 from collections import deque
@@ -77,7 +78,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
 
     # ---------- A. 720p geometry -------------------------------------------------
-    for label, vp, dpr in (("1366x768", (1366, 768), 1.0), ("1024x576@1.334", (1024, 576), 1.334)):
+    for label, vp, dpr in (("1366x768", (1366, 768), 1.0), ("1024x576@1.334", (1024, 576), 1.334), ("960x540@2", (960, 540), 2.0)):
         print(f"\n=== {label} ===")
         ctx = b.new_context(viewport={"width": vp[0], "height": vp[1]}, device_scale_factor=dpr)
         pg = ctx.new_page(); errs = []

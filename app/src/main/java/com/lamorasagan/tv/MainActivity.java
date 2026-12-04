@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -74,6 +75,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Test builds only (Android Studio's Run, the "debug" APK): the page can be inspected from a computer with Chrome at
+        // chrome://inspect while the TV is connected over adb. Never in the release APK the guests get.
+        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences("hoteltv", MODE_PRIVATE);
         saveExtras(getIntent());
@@ -260,7 +264,8 @@ public class MainActivity extends Activity {
                 changed = true;
             }
         }
-        if (changed) e.apply();
+        // commit(), not apply(): provisioning must survive a TV that is unplugged or force-stopped right after it (rare, small write)
+        if (changed) e.commit();
         return changed;
     }
 

@@ -13,10 +13,15 @@ captures/
 # The reference server's live data: hashed TV tokens, orders, guest stays, menu photos, backups.
 # It belongs to the hotel, never to the repository.
 server/data/
+# The laptop demo's data (npm run demo)
+.demo-data/
 
-# Signing keys and secrets: the hotel's release key must stay out of version control
+# Signing keys and secrets: the hotel's release key must stay out of version control.
+# The one exception is the shared TEST key, which is meant to be public to the team (never used on guest TVs).
 *.jks
 *.keystore
+!app/signing/lamora-test.jks
+keystore.properties
 .env
 .env.*
 *.pem
