@@ -25,7 +25,7 @@ sizes everything in `vw`, and `verify.py` checks layout at 1366×768, 1024×576@
 npm install                     # esbuild (the page build); package-lock.json is committed
 npm run build:dev               # web/index.html -> app/src/main/assets/index.html, placeholders allowed (test build)
 npm run build                   # same, but REFUSES while placeholder/sample content remains (release guard)
-npm test                        # python3 tools/verify/run-all.py: 24 steps, ~930 checks, ~5 min (needs python: playwright opencv-python-headless numpy)
+npm test                        # python3 tools/verify/run-all.py: 25 steps, ~930 checks, ~5 min (needs python: playwright opencv-python-headless numpy)
 npm run demo [-- --reset|--lan] # whole system on one laptop: server + demo logins + sample data + TV page (tools/demo.mjs)
 npm run tv -- <tv-ip>           # install newest APK on a TV, adb reverse to the demo, open as room 0516 (tools/tv.mjs; --help)
 ./gradlew assembleDebug         # test APK (debuggable, chrome://inspect works)   Windows: gradlew.bat
@@ -49,6 +49,7 @@ server/feeds.mjs          weather (MET Norway), flights (AeroDataBox or staff fi
 server/menu.mjs           menu editor model: versions/history/restore, photos, Indonesian names, sold out, pricing rules
 server/stays.mjs          guest stays: check-in/out, PMS in-house CSV import, what each TV is told, /my scoping
 server/ops.mjs            daily backups, pruning
+server/printer.mjs        kitchen ticket printer: ESC/POS over TCP 9100 (KITCHEN_PRINTER), one ticket at a time
 server/{staff,kitchen,menu,rooms}.html   staff pages (plain HTML/JS, served by the server)
 server/deploy/            Caddyfile (https, staff network range), systemd units, server.env.example, install notes
 server/pms.example.mjs    PowerPro posting hook example (no real adapter yet)
@@ -100,7 +101,7 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - Orders are idempotent by `id`; **prices are recomputed on the server** from `data/menu.json` / `data/transfer.json`; sold-out returns 409.
 - Data in `DATA_DIR` (default `server/data/`, gitignored): JSON files, menu photos `/menu-img/<hash>.jpg` (public, immutable),
   `menu-history/` (40 versions), `backups/YYYY-MM-DD/` (`BACKUP_DAYS`, 14), audit trail (500).
-- Env: `PORT HOST DATA_DIR STAFF_PASSWORD KITCHEN_PASSWORD FNB_PASSWORD TZ_OFFSET_MIN REQUIRE_STAY RATE_PER_MIN BACKUP_DAYS MET_UA HOTEL_LAT HOTEL_LON
+- Env: `PORT HOST DATA_DIR STAFF_PASSWORD KITCHEN_PASSWORD FNB_PASSWORD KITCHEN_PRINTER KITCHEN_PRINTER_COLS TZ_OFFSET_MIN REQUIRE_STAY RATE_PER_MIN BACKUP_DAYS MET_UA HOTEL_LAT HOTEL_LON
   FLIGHTS_PROVIDER FLIGHTS_AIRPORT AERODATABOX_KEY POWERPRO_URL POWERPRO_TOKEN TRAINS_MAX_AGE_DAYS` (server/README.md has the full table).
 - Hotel time is UTC+7 (`TZ_OFFSET_MIN=420`).
 
@@ -111,6 +112,8 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - **Facts:** spa = Alaya; pool on the lobby level; hospital = RS Bethesda; **no gym**; website lamorasagan-yogyakarta.com; IG @lamorasagan.
   The logo box sits under the top-right "LAMORA SAGAN" text (placeholder until the logo file arrives). Live TV tile = the A32's native Live TV.
 - **Kitchen receives orders on the kitchen board** (`/staff/kitchen`, tablet). The room-service phone number is ON HOLD.
+  START = the cook picks a promised time (10/15/20/30/45 min, +10 min later); the TV shows "Arriving about HH:MM". Optional
+  `KITCHEN_PRINTER` prints each new food order on a LAN thermal printer (ESC/POS); the board shows when it stops printing.
 - **Feeds:** weather = MET Norway (needs `MET_UA` with a contact e-mail; credit shown). Flights = AeroDataBox (key) or a staff file.
   **OpenSky and OpenFlights were rejected** (research/non-commercial terms, overnight batch data, static data), as were Open-Meteo
   (non-commercial free tier) and BMKG (needs written permission). Trains (Tugu, Lempuyangan) = a hotel-kept timetable, **never fares**.
@@ -142,8 +145,8 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 
 ## Tests (`tools/verify/`, run by `run-all.py` in this order)
 Build guard steps (dev build; strict build refuses; real-values builds; real-values page smoke) → `verify.py` (139: layout at three screen sizes, D-pad, orders, payments)
-→ `verify_wa.py` (WhatsApp) → `verify_star.py` (229 checks: home, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
-→ `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` → `menu-test.mjs` + `verify_menu.py`
+→ `verify_wa.py` (WhatsApp) → `verify_star.py` (238 checks: home, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
+→ `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` + `printer-test.mjs` → `menu-test.mjs` + `verify_menu.py`
 → `stay-test.mjs` + `verify_stay.py` → `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
 `perf.py` measures page memory and timing (see the hardware notes in README). `verify_tv_emulator.py` runs on GitHub only (real adb, Android TV
 emulator): `npm run tv` installs the debug APK, launcher resolution, the WebView page via DevTools, the D-pad, an order to the demo kitchen,
