@@ -19,7 +19,7 @@ Every pull request and every push to `main` runs the whole suite (D) and builds 
 - To run it by hand: Actions → Tests and test APK → **Run workflow**.
 
 ## B. Laptop demo
-Runs the order server, the staff page, the kitchen board, the menu editor, the front-desk Rooms page and the TV screen on one computer,
+Runs the order server, the staff page, the kitchen board, the menu editor, room-service order taking, the front-desk Rooms page and the TV screen on one computer,
 with demo logins and sample data. Works on Windows, macOS and Linux.
 
     git clone https://github.com/michaelsiswantom2-ai/lamora-tv.git
@@ -34,6 +34,22 @@ Things to try (each one touches a different part of the system):
 - [ ] **Room Service**: add two dishes, choose Cash, place the order. On the **kitchen board** (login `kitchen`) press START, READY, DELIVERED.
       Back on the TV, within a minute a short message tells the guest about each step, and **My orders** shows it.
 - [ ] **Menu editor** (login `fnb`): change a price, hide a dish, switch one to Sold out. Within a minute the TV's Room Service follows.
+- [ ] **Room service orders** (`/staff/orders`, login `fnb`): take a phone order for room `516` (two dishes, a note, Cash, 30 min). It shows on the kitchen
+      board as PHONE with "Promised to the guest by …", and the TV of room 0516 lists it under My orders with its arrival time.
+- [ ] Same page, **WhatsApp**: paste this message and press "Fill in from the message", then send. Paste and send it a second time: the page says "Already entered".
+
+          Room service, Room 0517 (Ayu Lestari)
+          2x Tofu Salad
+          1x Beef Soup
+          Notes: No spice
+          Total Rp200.860 (incl. service & tax)
+          Pay: Cash on delivery
+          Ref OTEST12345
+
+- [ ] Same page, **Orders** tab: place an order on the TV. It waits under "Needs confirming". Confirm it with 30 min: within a minute the TV says
+      "Your order is confirmed. Arriving around …". Place another and **Decline** it with "An item is sold out": the TV says why.
+- [ ] **Delivery**: on the kitchen board press START and READY. Open `/staff/orders` as `kitchen` (a phone with `--lan`, or a narrow window): only the
+      delivery list, no guest names. Press Delivered, choose how the guest paid, and confirm.
 - [ ] **Request Service** (towels, extra pillow…) and a **Wake-up call**: they appear on the **staff page** (login `staff`); press Done.
 - [ ] **Airport transfer** from the TV: it appears on the staff page with its date, time and people.
 - [ ] **Front desk** (`/staff/rooms`): check a guest in to room 0516 with another name and Bahasa Indonesia. Within a minute the TV greets the
@@ -101,7 +117,7 @@ Guest TVs get an APK built with the hotel's own key (README, "Signing key").
     python3 -m playwright install chromium
     npm test
 
-24 steps, about 930 checks, in a headless browser and against the real server code. Set `ANDROID_JAR=<Android SDK>/platforms/android-35/android.jar`
+26 steps, about 1,070 checks, in a headless browser and against the real server code. Set `ANDROID_JAR=<Android SDK>/platforms/android-35/android.jar`
 to also compile the Java shell. Screenshots go to your temp folder (`lamora-shots`). `npm test` rebuilds the test copy of the page, so git may
 show `app/src/main/assets/index.html` as changed afterwards; that is expected.
 

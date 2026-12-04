@@ -83,11 +83,14 @@ function age(o){ // colour by how long the guest has waited (new, preparing) or 
   if(o.status==='ready'){const m=mins(o.times.ready||o.at);return{m,c:m>=10?2:m>=5?1:0}}
   const m=mins(o.at);return{m,c:m>=20?2:m>=10?1:0}}
 
+const SRCN={phone:'PHONE',whatsapp:'WHATSAPP',desk:'AT THE DESK'};   /* where an order the order taker typed in came from (TV orders: nothing) */
+const hhmm=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
 function card(o,hist){
   const a=age(o),d=el('div','tk a'+a.c+(o.status==='new'&&!hist?' fresh':''));
-  d.append(el('div','top',el('span','room',el('small','','Room '),o.room),el('span','mu','#'+o.id.slice(-4).toUpperCase()+' · '+new Date(o.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})),hist?el('span','age',o.status.toUpperCase()):el('span','age',a.m+' min')));
+  d.append(el('div','top',el('span','room',el('small','','Room '),o.room),el('span','mu','#'+o.id.slice(-4).toUpperCase()+' · '+hhmm(o.at)+(o.source&&o.source!=='tv'?' · '+(SRCN[o.source]||o.source):'')),hist?el('span','age',o.status.toUpperCase()):el('span','age',a.m+' min')));
   for(const i of o.items)d.append(el('div','it',el('i','',i.qty+'×'),i.name));
   if(o.notes&&o.notes.length)d.append(el('div','note','⚠ '+o.notes.join(' · ')));
+  if(o.due&&!hist)d.append(el('div','pay',el('b','','Promised to the guest by '+hhmm(o.due))));   /* the order taker's confirmation (/staff/orders) */
   const cod=['cash','credit','debit'].includes(o.payment);
   d.append(el('div','pay',cod?el('b','','Collect '+fmt(o.total)+' · '+PAYN[o.payment]):el('span','',(PAYN[o.payment]||o.payment)+' · '+fmt(o.total)),o.paymentStatus==='pending'?' · online payment pending':''));
   const row=el('div','row');

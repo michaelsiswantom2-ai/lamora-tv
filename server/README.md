@@ -20,7 +20,8 @@ Put it behind https (nginx / Caddy / a tunnel) before real TVs use it: the TV ap
 | `RATE_PER_MIN` | `60` requests per minute per TV |
 | `REQUIRE_STAY` | `1` makes the server refuse orders and requests from a room that has no guest checked in. It only takes effect **after the front desk has started using check-in** (see below), so switching it on early cannot lock the hotel out. Default: off |
 | `BACKUP_DAYS` | `14`: how many daily copies of the data folder to keep (`DATA_DIR/backups/YYYY-MM-DD/`, by hotel day) |
-| `KITCHEN_PASSWORD` | optional, at least 8 characters and different from `STAFF_PASSWORD`: a second login (user `kitchen`) that opens **only** the kitchen board. Use it on the kitchen tablet. |
+| `KITCHEN_PASSWORD` | optional, at least 8 characters and different from `STAFF_PASSWORD`: a second login (user `kitchen`) that opens **only** the kitchen board and the runners' delivery list. Use it on the kitchen tablet and the runners' phones. |
+| `FNB_PASSWORD` | optional, the same rules: user `fnb` opens the menu editor, the kitchen board and room-service order taking (`/staff/orders`) |
 | `MET_UA` | **required for weather**: your app name and contact e-mail, e.g. `LamoraTV/1.0 it@yourhotel.com` (MET Norway blocks anonymous clients) |
 | `HOTEL_LAT`, `HOTEL_LON` | the hotel's coordinates (default: central Yogyakarta); rounded to 4 decimals as MET requires |
 | `AERODATABOX_KEY` | departures for `FLIGHTS_AIRPORT` (default `YIA`) from AeroDataBox via RapidAPI; `FLIGHTS_TTL_MIN` (default 30) keeps you inside the quota |
@@ -69,6 +70,32 @@ Open it on a tablet or a screen in the kitchen, sign in as `kitchen` (or `staff`
 - **Print:** an optional 72 mm ticket per order for a receipt printer. **History** (last 3 hours) lets you put a delivered or cancelled ticket back.
 - The kitchen login sees room numbers, items, notes and amounts, not guest names, requests, messages or reports. Only food orders appear; airport and station transfers go to the front desk on the staff page.
 - Statuses are saved with times, so the board shows today's average minutes to ready. The TV can read an order's status (`ready`) from `GET /orders/{id}`.
+- Orders typed in on `/staff/orders` say where they came from (PHONE, WHATSAPP, AT THE DESK; TV orders say nothing), and a confirmed order shows **Promised to the guest by 14:10**.
+
+## Room service orders (`/staff/orders`)
+For whoever answers the room-service phone and WhatsApp, and for the runners who carry the trays up. One page with three tabs, made for a desk computer, a tablet or a phone.
+- **Logins:** `staff` and `fnb` get all three tabs. `kitchen` gets only the **Delivery** list, without guest names, so runners can use the kitchen login on their own phones.
+- **Take an order** (phone, WhatsApp or at the desk): type the room (`516` is read as `0516`; the page shows who is checked in, the language they speak, and a warning when Do Not Disturb is on), pick dishes
+  (search and Enter, Indonesian names work too; sold-out and hidden dishes cannot be picked), kitchen notes, the payment (cash, credit or debit card, charge to room, QRIS at the door) and the waiting time to tell the guest
+  (20, 30, 45 or 60 minutes, remembered). The server prices it from its menu with 10% service and 10% tax, like a TV order, stamps it with the stay, and it then goes everywhere a TV order goes: the kitchen board,
+  the room charges, the day's report and the guest's TV (My orders, with the arrival time).
+- **WhatsApp:** when a TV cannot reach the server it gives the guest a WhatsApp message ending in `Ref O…`. Paste it and press **Fill in from the message**: room, name, dishes, notes and payment are filled in,
+  and the order keeps the TV's reference. So the same message entered twice, or an order the TV did get through after all, is caught: **Already entered**, nothing added. A dish that is not on the menu is named and left out.
+  OVO, ShopeePay, GoPay and DANA have no payment gateway here: send the guest a payment link yourself or choose another payment. Airport transfers are not taken on this page yet (use the staff page).
+- **Problems while sending:** a dish sold out in the meantime is refused by the server and named on the page. With no connection the page says **Not sent** and keeps the order; trying again sends the same reference,
+  so an order whose answer was lost is not entered twice.
+- **Orders:** orders from the TVs wait under **Needs confirming** (a count on the tab; an optional sound, repeated every 30 seconds while one waits). **Confirm** with a waiting time and the guest's TV says
+  "Your order is confirmed. Arriving around 14:10"; the kitchen board shows the promised time. **Decline** needs a reason, which the guest sees on the TV ("The kitchen is closed", "An item is sold out",
+  "We could not reach you", "Duplicate order", or typed). Orders typed in on this page are confirmed already. **Change time** gives a new time; late orders turn red.
+- **Delivery:** orders ready to take up, with big room numbers, the time promised to the guest and what to do at the door: **Collect Rp 200.860 · Cash**, **Charge to room: the guest signs, nothing to collect**,
+  or **Online payment not received yet: ask the guest**. **Delivered** asks how the guest paid (the order's own payment is chosen already) and records who delivered and how it was paid; a charge-to-room order
+  is delivered with one tap and stays on the room bill. Runners hear a sound when an order becomes ready (if switched on).
+- English or Bahasa Indonesia (the button at the top; each device remembers it).
+- **API** (Basic login; POST needs `X-Staff: 1` and JSON): `GET /staff/api/orders` (open food orders and those finished in the last 3 hours; for staff and F&B also the menu, sold-out list and rooms);
+  `POST /staff/api/orders/new {id, room, source: phone|whatsapp|desk, payment: cash|credit|debit|bill|qris, items: [{name, qty}], notes, note, guest, eta}`: an `id` already used answers
+  `{duplicate: true, at, by, source, …}` and adds nothing; `POST /staff/api/orders/<id>/accept {eta}` (5 to 240 minutes), `/decline {reason}`, `/delivered {collected}`. The kitchen login may only call `delivered`.
+  Each order records `source`, `by`, `ack {at, by, eta}`, `reason` and `collected {at, by, method}`; `GET /my` gives the TV `due` (the arrival time) and `reason`.
+- Tests: `tools/verify/orders-test.mjs` (server) and `verify_orders.py` (the page in a browser at five screen sizes, with the TV's own WhatsApp message).
 
 ## Posting charge-to-room orders to PowerPro
 Without anything installed, the server posts nothing: the front desk takes the day's list from `/staff/api/charges.csv` (date, room, order, items, subtotal, service charge, tax, total) and posts it by hand.
