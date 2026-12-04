@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hotel content · Lamora Sagan</title>
+<style>
+:root{--ac:#0b7a75;--acd:#075a56;--bg:#f2f5f8;--card:#fff;--tx:#15202c;--mu:#5b6b7c;--line:#d5dde6;--red:#b42318;--amb:#8a5a00}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--ac);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;padding:.6rem 1rem}
+header h1{margin:0;font-size:1.15rem}header small{opacity:.85;display:block;font-size:.78rem}
+header .sp{flex:1}
+header a{color:#fff;text-decoration:none;font-size:.9rem;padding:.35rem .7rem;border:1px solid rgba(255,255,255,.55);border-radius:2rem}
+header .btn{min-height:2.4rem}
+main{max-width:980px;margin:0 auto;padding:1rem}
+.note{background:#e6f3f2;border:1px solid #b7dcda;border-radius:.6rem;padding:.6rem .9rem;margin:0 0 .9rem;font-size:.92rem}
+.note.warn{background:#fff6e5;border-color:#f0d29a}
+.btn{min-height:2.75rem;padding:.55rem 1.1rem;border-radius:.6rem;border:1px solid var(--line);background:#fff;font-weight:600}
+.btn.pri{background:#fff;color:var(--ac);border-color:#fff}
+main .btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.bad{color:var(--red);border-color:#e7b4af}
+.btn.sm{min-height:2.2rem;padding:.25rem .75rem;font-size:.9rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+nav.jump{display:flex;gap:.45rem;overflow-x:auto;margin:0 0 .8rem;padding-bottom:.2rem}
+nav.jump a{flex:none;padding:.35rem .85rem;border-radius:2rem;border:1px solid var(--line);background:#fff;color:var(--tx);text-decoration:none;font-size:.9rem}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:1rem 1.1rem;margin:0 0 1rem;scroll-margin-top:4.5rem}
+section.card>h2{margin:0 0 .2rem;font-size:1.1rem;color:var(--acd)}
+section.card>p.mu{margin:0 0 .8rem}
+.mu{color:var(--mu);font-size:.88rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 .9rem}
+.f{margin:0 0 .75rem;min-width:0}.f>label{display:block;font-weight:600;margin-bottom:.25rem;font-size:.9rem}
+.f input[type=text],.f input[type=time],.f select,.f textarea{width:100%;padding:.55rem .7rem;border:1px solid var(--line);border-radius:.55rem;background:#fff}
+.f textarea{min-height:3.2rem;resize:vertical}
+.f small{display:block;color:var(--mu);margin-top:.2rem;font-size:.8rem}
+.ck{display:flex;align-items:center;gap:.45rem;font-size:.9rem;min-height:2.2rem}.ck input{width:1.2rem;height:1.2rem;accent-color:var(--ac)}
+.logo{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:0 0 .9rem}
+.lgs{display:flex;gap:.5rem}.lgbox{width:180px;height:92px;border-radius:.6rem;background:#f4f6f9;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:#9fb0c2;font-size:.85rem;overflow:hidden;text-align:center}
+.lgbox img{max-width:90%;max-height:90%;display:block}.lgbox.dk{background:#1d2733;border-color:#1d2733}
+.it{border:1px solid var(--line);border-radius:.7rem;padding:.7rem .8rem .2rem;margin:0 0 .7rem;background:#fbfcfd}
+.it.dim{opacity:.6}
+.ith{display:flex;align-items:center;gap:.4rem;margin:0 0 .5rem;flex-wrap:wrap}.ith b{flex:1;min-width:8rem}
+.ith button{min-width:2.3rem;height:2.3rem;border:1px solid var(--line);border-radius:.5rem;background:#fff}
+.ith button.arm{background:var(--red);color:#fff;border-color:var(--red);padding:0 .6rem}
+.chips{display:flex;gap:.45rem;overflow-x:auto;padding-bottom:.4rem;margin-bottom:.7rem}
+.chip{flex:none;padding:.4rem .95rem;border-radius:2rem;border:1px solid var(--line);background:#fff;font-size:.92rem}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.hl{border-bottom:1px solid var(--line);padding:.55rem 0;display:flex;gap:.6rem;align-items:center}.hl div{flex:1;min-width:0}.hl small{color:var(--mu);display:block}
+.empty{text-align:center;padding:2rem 1rem;background:#fff;border:1px dashed var(--line);border-radius:.8rem}
+.empty .btn{margin:.4rem}
+#dirty{font-size:.85rem;font-weight:600}
+#toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:92vw;padding:.7rem 1.1rem;border-radius:.7rem;background:#14532d;color:#fff;font-weight:600;display:none;z-index:40;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+#toast.bad{background:var(--red)}#toast.on{display:block}
+@media (max-width:620px){.grid{grid-template-columns:1fr}main{padding:.6rem}section.card{padding:.8rem}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Hotel content</h1><small id="h-sub">Loading…</small></div>
+  <span class="sp"></span>
+  <span id="dirty" hidden>Unsaved changes</span>
+  <button class="btn pri" id="save" hidden disabled>Save and send to TVs</button>
+  <a href="/staff">Orders</a><a href="/staff/menu">Menu editor</a><a href="/staff/rooms">Rooms</a>
+</header>
+<main id="main"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const S = { has: false, content: null, start: null, history: [], tab: 0, dirty: false };
+let D = null;   // the working copy that the form edits; sent whole on Save
+
+async function call(path, body) {
+  let r;
+  try { r = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Staff': '1' }, body: JSON.stringify(body) } : {}); }
+  catch (e) { throw new Error('No connection. Nothing was saved.'); }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401) { location.reload(); throw new Error('Login needed'); }
+  if (!r.ok) throw new Error(j.error || 'Error ' + r.status);
+  return j;
+}
+let tt;
+const say = (m, bad) => { const t = $('#toast'); t.textContent = m; t.className = (bad ? 'bad ' : '') + 'on'; clearTimeout(tt); tt = setTimeout(() => t.className = '', bad ? 7000 : 3000); };
+const when = s => { try { return new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return s; } };
+const copy = o => JSON.parse(JSON.stringify(o));
+function take(j) { S.has = !!j.has; S.content = j.content; S.start = j.start; S.history = j.history || []; S.tvs = j.tvs || 0; D = S.content ? copy(S.content) : null; setDirty(false); }
+function setDirty(v) { S.dirty = v; $('#dirty').hidden = !v; $('#save').disabled = !v; $('#save').hidden = !S.has; }
+addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- form helpers: every input carries the path of the value it edits (data-k="promos.2.title") ----------
+const get = k => k.split('.').reduce((o, p) => o == null ? o : o[p], D);
+function set(k, v) { const ps = k.split('.'), last = ps.pop(); const o = ps.reduce((o, p) => o[p], D); o[last] = v; }
+const txt = (k, label, o = {}) => `<div class="f"><label for="${esc(k)}">${esc(label)}</label>${o.area ? `<textarea id="${esc(k)}" data-k="${esc(k)}" maxlength="${o.max || 200}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}>${esc(get(k))}</textarea>` : `<input type="${o.type || 'text'}" id="${esc(k)}" data-k="${esc(k)}" value="${esc(get(k))}" maxlength="${o.max || 200}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.num ? ' inputmode="numeric"' : ''} autocomplete="off">`}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</div>`;
+const ck = (k, label) => `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${get(k) ? ' checked' : ''}> ${esc(label)}</label>`;
+const mover = (kind, i, n) => `<button type="button" data-up="${kind}:${i}" title="Move up" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" data-dn="${kind}:${i}" title="Move down" aria-label="Move down"${i < n - 1 ? '' : ' disabled'}>↓</button><button type="button" data-del="${kind}:${i}" title="Delete" aria-label="Delete">🗑</button>`;
+
+function draw() {
+  const m = $('#main');
+  if (!S.has) {
+    $('#h-sub').textContent = 'The TVs show the text built into the TV app.';
+    m.innerHTML = `<div class="empty"><h2>Edit the hotel's TV content here</h2><p>Hotel name, logo, contacts, Wi-Fi, welcome message, hours, promotions and the Hotel Info screens.<br>Right now the TVs show the text built into the app. Start here and every change reaches the TVs within 30 minutes, with no rebuild and no reinstall.</p><button class="btn pri" id="start">Start from what the TVs show now</button></div>`;
+    setDirty(false); return;
+  }
+  const h = S.history[0];
+  $('#h-sub').textContent = `Version ${S.content.rev}` + (h ? ` · saved ${when(h.at)} by ${h.by}` : '');
+  m.innerHTML = `<p class="note">Changes reach the TVs within 30 minutes after you press <b>Save and send to TVs</b> (a TV that is switched off gets them when it starts). The menu and prices are edited in the <a href="/staff/menu">Menu editor</a>. Indonesian fields are optional: when empty, the TV shows the English text.</p>
+  <nav class="jump"><a href="#s-hotel">Hotel</a><a href="#s-wifi">Wi-Fi</a><a href="#s-welcome">Welcome & hours</a><a href="#s-promo">Promotions</a><a href="#s-info">Hotel Info</a><a href="#s-hist">History</a></nav>
+  <section class="card" id="s-hotel"><h2>Hotel</h2><p class="mu">Shown at the top of every screen, in the footer and on the screensaver.</p>
+   <div class="logo"><div class="lgs"><div class="lgbox" id="lgbox"></div><div class="lgbox dk" id="lgbox2"></div></div><div><input type="file" id="lgfile" accept="image/png,image/jpeg" hidden><button class="btn" type="button" id="lgpick">Upload logo</button> <button class="btn bad" type="button" id="lgdel"${D.hotel.logo ? '' : ' hidden'}>Remove logo</button><p class="mu">PNG with a transparent background looks best. The TV shows it in a light box by day and a dark box at night (both shown here).</p></div></div>
+   <div class="grid">${txt('hotel.name', 'Hotel name', { max: 40 })}${txt('hotel.city', 'City (next to the weather)', { max: 40 })}</div>
+   ${txt('hotel.addr', 'Address', { max: 140 })}
+   <div class="grid">${txt('hotel.tel', 'Phone', { max: 30 })}${txt('hotel.ext', 'Front desk extension (dial from the room)', { max: 10 })}
+   ${txt('hotel.web', 'Website', { max: 80 })}${txt('hotel.ig', 'Instagram', { max: 40 })}
+   ${txt('hotel.emergency', 'Emergency number', { max: 10 })}${txt('hotel.hospital', 'Nearest hospital', { max: 60 })}
+   ${txt('hotel.wa', 'WhatsApp number', { max: 20, num: 1, ph: '6281…', hint: 'Country code first, digits only. Used when the hotel server cannot be reached.' })}${txt('hotel.reviewUrl', 'Review link (shown as a QR after a good rating)', { max: 200, ph: 'https://…' })}
+   ${txt('hotel.orderWa', 'WhatsApp for room-service orders (optional)', { max: 20, num: 1 })}${txt('hotel.reqWa', 'WhatsApp for requests (optional)', { max: 20, num: 1 })}</div></section>
+  <section class="card" id="s-wifi"><h2>Wi-Fi</h2><p class="mu">The TV's Wi-Fi screen shows these with a QR code to join.</p>
+   <div class="grid">${txt('wifi.ssid', 'Network name', { max: 32 })}${txt('wifi.pass', 'Network password (empty for an open network)', { max: 63 })}
+   ${txt('wifi.user', 'Login page username (optional)', { max: 40 })}${txt('wifi.portalPass', 'Login page password (optional)', { max: 40 })}</div></section>
+  <section class="card" id="s-welcome"><h2>Welcome & hours</h2>
+   <div class="grid">${txt('welcome.en', 'Welcome message (English)', { area: 1, max: 200 })}${txt('welcome.id', 'Welcome message (Indonesian)', { area: 1, max: 200 })}</div>
+   <p class="mu">The front desk can still write a personal message for a guest on the Rooms page.</p>
+   <div class="grid">${txt('hours.breakfast', 'Breakfast hours', { max: 40, ph: '06:30–10:00', hint: 'Shown in the welcome notification.' })}<div></div>
+   ${txt('hours.kitchenOpen', 'Kitchen opens', { type: 'time' })}${txt('hours.kitchenClose', 'Kitchen closes', { type: 'time', hint: 'Room-service ordering on the TV is closed outside these hours. Leave both empty to keep it always open.' })}</div></section>
+  <section class="card" id="s-promo"><h2>Promotions</h2><p class="mu">Shown on the TV home screen, one after another. The guest presses <b>Book</b> to send a request to staff.</p><div id="promos"></div><button class="btn" type="button" id="addpromo">＋ Add a promotion</button></section>
+  <section class="card" id="s-info"><h2>Hotel Info</h2><p class="mu">The tabs of the Hotel Info screen. In any text, <b>{ext}</b>, <b>{emg}</b> and <b>{hospital}</b> are replaced with the extension, emergency number and hospital above. The tab called "Getting Around" also shows the train times.</p><div id="tabs"></div></section>
+  <section class="card" id="s-hist"><h2>History</h2><p class="mu">The last 40 versions. Putting one back saves it as a new version, so it can be undone too.</p><div id="hist"></div></section>`;
+  drawLogo(); drawPromos(); drawTabs(); drawHist(); setDirty(S.dirty);
+}
+function drawLogo() {
+  const b = $('#lgbox'); b.textContent = '';
+  const b2 = $('#lgbox2'); b2.textContent = '';
+  if (D.hotel.logo) for (const x of [b, b2]) { const i = new Image(); i.src = '/content-img/' + D.hotel.logo; i.alt = 'Logo'; x.appendChild(i); } else b.textContent = b2.textContent = 'No logo yet';
+  $('#lgdel').hidden = !D.hotel.logo;
+}
+const DEPTS = ['Front desk', 'Housekeeping', 'FnB', 'Food & drink', 'Concierge', 'Transport', 'Engineering', 'Security'];
+function drawPromos() {
+  const n = D.promos.length;
+  $('#promos').innerHTML = (n ? '' : '<p class="mu">No promotions. The home screen then shows only the departures (if any).</p>') + D.promos.map((p, i) => {
+    const k = 'promos.' + i, tr = p.ask === '@transfer';
+    return `<div class="it${p.hidden ? ' dim' : ''}"><div class="ith"><b>${esc(p.title || 'New promotion')}${p.hidden ? ' · hidden' : ''}</b>${mover('promos', i, n)}</div>
+    <div class="grid">${txt(k + '.title', 'Title', { max: 60 })}${txt(k + '.titleId', 'Title (Indonesian)', { max: 60 })}${txt(k + '.text', 'Text', { max: 200, area: 1 })}${txt(k + '.textId', 'Text (Indonesian)', { max: 200, area: 1 })}
+    <div class="f"><label for="${k}.act">When the guest presses Book</label><select id="${k}.act" data-act="${i}"><option value="req"${tr ? '' : ' selected'}>Send a request to staff</option><option value="tr"${tr ? ' selected' : ''}>Open the airport & station transfer booking</option></select></div>
+    <div class="f"><label for="${k}.when">Show</label><select id="${k}.when" data-k="${k}.when"><option value="always"${p.when === 'eve' ? '' : ' selected'}>Every day</option><option value="eve"${p.when === 'eve' ? ' selected' : ''}>Only the day before the guest leaves</option></select></div>
+    ${tr ? '' : `<div class="f"><label for="${k}.dept">Request goes to</label><select id="${k}.dept" data-k="${k}.dept">${[...new Set(DEPTS.concat(p.dept || []))].map(d => `<option${d === p.dept ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></div>${txt(k + '.ask', 'Request title staff see', { max: 60, ph: p.title })}`}</div>
+    ${ck(k + '.hidden', 'Hide from the TVs for now')}</div>`;
+  }).join('');
+}
+function drawTabs() {
+  if (S.tab >= D.tabs.length) S.tab = Math.max(0, D.tabs.length - 1);
+  const t = D.tabs[S.tab], k = 'tabs.' + S.tab;
+  $('#tabs').innerHTML = `<div class="chips">${D.tabs.map((x, i) => `<button type="button" class="chip${i === S.tab ? ' on' : ''}" data-tab="${i}">${esc(x.name || 'New tab')}</button>`).join('')}<button type="button" class="chip" id="addtab">＋ Tab</button></div>` + (!t ? '' :
+    `<div class="it"><div class="ith"><b>Tab: ${esc(t.name || 'New tab')}</b>${mover('tabs', S.tab, D.tabs.length)}</div><div class="grid">${txt(k + '.name', 'Tab name', { max: 40 })}${txt(k + '.nameId', 'Tab name (Indonesian)', { max: 40 })}</div></div>` +
+    t.items.map((it, i) => { const q = k + '.items.' + i; return `<div class="it"><div class="ith"><b>${esc(it.title || 'New line')}</b>${mover('items', i, t.items.length)}</div><div class="grid">${txt(q + '.title', 'Title', { max: 60 })}${txt(q + '.titleId', 'Title (Indonesian)', { max: 60 })}${txt(q + '.text', 'Text', { max: 200, area: 1 })}${txt(q + '.textId', 'Text (Indonesian)', { max: 200, area: 1 })}</div>${ck(q + '.map', 'Show a QR code to open it in Google Maps')}</div>`; }).join('') +
+    `<button class="btn" type="button" id="additem">＋ Add a line to "${esc(t.name || 'this tab')}"</button>`);
+}
+function drawHist() {
+  $('#hist').innerHTML = S.history.length ? S.history.map(h => `<div class="hl"><div><b>Version ${h.rev}</b> · ${esc(h.summary)}<small>${esc(when(h.at))} · ${esc(h.by)}</small></div>${h.rev === S.content.rev ? '<span class="mu">Now on the TVs</span>' : `<button class="btn sm" type="button" data-restore="${h.rev}">Put back</button>`}</div>`).join('') : '<p class="mu">No versions yet.</p>';
+}
+
+// ---------- events ----------
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.k; if (!k || !D) return;
+  set(k, e.target.type === 'checkbox' ? e.target.checked : e.target.value); setDirty(true);
+  if (/^promos\.\d+\.hidden$/.test(k)) return drawPromos();
+  const m = /^(promos\.\d+\.title|tabs\.\d+\.name|tabs\.\d+\.items\.\d+\.title)$/.exec(k);   // keep the card's heading (and the tab chip) in step while typing
+  if (m) { const v = e.target.value || (k.startsWith('promos') ? 'New promotion' : k.includes('items') ? 'New line' : 'New tab'), hb = e.target.closest('.it').querySelector('.ith b');
+    if (k.endsWith('.name')) { hb.textContent = 'Tab: ' + v; const c = document.querySelector(`[data-tab="${S.tab}"]`); if (c) c.textContent = v; } else hb.textContent = v; }
+});
+document.addEventListener('change', e => {
+  const a = e.target.dataset && e.target.dataset.act;
+  if (a !== undefined) { const p = D.promos[+a]; p.ask = e.target.value === 'tr' ? '@transfer' : p.title; if (!p.dept) p.dept = 'Front desk'; setDirty(true); drawPromos(); }
+});
+const armed = new Set();
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'start') { try { take(await call('/staff/api/content', { op: 'start' })); draw(); say('Done. You can now edit the content.'); } catch (x) { say(x.message, 1); } return; }
+  if (b.id === 'save') return save();
+  if (b.id === 'lgpick') return $('#lgfile').click();
+  if (b.id === 'lgdel') { D.hotel.logo = ''; drawLogo(); setDirty(true); return; }
+  if (b.id === 'addpromo') { D.promos.push({ title: '', text: '', titleId: '', textId: '', dept: 'Front desk', ask: '', when: 'always', hidden: false }); setDirty(true); drawPromos(); const f = document.getElementById('promos.' + (D.promos.length - 1) + '.title'); f && f.focus(); return; }
+  if (b.id === 'addtab') { D.tabs.push({ name: '', nameId: '', items: [] }); S.tab = D.tabs.length - 1; setDirty(true); drawTabs(); const f = document.getElementById('tabs.' + S.tab + '.name'); f && f.focus(); return; }
+  if (b.id === 'additem') { D.tabs[S.tab].items.push({ title: '', text: '', titleId: '', textId: '', map: false }); setDirty(true); drawTabs(); const f = document.getElementById(`tabs.${S.tab}.items.${D.tabs[S.tab].items.length - 1}.title`); f && f.focus(); return; }
+  if (d.tab !== undefined) { S.tab = +d.tab; drawTabs(); return; }
+  if (d.restore) { if (S.dirty) return say('Save or reload first: you have unsaved changes.', 1); try { take(await call('/staff/api/content', { op: 'restore', rev: +d.restore })); draw(); say('Version ' + d.restore + ' is back on the TVs.'); } catch (x) { say(x.message, 1); } return; }
+  const mv = d.up || d.dn || d.del; if (!mv) return;
+  const [kind, si] = mv.split(':'), i = +si, list = kind === 'items' ? D.tabs[S.tab].items : D[kind];
+  if (d.del) {   // delete needs a second press
+    if (!armed.has(mv)) { armed.add(mv); b.classList.add('arm'); b.textContent = 'Delete?'; setTimeout(() => { armed.delete(mv); if (b.isConnected) { b.classList.remove('arm'); b.textContent = '🗑'; } }, 4000); return; }
+    armed.delete(mv); list.splice(i, 1);
+  } else { const j = i + (d.up ? -1 : 1); if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; if (kind === 'tabs') S.tab = j; }
+  setDirty(true); kind === 'promos' ? drawPromos() : drawTabs();
+});
+async function save() {
+  const bt = $('#save'); bt.disabled = true;
+  try { const j = await call('/staff/api/content', { op: 'save', base: S.content.rev, content: D }); take(j); draw(); say(j.unchanged ? 'Nothing changed.' : 'Saved. The TVs will show it within 30 minutes.'); }
+  catch (x) { say(x.message, 1); bt.disabled = false; }
+}
+
+// ---------- logo: resized on this device (at most 600x300) before it is sent ----------
+$('#main').addEventListener('change', e => { if (e.target.id === 'lgfile') { const f = e.target.files[0]; e.target.value = ''; if (f) logo(f); } });
+async function logo(file) {
+  let img;
+  try { img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
+  catch (e) { return say('That file is not a picture the browser can open. Use a PNG or JPEG.', 1); }
+  const r = Math.min(1, 600 / img.naturalWidth, 300 / img.naturalHeight), w = Math.max(1, Math.round(img.naturalWidth * r)), h = Math.max(1, Math.round(img.naturalHeight * r));
+  if (w < 40 || h < 20) return say('That picture is too small for a logo.', 1);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+  let data = c.toDataURL('image/png');
+  if (data.length > 270000) { const g = c.getContext('2d'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); data = c.toDataURL('image/jpeg', 0.9); }
+  try { const j = await call('/staff/api/content/logo', { data: data.split(',')[1] }); D.hotel.logo = j.img; drawLogo(); setDirty(true); say('Logo ready. Press Save to send it to the TVs.'); }
+  catch (x) { say(x.message, 1); }
+}
+
+(async () => { try { take(await call('/staff/api/content')); draw(); } catch (e) { $('#h-sub').textContent = ''; say(e.message, 1); } })();
+</script>
+</body>
+</html>

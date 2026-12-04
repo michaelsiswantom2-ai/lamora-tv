@@ -38,6 +38,24 @@ F&B staff change the room-service menu, pictures and prices on this page, with n
 - `data/menu.json` stays plain JSON (`rev`, `cats`, `items` with `id, name, cat, desc, price, icon, img, hidden, nameId, descId`, `charges`). A hand-written `{"items":[{"name","price"}]}` still works and is filled in when first read. Back up the whole `data/` folder (it holds the pictures too).
 - Tests: `tools/verify/menu-test.mjs` (server) and `verify_menu.py` (page in a browser, phone and desktop, and the TV reading the menu and photos).
 
+## Hotel content editor (`/staff/content`)
+The hotel's own text on the TVs, changed on a web page with no coding, rebuild or reinstall. **Staff login only** (`kitchen` and `fnb` cannot open it).
+- **What it covers:** hotel name, logo, city, address, phone and front-desk extension, website, Instagram, emergency number, nearest hospital, review link, WhatsApp numbers;
+  Wi-Fi network, password and login-page username/password; the welcome message (English + Indonesian); breakfast hours and kitchen hours (the TV closes room-service ordering outside them; both empty = always open);
+  **promotions** (title and text in both languages, the department and request title that the guest's **Book** sends, or the airport-transfer booking; every day or only the day before departure; hide; order; delete);
+  the **Hotel Info** tabs and their lines (both languages, an optional Google Maps QR; `{ext}`, `{emg}`, `{hospital}` are filled in; the tab named "Getting Around" also lists the trains).
+  The menu and prices stay on `/staff/menu`.
+- **First time:** nothing is managed and `GET /content` answers 404, so the TVs keep the text built into the page. **Start from what the TVs show now** loads `server/content.example.json`
+  (kept equal to the page's built-in text by `verify_content.py`) as version 1.
+- **Saving:** the page sends the whole content with the version it started from; if someone else saved in between the server answers 409 and the page says to reload, so nobody's change is silently lost.
+  Problems (no hotel name, half-filled kitchen hours, a review link that is not https, a tab with no name) are refused with a sentence saying what to fix.
+- **Logo:** the page shrinks the picture to at most 600×300 on the phone or PC (PNG keeps transparency) and uploads it; the server accepts complete PNG or JPEG files of 40×20 to 1200×1200 px, 200 KB at most,
+  stored as `data/content-img/<hash>.png|jpg` and served publicly at `/content-img/<name>` (cached for a year). The editor previews it in the TV's light (day) and dark (night) box.
+- **History:** every save is a version (last 40 in `data/content-history/`) with the login and a sentence such as `Changed hotel details, promotions (name "A" → "B")`; **Put back** restores one as a new version. Saves also go to the audit trail.
+- **What the TV gets:** `GET /content` (TV token), `GET /content?rev=N` answers `{"same":true}` when nothing changed. The TV asks at start and every 30 minutes, redraws Home or Hotel Info if they are open,
+  and keeps the last good copy (`Android.setCache('content')`), so a TV that starts while the server is down still shows the hotel's current text.
+- Tests: `tools/verify/content-test.mjs` (server) and `verify_content.py` (editor in a browser, desktop and phone, and the TV reading it).
+
 ## What it does
 - **Orders** (food and airport transfers): stored, deduplicated by `id` (a TV retry never makes a second order), tied to the TV's own room (a TV cannot order for another room).
 - **Requests, feedback, heartbeat, Do Not Disturb**: stored; the staff page shows them. TVs that have not reported for 30 h are shown in red.

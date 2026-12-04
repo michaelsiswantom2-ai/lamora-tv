@@ -169,7 +169,7 @@ const C={
  /* [tab, [[title, text, optional 1 = show a map QR]]]; {ext} {emg} {hospital} are filled from the settings above */
  tabs:[['Hotel Facility',[['Meeting Room A','Classroom 36 · U-shape 30 · Board 20 · 72 sqm'],['Meeting Room B','Classroom 48 · Theatre 70 · 96 sqm'],['Ballroom','Banquet 200 · Theatre 300 · 320 sqm'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Rooms Facility',[['In-room dining','Dial {ext} or use Room Service on this TV'],['Wi-Fi','Complimentary for all rooms and guests. Scan the QR code in the Wi-Fi screen.'],['Safe','Inside the wardrobe'],['Minibar','Prices are under Room Service › Minibar']]],['Emergency Procedure',[['Fire','Leave by the nearest stairs; do not use lifts.'],['Medical','Dial {ext} for the front desk.'],['Emergency number','{emg} · National emergency number'],['Nearest hospital','{hospital}'],['Assembly point','Front car park.']]],['Health & Wellness',[['Alaya Spa','By appointment'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Discover Yogyakarta',[['Malioboro Street','10 min by car',1],['Kraton Palace','12 min by car',1],['Prambanan Temple','30 min by car',1],['Borobudur Temple','60 min by car',1]]],['Getting Around',[['Yogyakarta Tugu Station','Also called Yogyakarta Station (YK). Most executive and business trains, such as Argo Lawu, Taksaka and Bima, and the airport train to YIA. Next to Malioboro.',1],['Lempuyangan Station','Station code LPN. Most economy trains and the Commuter Line to Solo. About 1.5 km from Tugu.',1],['Your train ticket','The ticket names your station: Tugu (YK) or Lempuyangan (LPN). Tickets and timetables: KAI Access app. We can book a transfer for you.'],['Yogyakarta International Airport (YIA)','Airport train from Tugu: about 35–45 minutes. Timetable: KA Bandara YIA or the KAI Access app. Or book our airport transfer.',1]]]]
 };
-const DEFMSG=C.guest.msg;
+let DEFMSG=C.guest.msg;
 let DEP=cfg('depart');   /* departure date of the current guest (YYYY-MM-DD): from the front desk via the server, or --es depart */
 const SRV=(cfg('menu')||C.menuSrc)=='server'&&!!API;
 /* menu managed on the server: the built-in sample list is never shown */
@@ -621,6 +621,35 @@ async function menuLoad(force){if(!SRV||(!force&&Date.now()-MRT<6e4))return;MRT=
  catch(e){if(e&&e.st==404){MST='none';if(C.food.length){C.food=[];C.menu=['All'];C.rev='';S.cart={};cacheSet('menu',null);if(S.scr=='rs'&&!S.modal)rs()}}   /* the server has no menu: do not keep showing a saved one */
   else{if(!C.food.length)MST='fail';MRT=Date.now()-5e4}   /* a failed load is tried again after 10 s */
   if(S.scr=='rs'&&!S.modal&&!C.food.length)rs()}}
+/* hotel content (name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info): staff edit it on the server (/staff/content).
+   Until they start doing so the server answers 404 and the TV keeps the text above. The last good copy is kept on the TV. */
+let CNF=0;
+function applyContent(r,fromCache){
+ const s=clStr,o=v=>v&&typeof v=='object'?v:{},h=o(r.hotel),H=C.hotel,w=o(r.wifi),wl=o(r.welcome),hr=o(r.hours);
+ if(!s(h.name,40))return;
+ for(const[k,n]of[['name',40],['city',40],['addr',140],['web',80],['ig',40],['tel',30],['ext',10],['emergency',10],['hospital',60],['wa',20],['orderWa',20],['reqWa',20]])H[k]=s(h[k],n);
+ H.reviewUrl=/^https:\/\/\S+$/.test(h.reviewUrl||'')?s(h.reviewUrl,200):'';
+ H.logo=/^[0-9a-f]{16}\.(png|jpg)$/.test(h.logo||'')&&API?API+'/content-img/'+h.logo:'';
+ H.ssid=s(w.ssid,32);H.pass=s(w.pass,63);H.portal=Object.assign({},H.portal,{user:s(w.user,40),pass:s(w.portalPass,40)});
+ const tr=(en,id)=>{if(typeof en=='string'&&en&&typeof id=='string'&&id&&!BADK.test(en))ID[en]=s(id,200)};
+ const nm=s(wl.en,200),old=DEFMSG;if(nm){DEFMSG=nm;tr(nm,wl.id);if(C.guest.msg==old)C.guest.msg=nm}
+ if(typeof hr.breakfast=='string')F.breakfast=s(hr.breakfast,40);
+ const tm=/^([01]\d|2[0-3]):[0-5]\d$/;C.kitchen=tm.test(hr.kitchenOpen||'')&&tm.test(hr.kitchenClose||'')?{open:hr.kitchenOpen,close:hr.kitchenClose}:null;
+ const P=(Array.isArray(r.promos)?r.promos:[]).filter(p=>p&&typeof p.title=='string'&&p.title).slice(0,12).map(p=>{tr(p.title,p.titleId);tr(p.text,p.textId);return{e:p.when=='eve',v:[s(p.title,60),s(p.text,200),s(p.dept,40),s(p.ask,60)||s(p.title,60)]}});
+ C.promo=P.filter(p=>!p.e).map(p=>p.v);C.promoEve=P.filter(p=>p.e).map(p=>p.v);
+ const TB=(Array.isArray(r.tabs)?r.tabs:[]).filter(x=>x&&typeof x.name=='string'&&x.name&&Array.isArray(x.items)).slice(0,10).map(x=>{tr(x.name,x.nameId);return[s(x.name,40),x.items.filter(i=>i&&typeof i.title=='string'&&i.title).slice(0,16).map(i=>{tr(i.title,i.titleId);tr(i.text,i.textId);return[s(i.title,60),s(i.text,200),i.map?1:0]})]}).filter(x=>x[1].length);
+ if(TB.length){C.tabs=TB;if(S.tab>=TB.length)S.tab=0}
+ C.crev=r.rev;
+ if(!fromCache)cacheSet('content',r);
+ $('#brand').textContent=C.hotel.name;
+ if(S.modal)return;   /* a dialog is open: the screens behind it are redrawn when the guest next opens them */
+ if(S.scr=='home'){const k=$$('#tiles .tile').indexOf(document.activeElement);home();if(k>=0){const n=$$('#tiles .tile')[k];n&&n.focus()}}
+ else if(S.scr=='in'){inf();const e=$('#in [data-f]');e&&e.focus()}
+}
+async function contentLoad(){if(!API)return;
+ try{const r=await api('/content'+(C.crev?'?rev='+C.crev:''),'GET');CNF=0;if(r&&!r.same&&r.hotel)applyContent(r)}
+ catch(e){if(e&&e.st==404){if(C.crev){C.crev=0;cacheSet('content',null)}}   /* not managed on the server (any more): the built-in text shows again from the next start */
+  else if(!(e&&e.st)&&CNF++<5)setTimeout(contentLoad,6e4)}}   /* the network was not ready yet: ask again in a minute, a few times */
 let TRT=0;
 async function trainsLoad(force){if(!API||(!force&&Date.now()-TRT<3e5))return;TRT=Date.now();
  try{const r=await api('/trains','GET');const n=r&&r.stations&&typeof r.stations=='object'?r.stations:null;if(JSON.stringify(n)==JSON.stringify(C.tr))return;C.tr=n;
@@ -657,8 +686,9 @@ S.theme=['light','dark'].includes(cfg('theme'))?cfg('theme'):'auto';S.seen=+cfg(
 applyTheme();document.documentElement.lang=S.lang;
 dock();home();tick();ft();setInterval(ft,10000);
 if(new URLSearchParams(location.search).get('dnd')=='1')setDND(true,true);
+if(API){const c=cacheGet('content');if(c&&c.hotel)applyContent(c,1)}
 if(SRV){const c=cacheGet('menu');if(c&&Array.isArray(c.items)&&c.items.length){applyMenu(c,1);MST='ok'}}
-loadMsgs();setInterval(loadMsgs,6e4);guestSync();setInterval(guestSync,6e4);setTimeout(myLoad,6e3);setInterval(()=>{if(API&&myActive()&&S.modal!='myo')myLoad()},45e3);beat();setInterval(beat,3e5);menuLoad(1);setTimeout(()=>{feeds();trainsLoad(1)},3000);setInterval(feeds,18e5);setInterval(()=>{if(S.scr=='rs')menuLoad()},1e4);
+loadMsgs();setInterval(loadMsgs,6e4);guestSync();setInterval(guestSync,6e4);setTimeout(myLoad,6e3);setInterval(()=>{if(API&&myActive()&&S.modal!='myo')myLoad()},45e3);beat();setInterval(beat,3e5);menuLoad(1);setTimeout(()=>{feeds();trainsLoad(1)},3000);setInterval(feeds,18e5);contentLoad();setInterval(contentLoad,18e5);setInterval(()=>{if(S.scr=='rs')menuLoad()},1e4);
 focusHome();
 </script>
 </body>

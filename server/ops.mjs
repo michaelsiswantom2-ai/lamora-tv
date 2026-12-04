@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const FILES = ['db.json', 'menu.json', 'content.json', 'tokens.json', 'transfer.json', 'flights.json', 'trains.json', 'staff.json'];
-const DIRS = ['menu-img'];   // pictures never change once written, so a backup links to them instead of copying them again
+const DIRS = ['menu-img', 'content-img'];   // pictures never change once written, so a backup links to them instead of copying them again
 
 function copyTree(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
