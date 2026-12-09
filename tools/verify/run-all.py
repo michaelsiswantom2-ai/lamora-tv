@@ -71,6 +71,9 @@ step("promised times and the kitchen ticket printer, with a stand-in network pri
 step("menu editor server: logins, edits, pictures, undo history, what the TVs get, pricing (menu-test.mjs)", ["node", os.path.join(V, "menu-test.mjs"), ROOT])
 step("menu editor in a browser (desktop + phone) and the TV reading the menu and photos from it (verify_menu.py)", [sys.executable, os.path.join(V, "verify_menu.py"), ROOT, PAGE, SHOTS])
 
+step("hotel content server: staff-only, start, save, conflicts, checks, logo, history/restore, what the TVs get, transfer prices billed, TV count (content-test.mjs)", ["node", os.path.join(V, "content-test.mjs"), ROOT])
+step("hotel content editor in a browser (desktop + phone, English + Indonesian) and the TV reading name, logo, Wi-Fi, promotions, info, hours, transfers from it (verify_content.py)", [sys.executable, os.path.join(V, "verify_content.py"), ROOT, PAGE, SHOTS])
+
 step("guest stays: check-in/out, in-house list, what each TV is told, message scoping, REQUIRE_STAY, audit trail, restart, daily backups (stay-test.mjs)", ["node", os.path.join(V, "stay-test.mjs"), ROOT])
 step("front-desk Rooms page in a browser, and the TV greeting, forgetting and reloading by itself (verify_stay.py)", [sys.executable, os.path.join(V, "verify_stay.py"), ROOT, PAGE, SHOTS])
 

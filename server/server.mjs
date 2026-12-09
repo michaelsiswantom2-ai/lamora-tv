@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createFeeds } from './feeds.mjs';
 import { createMenu } from './menu.mjs';
+import { createContent } from './content.mjs';
 import { createBackups, pruneDb } from './ops.mjs';
 import { makePrinter, parseAddr } from './printer.mjs';
 import { ROOM_RE, parseStay, parseList, applyList, checkIn, checkOut, stayForTv, messageCut } from './stays.mjs';
@@ -96,6 +97,7 @@ if (!tokens.size) console.warn('No data/tokens.json yet: no TV can connect. Run:
 //  pms.mjs       export async function postCharge(order){ return {ref:'<folio posting id>'} }   charge-to-room orders, posted when delivered; see README
 const readJSON = f => { try { return JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8')); } catch { return null; } };
 const menuStore = createMenu({ dataDir: DATA, samplePath: path.join(HERE, 'menu.example.json') });
+const contentStore = createContent({ dataDir: DATA, samplePath: path.join(HERE, 'content.example.json'), transferFile: path.join(DATA, 'transfer.json') });
 let gateway = null;
 if (fs.existsSync(path.join(DATA, 'gateway.mjs'))) gateway = await import(pathToFileURL(path.join(DATA, 'gateway.mjs')).href);
 let pms = null;
@@ -194,7 +196,7 @@ function priceFood(o) {
   return { items: out, sub, charges, total };
 }
 function priceTransfer(o) {
-  const dest = str(o.dest, 80), tbl = readJSON('transfer.json');
+  const dest = str(o.dest, 80), tbl = contentStore.transferPrices() || readJSON('transfer.json');   // the prices staff keep on /staff/content, once they do
   let price = int(o.price, 0, 100_000_000);
   if (tbl) { if (!(dest in tbl)) return { error: 'unknown destination' }; price = tbl[dest]; }
   return price === null || !dest ? { error: 'bad destination' } : { dest, price };
@@ -247,6 +249,10 @@ async function tvRoute(req, res, url) {
   if (req.method === 'GET' && p === '/menu') {
     const r = menuStore.tvView(url.searchParams.get('rev') ?? undefined);
     return r ? send(200, r) : send(404, { error: 'no menu' });
+  }
+  if (req.method === 'GET' && p === '/content') {                               // hotel content kept on /staff/content; 404 = the TV keeps its built-in text
+    const r = contentStore.tvView(url.searchParams.get('rev') ?? undefined);
+    return r ? send(200, r) : send(404, { error: 'no content' });
   }
   let m;
   if (req.method === 'GET' && (m = /^\/orders\/([a-z0-9]{6,40})$/.exec(p))) {
@@ -432,6 +438,25 @@ async function staffRoute(req, res, url) {
   if (role !== 'staff') return json(res, 403, { error: 'the kitchen login only opens the kitchen board' });
 
   // ----- everything else: staff only -----
+  // the hotel content editor: name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices (the server bills them)
+  if (p === '/staff/content' || p === '/staff/content/' || p.startsWith('/staff/api/content')) {
+    const state = () => { const c = contentStore.current(), tvs = Object.values(db.tvs); return { has: !!c, content: c, start: c ? null : contentStore.sample(), transferStart: c && !c.transfers ? contentStore.transferStart() : null, history: contentStore.history(), tvs: tvs.length, tvsLatest: c ? tvs.filter(t => t.crev === c.rev).length : 0 }; };
+    if (req.method === 'GET' && (p === '/staff/content' || p === '/staff/content/')) {
+      res.writeHead(200, { ...PAGE_HEADERS, 'Content-Security-Policy': PAGE_HEADERS['Content-Security-Policy'].replace("connect-src 'self';", "connect-src 'self'; img-src 'self' data: blob:;") });
+      return res.end(fs.readFileSync(path.join(HERE, 'content.html')));
+    }
+    if (req.method === 'GET' && p === '/staff/api/content') return json(res, 200, state());
+    if (req.method === 'POST' && (p === '/staff/api/content' || p === '/staff/api/content/logo')) {
+      if (req.headers['x-staff'] !== '1' || !/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 400, { error: 'bad request' });
+      const logo = p.endsWith('/logo'), o = await body(req, logo ? 300 * 1024 : 128 * 1024);
+      if (logo) { const r = contentStore.saveLogo(o.data); return r.ok ? json(res, 200, { img: r.img }) : json(res, r.status, { error: r.error }); }
+      const r = contentStore.apply(o, role);
+      if (!r.ok) return json(res, r.status, { error: r.error });
+      if (!r.unchanged) audit(role, 'hotel content: ' + contentStore.history()[0].summary);
+      return json(res, 200, { ...state(), ...(r.unchanged ? { unchanged: true } : {}) });
+    }
+    return json(res, 404, { error: 'not found' });
+  }
   if (req.method === 'GET' && (p === '/staff' || p === '/staff/')) {
     res.writeHead(200, PAGE_HEADERS);
     return res.end(fs.readFileSync(path.join(HERE, 'staff.html')));
@@ -543,6 +568,12 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" });
       return fs.createReadStream(f).pipe(res);
     }
+    const ci = req.method === 'GET' && /^\/content-img\/([0-9a-f]{16}\.(png|jpg))$/.exec(url.pathname);   // the hotel logo: public like the dish pictures
+    if (ci) {
+      const f = contentStore.imgFile(ci[1]); if (!f) return json(res, 404, { error: 'not found' });
+      res.writeHead(200, { 'Content-Type': ci[2] === 'png' ? 'image/png' : 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" });
+      return fs.createReadStream(f).pipe(res);
+    }
     if (url.pathname.startsWith('/staff')) return await staffRoute(req, res, url);
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
     return await tvRoute(req, res, url);
@@ -555,7 +586,7 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 15000;
 server.listen(PORT, HOST, () => {
   housekeeping();
-  console.log(`Lamora TV server on http://${HOST}:${PORT}  (staff page: /staff, rooms: /staff/rooms, kitchen board: /staff/kitchen, menu editor: /staff/menu, data in ${DATA})`);
+  console.log(`Lamora TV server on http://${HOST}:${PORT}  (staff page: /staff, rooms: /staff/rooms, kitchen board: /staff/kitchen, menu editor: /staff/menu, hotel content: /staff/content, data in ${DATA})`);
   console.log('  ' + (KITCHEN_PASSWORD ? "kitchen login: user 'kitchen' (board only)" : 'kitchen login: off (set KITCHEN_PASSWORD for a separate kitchen password)') + ' · ' + (pms ? 'PMS posting: data/pms.mjs' : 'PMS posting: off (charge-to-room list in /staff/api/charges.csv)') + ' · ' + (printer ? 'kitchen printer: ' + printer.state.addr : 'kitchen printer: off (set KITCHEN_PRINTER to print each order)'));
   console.log('  ' + (FNB_PASSWORD ? "F&B login: user 'fnb' (menu editor at /staff/menu + kitchen board)" : 'F&B login: off (set FNB_PASSWORD so the F&B team can edit the menu without the staff password)') + ' · menu: ' + (menuStore.hasMenu() ? 'data/menu.json (rev ' + menuStore.current().rev + ')' : 'none yet (start one at /staff/menu)'));
   for (const l of feeds.summary()) console.log('  ' + l);
