@@ -25,7 +25,7 @@ sizes everything in `vw`, and `verify.py` checks layout at 1366×768, 1024×576@
 npm install                     # esbuild (the page build); package-lock.json is committed
 npm run build:dev               # web/index.html -> app/src/main/assets/index.html, placeholders allowed (test build)
 npm run build                   # same, but REFUSES while placeholder/sample content remains (release guard)
-npm test                        # python3 tools/verify/run-all.py: 29 steps, ~1,250 checks, ~6 min (needs python: playwright opencv-python-headless numpy)
+npm test                        # python3 tools/verify/run-all.py: 29 steps, ~1,260 checks, ~6 min (needs python: playwright opencv-python-headless numpy)
 npm run demo [-- --reset|--lan] # whole system on one laptop: server + demo logins + sample data + TV page (tools/demo.mjs)
 npm run tv -- <tv-ip>           # install newest APK on a TV, adb reverse to the demo, open as room 0516 (tools/tv.mjs; --help)
 ./gradlew assembleDebug         # test APK (debuggable, chrome://inspect works)   Windows: gradlew.bat
