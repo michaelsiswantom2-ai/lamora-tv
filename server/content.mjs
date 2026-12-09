@@ -1,0 +1,177 @@
+// Hotel content: the hotel's name, logo, contacts, Wi-Fi, welcome text, hours, promotions and the Hotel Info tabs.
+// Stored in data/content.json, edited by staff on the content page (/staff/content), read by the TVs (GET /content).
+// Without content.json the TVs keep the text built into the page (CONFIG), so turning this on is a choice, not a migration.
+// No dependencies. Every save sends the whole document with the revision it was based on; a save based on an older revision
+// is refused (someone else saved in between), so two people editing never silently overwrite each other. Every save keeps a
+// snapshot (the last 40), so any earlier version can be put back.
+//
+// content.json: { rev, updated,
+//   hotel:  { name, city, addr, web, ig, tel, ext, emergency, hospital, reviewUrl, wa, orderWa, reqWa, logo },
+//   wifi:   { ssid, pass, user, portalPass },
+//   welcome:{ en, id },
+//   hours:  { breakfast, kitchenOpen, kitchenClose },
+//   promos: [{ id, title, text, titleId, textId, dept, ask, when: 'always'|'eve', hidden }],
+//   tabs:   [{ id, name, nameId, items: [{ title, text, titleId, textId, map }] }] }
+//   - logo is the file name of a PNG or JPEG in data/content-img/ (the page has already resized it); served at /content-img/<name>.
+//   - a promotion's ask is the title of the request the guest's "Book" sends to dept, or '@transfer' (opens the transfer booking).
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { jpegInfo } from './menu.mjs';
+
+const BAD_NAME = /^(__proto__|constructor|prototype)$/i;   // would clash with the TV's translation table
+const IMG_RE = /^[0-9a-f]{16}\.(png|jpg)$/;
+const ID_RE = /^[0-9a-f]{8}$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_IMG = 200 * 1024, KEEP = 40, ORPHAN_MS = 3600e3, MAX_PROMOS = 12, MAX_TABS = 10, MAX_ITEMS = 16;
+const HOTEL = { name: 40, city: 40, addr: 140, web: 80, ig: 40, tel: 30, ext: 10, emergency: 10, hospital: 60, reviewUrl: 200, wa: 20, orderWa: 20, reqWa: 20 };
+const WIFI = { ssid: 32, pass: 63, user: 40, portalPass: 40 };
+const T = { title: 60, text: 200, dept: 40, ask: 60, name: 40 };
+// what each part of the page is called in the history ("Changed: promotions, Wi-Fi")
+const PART = { hotel: 'hotel details', wifi: 'Wi-Fi', welcome: 'welcome message', hours: 'hours', promos: 'promotions', tabs: 'Hotel Info' };
+
+const err = (status, error) => ({ ok: false, status, error });
+const clean = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const newId = () => crypto.randomBytes(4).toString('hex');
+const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+// size of a PNG, or null when the bytes are not a complete PNG
+export function pngInfo(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 45 || buf.toString('latin1', 0, 8) !== '\x89PNG\r\n\x1a\n') return null;
+  if (buf.toString('latin1', 12, 16) !== 'IHDR' || buf.toString('latin1', buf.length - 8, buf.length - 4) !== 'IEND') return null;
+  return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+}
+
+export function createContent({ dataDir, now = () => new Date().toISOString(), samplePath = null }) {
+  const file = path.join(dataDir, 'content.json'), histDir = path.join(dataDir, 'content-history'), imgDir = path.join(dataDir, 'content-img');
+  fs.mkdirSync(histDir, { recursive: true }); fs.mkdirSync(imgDir, { recursive: true });
+  const imgFile = name => (typeof name === 'string' && IMG_RE.test(name) && fs.existsSync(path.join(imgDir, name)) ? path.join(imgDir, name) : null);
+
+  // Cleans any document (a file, a save from the page, a snapshot). Returns the cleaned document and the problems a person must fix.
+  function normalize(raw, { strict = false } = {}) {
+    const problems = [];
+    if (!raw || typeof raw !== 'object') return { doc: null, problems: ['bad request'] };
+    const h = obj(raw.hotel), w = obj(raw.wifi), wl = obj(raw.welcome), hr = obj(raw.hours);
+    const hotel = {}; for (const k in HOTEL) hotel[k] = clean(h[k], HOTEL[k]);
+    for (const k of ['wa', 'orderWa', 'reqWa']) hotel[k] = hotel[k].replace(/[^\d]/g, '');
+    hotel.logo = typeof h.logo === 'string' && IMG_RE.test(h.logo) ? h.logo : '';
+    if (strict && h.logo && !imgFile(h.logo)) problems.push('The logo was not found. Upload it again.');
+    if (strict && hotel.reviewUrl && !/^https:\/\/\S+$/.test(hotel.reviewUrl)) problems.push('The review link must start with https://');
+    if (!hotel.name) problems.push('The hotel needs a name.');
+    const wifi = {}; for (const k in WIFI) wifi[k] = typeof w[k] === 'string' ? w[k].replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, WIFI[k]) : '';
+    const welcome = { en: clean(wl.en, 200), id: clean(wl.id, 200) };
+    const hours = { breakfast: clean(hr.breakfast, 40), kitchenOpen: TIME_RE.test(hr.kitchenOpen) ? hr.kitchenOpen : '', kitchenClose: TIME_RE.test(hr.kitchenClose) ? hr.kitchenClose : '' };
+    if (strict && (!!hr.kitchenOpen !== !!hr.kitchenClose || (hr.kitchenOpen && !hours.kitchenOpen) || (hr.kitchenClose && !hours.kitchenClose))) problems.push('Kitchen hours need both times, written like 06:30 and 22:30 (or leave both empty).');
+    const ids = new Set(), uid = v => { let id = typeof v === 'string' && ID_RE.test(v) && !ids.has(v) ? v : newId(); while (ids.has(id)) id = newId(); ids.add(id); return id; };
+    const words = [];   // texts the TV looks up in its translation table
+    const promos = [];
+    for (const x of (Array.isArray(raw.promos) ? raw.promos : []).slice(0, MAX_PROMOS)) {
+      if (!x || typeof x !== 'object') continue;
+      const p = { id: uid(x.id), title: clean(x.title, T.title), text: clean(x.text, T.text), titleId: clean(x.titleId, T.title), textId: clean(x.textId, T.text),
+        dept: clean(x.dept, T.dept), ask: clean(x.ask, T.ask), when: x.when === 'eve' ? 'eve' : 'always', hidden: !!x.hidden };
+      if (!p.title) { if (strict) problems.push('Every promotion needs a title.'); continue; }
+      if (!p.ask) p.ask = p.title;
+      if (!p.dept && p.ask !== '@transfer') p.dept = 'Front desk';
+      promos.push(p); words.push(p.title, p.text);
+    }
+    const tabs = [];
+    for (const x of (Array.isArray(raw.tabs) ? raw.tabs : []).slice(0, MAX_TABS)) {
+      if (!x || typeof x !== 'object') continue;
+      const t = { id: uid(x.id), name: clean(x.name, T.name), nameId: clean(x.nameId, T.name), items: [] };
+      if (!t.name) { if (strict) problems.push('Every Hotel Info tab needs a name.'); continue; }
+      if (tabs.some(k => k.name.toLowerCase() === t.name.toLowerCase())) { if (strict) problems.push(`There are two tabs called "${t.name}".`); continue; }
+      for (const i of (Array.isArray(x.items) ? x.items : []).slice(0, MAX_ITEMS)) {
+        if (!i || typeof i !== 'object') continue;
+        const it = { title: clean(i.title, T.title), text: clean(i.text, T.text), titleId: clean(i.titleId, T.title), textId: clean(i.textId, T.text), map: !!i.map };
+        if (!it.title) { if (strict) problems.push(`A line in "${t.name}" needs a title.`); continue; }
+        t.items.push(it); words.push(it.title, it.text);
+      }
+      tabs.push(t); words.push(t.name);
+    }
+    if (strict && !tabs.length) problems.push('Keep at least one Hotel Info tab.');
+    if (words.concat(welcome.en).some(s => BAD_NAME.test(s))) problems.push('Please choose other words (that text is reserved).');
+    const doc = { rev: Number.isInteger(raw.rev) && raw.rev >= 0 ? raw.rev : 0, updated: typeof raw.updated === 'string' ? raw.updated : '', hotel, wifi, welcome, hours, promos, tabs };
+    return { doc, problems: [...new Set(problems)] };
+  }
+  function current() { try { const r = normalize(JSON.parse(fs.readFileSync(file, 'utf8'))); return r.doc && r.doc.hotel.name ? r.doc : null; } catch { return null; } }
+
+  // ---- history, pictures ----
+  const histFiles = () => { try { return fs.readdirSync(histDir).filter(f => /^\d{6}\.json$/.test(f)).sort(); } catch { return []; } };
+  const snapshot = rev => { const f = path.join(histDir, String(rev).padStart(6, '0') + '.json'); try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  function history() {
+    return histFiles().reverse().map(f => { try { const h = JSON.parse(fs.readFileSync(path.join(histDir, f), 'utf8')); return { rev: h.rev, at: h.at, by: h.by, summary: h.summary }; } catch { return null; } }).filter(Boolean);
+  }
+  function cleanupImages() {
+    const used = new Set(), add = d => { const l = d && d.hotel && d.hotel.logo; if (l) used.add(l); };
+    add(current());
+    for (const f of histFiles()) { try { add(JSON.parse(fs.readFileSync(path.join(histDir, f), 'utf8')).content); } catch { /* skip */ } }
+    for (const f of fs.readdirSync(imgDir)) {
+      if (!IMG_RE.test(f) || used.has(f)) continue;
+      try { if (Date.now() - fs.statSync(path.join(imgDir, f)).mtimeMs > ORPHAN_MS) fs.unlinkSync(path.join(imgDir, f)); } catch { /* skip */ }   // an hour of grace: a logo just uploaded is not saved yet
+    }
+  }
+  function commit(d, summary, by) {
+    const prev = current();
+    d.rev = (prev ? prev.rev : 0) + 1; d.updated = now();
+    const tmp = file + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(d, null, 1)); fs.renameSync(tmp, file);
+    fs.writeFileSync(path.join(histDir, String(d.rev).padStart(6, '0') + '.json'), JSON.stringify({ rev: d.rev, at: d.updated, by, summary, content: d }));
+    for (const f of histFiles().slice(0, -KEEP)) { try { fs.unlinkSync(path.join(histDir, f)); } catch { /* skip */ } }
+    cleanupImages();
+    return d;
+  }
+  function saveLogo(b64) {
+    if (typeof b64 !== 'string' || !b64) return err(400, 'No picture was sent.');
+    if (b64.length > Math.ceil(MAX_IMG * 1.4)) return err(413, 'The logo file is too big. Use a smaller picture.');
+    const buf = Buffer.from(b64, 'base64');
+    if (!buf.length || buf.length > MAX_IMG) return err(413, 'The logo file is too big. Use a smaller picture.');
+    const png = pngInfo(buf), d = png || jpegInfo(buf);
+    if (!d) return err(400, 'The logo must be a PNG or JPEG picture.');
+    if (d.w < 40 || d.h < 20 || d.w > 1200 || d.h > 1200) return err(400, 'The logo must be between 40x20 and 1200x1200 pixels.');
+    const name = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16) + (png ? '.png' : '.jpg'), p = path.join(imgDir, name);
+    if (!fs.existsSync(p)) { const tmp = p + '.tmp'; fs.writeFileSync(tmp, buf); fs.renameSync(tmp, p); }
+    else { const t = new Date(); fs.utimesSync(p, t, t); }
+    return { ok: true, img: name };
+  }
+
+  // ---- changes ----
+  const sample = () => { try { return normalize(JSON.parse(fs.readFileSync(samplePath, 'utf8'))).doc; } catch { return null; } };
+  function apply(op, by = 'staff') {
+    if (!op || typeof op !== 'object') return err(400, 'bad request');
+    const c = current();
+    if (op.op === 'start') {
+      if (c) return err(409, 'The hotel content is already managed here.');
+      const d = sample(); if (!d) return err(404, 'The starting content file is missing.');
+      return { ok: true, content: commit(d, 'Started from what the TVs showed', by) };
+    }
+    if (!c) return err(409, 'Start managing the hotel content first.');
+    if (op.op === 'save') {
+      if (op.base !== c.rev) return err(409, 'Someone else saved changes in the meantime. Reload the page to see them, then make your change again.');
+      const { doc, problems } = normalize(op.content, { strict: true });
+      if (problems.length) return err(400, problems.join(' '));
+      const parts = Object.keys(PART).filter(k => JSON.stringify(strip(doc[k])) !== JSON.stringify(strip(c[k])));
+      if (!parts.length) return { ok: true, content: c, unchanged: true };
+      const extra = [];
+      if (doc.hotel.name !== c.hotel.name) extra.push(`name "${c.hotel.name}" → "${doc.hotel.name}"`);
+      if (doc.hotel.logo !== c.hotel.logo) extra.push(doc.hotel.logo ? 'new logo' : 'logo removed');
+      return { ok: true, content: commit(doc, 'Changed ' + parts.map(k => PART[k]).join(', ') + (extra.length ? ' (' + extra.join(', ') + ')' : ''), by) };
+    }
+    if (op.op === 'restore') {
+      const s = snapshot(op.rev); if (!s || !s.content) return err(404, 'That version is no longer kept.');
+      const { doc } = normalize(s.content); doc.hotel.logo = imgFile(doc.hotel.logo) ? doc.hotel.logo : '';
+      return { ok: true, content: commit(doc, `Put back version ${op.rev}`, by) };
+    }
+    return err(400, 'bad request');
+  }
+  // ids change nothing a guest sees
+  function strip(v) { return JSON.parse(JSON.stringify(v, (k, x) => (k === 'id' ? undefined : x))); }
+
+  // What a TV gets: only what it shows. clientRev: the revision the TV already has ({same:true} then).
+  function tvView(clientRev) {
+    const c = current(); if (!c) return null;
+    if (clientRev !== undefined && +clientRev === c.rev) return { rev: c.rev, same: true };
+    return { rev: c.rev, hotel: c.hotel, wifi: c.wifi, welcome: c.welcome, hours: c.hours,
+      promos: c.promos.filter(p => !p.hidden).map(({ id, hidden, ...p }) => p),
+      tabs: c.tabs.filter(t => t.items.length).map(({ id, ...t }) => t) };
+  }
+  return { current, apply, saveLogo, imgFile, history, tvView, normalize, hasContent: () => !!current(), sample };
+}

@@ -148,7 +148,13 @@ from a phone, tablet or PC. Nobody edits `CONFIG` or rebuilds the app for a pric
 - **First time:** the page offers "Start with the sample menu" or "Start with an empty menu". Until the server has a menu the TV says "Menu is being updated" (it never shows the page's sample dishes).
 - **`CONFIG.menuSrc`:** `'server'` (the default, used whenever `api` is set) or `'page'` (no server: the `CONFIG.food` list is the menu, e.g. WhatsApp ordering). With `'server'` the build no longer demands that `CONFIG.food` and its prices are replaced.
 - Pictures are public files (`/menu-img/<name>.jpg`, named from their content, cached for a year): an `<img>` cannot send the TV's token. Do not put anything private in a dish photo.
-- Not covered by the editor (still in `CONFIG`/server files): airport-transfer destinations and prices (`data/transfer.json`), the service charge and tax rates, kitchen hours, the hotel facts.
+- Not covered by the menu editor: airport-transfer destinations and prices (`data/transfer.json`) and the service charge and tax rates. Kitchen hours and the hotel facts are on the hotel content page below.
+
+## Hotel content: name, logo, Wi-Fi, promotions, Hotel Info (no coding)
+`https://<your server>/staff/content`, staff login. The hotel name, logo, contacts, Wi-Fi details, welcome message, breakfast and kitchen hours, the **promotions** on the home screen
+and the **Hotel Info** tabs are edited here, in English and (optionally) Indonesian, and reach every TV within 30 minutes: no rebuild, no reinstall.
+Press **Start from what the TVs show now** once; until then the TVs show the text built into `CONFIG`. Every save is a version that can be put back. Details: server/README.md.
+`CONFIG` still holds the starting text and what a TV without a server shows; the release build still asks for a logo file in `CONFIG` (a logo set on the content page replaces it on every TV that reaches the server).
 
 ## The hotel logo and website
 The home screen shows the hotel name top right and, below it, a **logo box**. Until a logo is set it is a dashed "HOTEL LOGO" placeholder, and the release build refuses to run while it is.
