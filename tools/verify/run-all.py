@@ -67,6 +67,7 @@ step("weather + departures: mock providers -> server -> the TV page (verify_feed
 
 step("kitchen board server: roles, status flow, sold out, PowerPro posting hook, room-charge CSV, train timetable (kitchen-test.mjs)", ["node", os.path.join(V, "kitchen-test.mjs"), ROOT])
 step("kitchen board in a browser against the real server (verify_kitchen.py)", [sys.executable, os.path.join(V, "verify_kitchen.py"), ROOT, SHOTS])
+step("promised times and the kitchen ticket printer, with a stand-in network printer (printer-test.mjs)", ["node", os.path.join(V, "printer-test.mjs"), ROOT])
 step("menu editor server: logins, edits, pictures, undo history, what the TVs get, pricing (menu-test.mjs)", ["node", os.path.join(V, "menu-test.mjs"), ROOT])
 step("menu editor in a browser (desktop + phone) and the TV reading the menu and photos from it (verify_menu.py)", [sys.executable, os.path.join(V, "verify_menu.py"), ROOT, PAGE, SHOTS])
 

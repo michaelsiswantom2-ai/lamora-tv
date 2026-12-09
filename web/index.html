@@ -71,7 +71,7 @@ button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cu
 .slide{position:relative;height:3em;border-radius:3em;background:var(--chip);margin:1em 0;display:flex;align-items:center;justify-content:center;color:var(--mu)}
 .slide i{position:absolute;left:0;top:.4em;width:2.2em;height:2.2em;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .cols{display:flex;gap:2em}.cols>div{flex:1;min-width:0}.qb{display:flex;align-items:center;gap:.5em}.qb .chip{padding:.05em .7em}.stp{display:flex;align-items:center;gap:.7em;margin:.3em 0}.stp b{min-width:3.5em;text-align:center}.stp .chip{padding:.1em .9em}.card.off{opacity:.5}.qb .chip,.stp .chip{border:.08em solid var(--mu);font-size:1em}.box.wide{width:90%}
-.pg{margin:.6em 0 0;font-size:.85em;color:var(--mu)}.pm{display:flex;flex-wrap:wrap;gap:.5em;margin:.3em 0 0}.pm .chip{font-size:.9em;border:.08em solid var(--mu)}.li{display:flex;justify-content:space-between;padding:.3em 0;border-bottom:1px solid var(--chip)}.li .lm{min-width:0;flex:1}.li .st{margin-left:1em;white-space:nowrap;align-self:center;color:var(--ac)}.li .st.dn{color:var(--mu)}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg{margin:.6em 0 0;font-size:.85em;color:var(--mu)}.pm{display:flex;flex-wrap:wrap;gap:.5em;margin:.3em 0 0}.pm .chip{font-size:.9em;border:.08em solid var(--mu)}.li{display:flex;justify-content:space-between;padding:.3em 0;border-bottom:1px solid var(--chip)}.li .lm{min-width:0;flex:1}.li .st{margin-left:1em;white-space:nowrap;align-self:center;color:var(--ac)}.li .st.dn{color:var(--mu)}.li .st .eta{display:block;font-weight:400;font-size:.8em;text-align:right}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast{position:absolute;right:3%;bottom:15%;padding:.6em 1.2em;border-radius:2em;background:var(--solid);font-size:.9em;display:none;z-index:6}
 #ss{position:absolute;top:0;right:0;bottom:0;left:0;z-index:9;background:#05080d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}#ss b{font-size:6em}#sw{position:relative;display:flex;flex-direction:column;align-items:center}#ss .lg{width:9em;height:4.6em;padding:.45em;margin-bottom:.8em;border-radius:1.1em;background:#fff;display:flex;align-items:center;justify-content:center}#ss .lg img{max-width:100%;max-height:100%;object-fit:contain}
 .note{max-width:1280px;font-size:.85rem;color:var(--mu);margin:0}
@@ -174,7 +174,7 @@ let DEP=cfg('depart');   /* departure date of the current guest (YYYY-MM-DD): fr
 const SRV=(cfg('menu')||C.menuSrc)=='server'&&!!API;
 /* menu managed on the server: the built-in sample list is never shown */
 if(SRV){C.food=[];C.menu=['All']}
-const S={pay:C.pay[0][0],busy:0,oid:0,pid:'',scr:'home',modal:null,dnd:false,cart:{},nq:{},rc:'All',qc:'All',tab:0,nt:0,msgs:[],seen:0,pend:0,rqAt:{},prev:null,p:0,tr:null,wcb:null,theme:'',lang:cfg('lang')=='id'?'id':'en',act:Date.now(),okc:0,stay:cfg('stay'),track:{},wk:null};
+const S={pay:C.pay[0][0],busy:0,oid:0,pid:'',scr:'home',modal:null,dnd:false,cart:{},nq:{},rc:'All',qc:'All',tab:0,nt:0,msgs:[],seen:0,pend:0,rqAt:{},prev:null,p:0,tr:null,wcb:null,theme:'',lang:cfg('lang')=='id'?'id':'en',act:Date.now(),okc:0,stay:cfg('stay'),track:{},due:{},wk:null};
 let MY=null;   /* what this room ordered during the stay (GET /my) */
 const fmt=n=>'Rp'+n.toLocaleString('id-ID');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -206,7 +206,7 @@ const ID={'Home':'Beranda','Notifications':'Notifikasi','Settings':'Pengaturan',
 'Fire':'Kebakaran','Leave by the nearest stairs; do not use lifts.':'Keluar lewat tangga terdekat; jangan gunakan lift.','Medical':'Medis','Dial {ext} for the front desk.':'Hubungi {ext} untuk resepsionis.','Emergency number':'Nomor darurat','Assembly point':'Titik kumpul','Front car park.':'Tempat parkir depan.','Nearest hospital':'Rumah sakit terdekat','{emg} · National emergency number':'{emg} · Nomor darurat nasional',
 'Spa':'Spa','Pool':'Kolam Renang','Menu is being updated':'Menu sedang diperbarui','Diagnostics':'Diagnostik','Wake-up call':'Panggilan bangun pagi','Wake me at':'Bangunkan saya pukul','Set a wake-up call for the morning.':'Atur panggilan bangun pagi.',
 'My orders':'Pesanan saya','Track my order':'Pantau pesanan saya','You have not ordered anything yet.':'Anda belum memesan apa pun.','Could not load. Please try again.':'Tidak dapat memuat. Silakan coba lagi.','Loading…':'Memuat…',
-'Received':'Diterima','Being prepared':'Sedang disiapkan','On its way to your room':'Dalam perjalanan ke kamar Anda','Delivered':'Terkirim','Cancelled':'Dibatalkan','Confirmed':'Dikonfirmasi','Your driver is on the way':'Sopir Anda dalam perjalanan','Completed':'Selesai','Being handled':'Sedang ditangani','Done':'Selesai',
+'Received':'Diterima','Being prepared':'Sedang disiapkan','Arriving about':'Tiba sekitar pukul','Your order will take a little longer.':'Pesanan Anda butuh sedikit lebih lama.','On its way to your room':'Dalam perjalanan ke kamar Anda','Delivered':'Terkirim','Cancelled':'Dibatalkan','Confirmed':'Dikonfirmasi','Your driver is on the way':'Sopir Anda dalam perjalanan','Completed':'Selesai','Being handled':'Sedang ditangani','Done':'Selesai',
 'Your order is being prepared':'Pesanan Anda sedang disiapkan','Your order is on its way':'Pesanan Anda dalam perjalanan','Your order has been delivered':'Pesanan Anda telah diantar','Your order was cancelled. Please contact us':'Pesanan Anda dibatalkan. Silakan hubungi kami','Your transfer is confirmed':'Transfer Anda dikonfirmasi','Your transfer is completed':'Transfer Anda selesai','Your transfer was cancelled. Please contact us':'Transfer Anda dibatalkan. Silakan hubungi kami',
 'The hotel system is not reachable right now. You can send this order on WhatsApp instead.':'Sistem hotel sedang tidak dapat dihubungi. Anda dapat mengirim pesanan ini melalui WhatsApp.','The hotel system is not reachable right now. You can send this request on WhatsApp instead.':'Sistem hotel sedang tidak dapat dihubungi. Anda dapat mengirim permintaan ini melalui WhatsApp.','Non-Smoking':'Bebas Rokok','Smoking':'Boleh Merokok',[DEFMSG]:'Dengan senang hati kami menyambut Anda di hotel kami. Kami akan melakukan yang terbaik agar masa menginap Anda nyaman dan menyenangkan.','Loading the menu…':'Memuat menu…','The menu could not be loaded. Trying again…':'Menu tidak dapat dimuat. Mencoba lagi…','Nothing in this category yet.':'Belum ada menu di kategori ini.','Removed from the menu':'Dihapus dari menu','Malioboro Street':'Jalan Malioboro','Kraton Palace':'Keraton','Prambanan Temple':'Candi Prambanan','Borobudur Temple':'Candi Borobudur','10 min by car':'10 menit naik mobil','12 min by car':'12 menit naik mobil','30 min by car':'30 menit naik mobil','60 min by car':'60 menit naik mobil'};
 const t=s=>(S.lang=='id'&&ID[s])||(window.__i18n&&S.lang=='id'&&/[a-z]/i.test(s)&&window.__i18n.push(s),s);
@@ -236,7 +236,7 @@ let ct;const tick=()=>{const t0=hh(hm());$('#clk').textContent=t0;const s=$('#sc
  const w=$('#sw');if(w){const m=Math.floor(Date.now()/6e4);w.style.left=((m*7)%13-6)+'em';w.style.top=((m*5)%9-4)+'em'}   /* the screensaver moves a little every minute */
  clearTimeout(ct);ct=setTimeout(tick,60500-Date.now()%60000)};
 let fi=0,FW='';const ft=()=>{const L=[C.hotel.ig,C.hotel.web];if(FW&&C.wx.length)L.push(t('Weather data')+': '+FW);$('#ft').textContent=L[fi++%L.length]};
-let tm;const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(tm);tm=setTimeout(()=>e.style.display='none',2200)};
+let tm;const toast=(m,d)=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(tm);tm=setTimeout(()=>e.style.display='none',d||2200)};
 const qr=(x,lv)=>{if(!window.qrcode)return '<div style="aspect-ratio:1;display:grid;place-items:center;color:#555">QR unavailable</div>';const q=qrcode(0,lv||'M');q.addData(x);q.make();const n=q.getModuleCount();let p='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c+2} ${r+2}h1v1h-1z`;return `<svg viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges"><path d="${p}" fill="#000"/></svg>`};
 
 /* ---- talking to your server (only when an api address was provisioned) ---- */
@@ -424,17 +424,22 @@ const MYL={food:{new:'Received',preparing:'Being prepared',ready:'On its way to 
 const MYT={food:{preparing:'Your order is being prepared',ready:'Your order is on its way',delivered:'Your order has been delivered',cancelled:'Your order was cancelled. Please contact us'},transfer:{preparing:'Your transfer is confirmed',ready:'Your driver is on the way',delivered:'Your transfer is completed',cancelled:'Your transfer was cancelled. Please contact us'}};
 const myDay=(d,wd)=>d?new Date(d+'T00:00:00Z').toLocaleDateString(S.lang=='id'?'id-ID':'en-GB',Object.assign(wd?{weekday:'short'}:{},{day:'numeric',month:'short',timeZone:'UTC'})):'';
 const myTime=at=>{const d=new Date(at),day=mkf('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d);return(day==hdate(0)?'':myDay(day)+' ')+mkf('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)};
+const myClock=iso=>mkf('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
 const myActive=()=>Object.values(S.track).some(x=>x=='new'||x=='preparing'||x=='ready');
 async function myLoad(){if(!API)return null;
  try{const r=await api('/my','GET');if(!r||!Array.isArray(r.orders)||!Array.isArray(r.requests))return MY;MY=r;
-  for(const o of r.orders){if(Date.now()-Date.parse(o.at)>3*36e5){delete S.track[o.id];continue}const p=S.track[o.id];S.track[o.id]=o.status;const m=p&&p!==o.status&&MYT[o.type]&&MYT[o.type][o.status];if(m)toast(t(m))}
+  for(const o of r.orders){if(Date.now()-Date.parse(o.at)>3*36e5){delete S.track[o.id];delete S.due[o.id];continue}
+   const p=S.track[o.id],pd=S.due[o.id],d=o.due||'';S.track[o.id]=o.status;S.due[o.id]=d;
+   const m=p&&p!==o.status&&MYT[o.type]&&MYT[o.type][o.status],eta=d&&o.status=='preparing'?' '+t('Arriving about')+' '+myClock(d)+'.':'';
+   if(m)toast(t(m)+'.'+eta,7000);
+   else if(p&&p==o.status&&pd&&d&&d>pd&&eta)toast(t('Your order will take a little longer.')+eta,7000)}   /* the kitchen pushed the time back */
   return r}catch(e){return MY}}
 function myBody(r){
  const its=a=>a.slice(0,3).map(i=>i.qty+'x '+t(i.name)).join(', ')+(a.length>3?' +'+(a.length-3):''),
   wk=q=>{const m=/^(\d\d:\d\d) · (today|tomorrow)\b/.exec(q.text||'');return m?' · '+m[1]+' · '+t(m[2]=='today'?'Today':'Tomorrow').toLowerCase():''},
-  rows=r.orders.map(o=>({at:o.at,k:o.type,id:o.id,st:o.status,tt:o.total,l:o.type=='transfer'?myDay(o.date)+' '+(o.time||'')+' · '+t('Transfer')+' · '+t(o.dest||''):its(o.items||[])}))
+  rows=r.orders.map(o=>({at:o.at,k:o.type,id:o.id,st:o.status,tt:o.total,due:o.type=='food'&&o.due&&o.status!='new'?o.due:'',l:o.type=='transfer'?myDay(o.date)+' '+(o.time||'')+' · '+t('Transfer')+' · '+t(o.dest||''):its(o.items||[])}))
   .concat(r.requests.map(q=>({at:q.at,k:'request',id:q.id,st:q.status,tt:null,l:t(q.title)+(q.title=='Wake-up call'?wk(q):'')}))).sort((a,b)=>a.at<b.at?1:-1).slice(0,5);
- return rows.length?rows.map(x=>`<div class="li"><div class="lm"><b>${esc(x.id.toUpperCase())}</b> · ${myTime(x.at)}<span class="mu ell">${esc(x.l)}${x.tt!=null?' · '+fmt(x.tt):''}</span></div><b class="st${x.st=='delivered'||x.st=='done'||x.st=='cancelled'?' dn':''}">${T2((MYL[x.k]||{})[x.st]||x.st)}</b></div>`).join(''):`<p class="mu">${T2('You have not ordered anything yet.')}</p>`}
+ return rows.length?rows.map(x=>`<div class="li"><div class="lm"><b>${esc(x.id.toUpperCase())}</b> · ${myTime(x.at)}<span class="mu ell">${esc(x.l)}${x.tt!=null?' · '+fmt(x.tt):''}</span></div><b class="st${x.st=='delivered'||x.st=='done'||x.st=='cancelled'?' dn':''}">${T2((MYL[x.k]||{})[x.st]||x.st)}${x.due?`<span class="mu eta">${T2('Arriving about')} ${myClock(x.due)}</span>`:''}</b></div>`).join(''):`<p class="mu">${T2('You have not ordered anything yet.')}</p>`}
 let MYG=0;   /* which opening of My orders is refreshing itself: a dialog closed and opened again must not start a second refresh chain */
 async function myDlg(){
  const gen=++MYG;
@@ -666,7 +671,7 @@ const clStr=(v,n)=>typeof v=='string'?v.replace(/[\u0000-\u001f]/g,' ').slice(0,
 function applyStay(st,rm){
  const id=st?st.id:'',g=C.guest,fresh=id!==S.stay;
  if(fresh){   /* a different guest, or nobody: the TV forgets the previous one */
-  S.cart={};S.nq={};S.oid=0;S.pid='';S.rqAt={};S.track={};MY=null;S.pend=0;S.tr=null;S.msgs=[];S.seen=0;S.stay=id;
+  S.cart={};S.nq={};S.oid=0;S.pid='';S.rqAt={};S.track={};S.due={};MY=null;S.pend=0;S.tr=null;S.msgs=[];S.seen=0;S.stay=id;
   setPref('stay',id);setPref('seen','0');
   if(S.dnd)setDND(false,true);
   S.theme='auto';applyTheme();setPref('theme','auto');
