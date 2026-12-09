@@ -143,6 +143,7 @@ ${line}
    Front desk: Rooms           ${srv}/staff/rooms    staff      (same)
    Kitchen board               ${srv}/staff/kitchen  kitchen    ${LOGINS.kitchen}
    Menu editor (F&B)           ${srv}/staff/menu     fnb        ${LOGINS.fnb}
+   Hotel content (admin)       ${srv}/staff/content  staff      (same as staff)
 
  Data folder: ${DATA}
  Room tokens: ${csvFile}${LAN ? `
