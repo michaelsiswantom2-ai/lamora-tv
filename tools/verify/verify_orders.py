@@ -153,7 +153,12 @@ with sync_playwright() as p:
     kb.on("pageerror", lambda e: ERRS.append(str(e)))
     kb.goto(BASE + "/staff/kitchen"); kb.wait_for_timeout(500); kb.click("#go"); kb.wait_for_timeout(900)
     t = kb.inner_text("#n")
-    check("the kitchen board shows where the order came from and the time promised to the guest", "PHONE" in t and f"Promised to the guest by {jk(p1['due'])}" in t, t[:300])
+    check("the kitchen board shows where the order came from and the time the guest was told", "PHONE" in t and f"Guest told {jk(p1['due'])}" in t, t[:300])
+    check("...and START keeps that time with one tap, or the cook picks a new one", f"START · keep {jk(p1['due'])}" in t and "or START with a new time" in t, t[:400])
+    kb.evaluate("document.querySelector('#n .keep button').click()")
+    pk = lambda: (find(lambda o: o["id"] == p1["id"]) or [{}])[0]
+    check("'START · keep' starts it without changing the time the guest was told", until(lambda: pk().get("status") == "preparing") and pk().get("due") == p1["due"]
+          and until(lambda: f"Guest told {jk(p1['due'])}" in kb.inner_text("#p")), (pk().get("status"), pk().get("due"), p1["due"]))
     kb.context.close()
 
     print("\n=== WhatsApp ===")
@@ -271,6 +276,10 @@ with sync_playwright() as p:
     t3 = (find(lambda o: o["id"] == "otv0003abcd") or [{}])[0]
     check("a reason of one's own is sent as typed", ok and t3.get("reason") == "Kitchen gas leak", t3)
     check("...and then the list catches up with the new order", until(lambda: "otv0004abcd" in tb.evaluate("[...document.querySelectorAll('#inc .card')].map(c=>c.dataset.id).join()")))
+    kitchen_start = api("POST", "/staff/api/kitchen/orders/otv0004abcd", {"status": "preparing", "readyIn": 20})[0]; tb.evaluate("refresh()")
+    t4 = (find(lambda o: o["id"] == "otv0004abcd") or [{}])[0]
+    check("a TV order the kitchen starts with a time (START · 20 min) no longer needs confirming: it is in progress with the kitchen's time", kitchen_start == 200 and t4.get("due") and not t4.get("ack")
+          and until(lambda: f"Arriving around {jk(t4['due'])}" in card("otv0004abcd")) and "Nothing waiting." in txt(tb, "#inc") and txt(tb, '#tabs [data-tab="inc"] .badge') == "", card("otv0004abcd"))
     tb.screenshot(path=f"{shots}/orders_tablet_console.png")
 
     # ================= the runner's phone (kitchen login) =================

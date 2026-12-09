@@ -9,7 +9,7 @@ body{font:18px/1.35 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);co
 header{display:flex;align-items:center;gap:.8em;flex-wrap:wrap;padding:.5em .9em;background:#0b0f14;border-bottom:1px solid var(--line)}
 header h1{margin:0;font-size:1.15em;flex:1;min-width:10em}
 .pill{padding:.2em .7em;border-radius:2em;background:var(--card);border:1px solid var(--line);font-size:.9em;white-space:nowrap}
-.pill b{font-size:1.15em}
+.pill b{font-size:1.15em}.pill.bad{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:800}
 #clock{font-variant-numeric:tabular-nums;font-size:1.3em;font-weight:700}
 button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:.6em;padding:.5em .9em;min-height:48px;cursor:pointer;touch-action:manipulation}
 button:active{filter:brightness(1.3)}
@@ -36,6 +36,8 @@ main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;padding:.7
 .note{margin:.4em 0;padding:.35em .6em;border-radius:.4em;background:#5b1316;border:1px solid var(--bad);font-weight:800}
 .pay{margin:.3em 0;color:var(--mu)}.pay b{color:var(--tx)}
 .row{display:flex;gap:.5em;margin-top:.5em;flex-wrap:wrap}.row button{flex:1;min-width:6em}.row .big{flex:3}
+.start{align-items:center}.start .sl{flex-basis:100%;font-weight:800;color:var(--ac);letter-spacing:.05em}.start button{min-width:4.2em;font-size:1.1em}
+.due{margin:.3em 0;color:var(--mu)}.due b{color:var(--tx)}.a2 .due{color:var(--bad);font-weight:800}
 .empty{color:var(--mu);text-align:center;margin:2em 0}
 #start{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;z-index:9;text-align:center;padding:1em}
 #start button{font-size:1.5em;padding:.8em 2em}
@@ -51,7 +53,7 @@ main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;padding:.7
 <header>
  <h1>Kitchen · Lamora Sagan</h1>
  <span class="pill">Today <b id="st1">0</b></span><span class="pill">Avg to ready <b id="st2">–</b></span>
- <button id="snd">Sound on</button><button id="so">Sold out</button><button id="hi">History</button><button id="fs">Full screen</button><span id="clock"></span>
+ <span class="pill" id="prn" hidden></span><button id="snd">Sound on</button><button id="so">Sold out</button><button id="hi">History</button><button id="fs">Full screen</button><span id="clock"></span>
 </header>
 <div id="net">NO CONNECTION to the server: new orders may be missing. Call reception if this stays.</div>
 <div id="agg"></div>
@@ -69,7 +71,7 @@ const $=s=>document.querySelector(s);
 const fmt=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;for(const x of k)if(x!=null)e.append(x.nodeType?x:document.createTextNode(String(x)));return e};
 const PAYN={cash:'Cash',credit:'Credit card',debit:'Debit card',bill:'Charge to room',qris:'QRIS',ovo:'OVO',shopeepay:'ShopeePay',gopay:'GoPay',dana:'DANA'};
-let S={orders:[],soldout:[],menu:null,stats:{}},off=0,seen=null,muted=false,armed=false,lastBeep=0,lastBad=0,fails=0,busy=false,wl=null,ctx=null;
+let S={orders:[],soldout:[],menu:null,stats:{},printer:null},off=0,seen=null,muted=false,armed=false,lastBeep=0,lastBad=0,fails=0,busy=false,wl=null,ctx=null;
 
 async function call(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Staff':'1'},body:JSON.stringify(body)}:{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
 const nowMs=()=>Date.now()+off;
@@ -81,30 +83,37 @@ function beep(kind){if(muted||!ctx)return;try{if(ctx.state!=='running')ctx.resum
 
 function age(o){ // colour by how long the guest has waited (new, preparing) or the food has been sitting (ready)
   if(o.status==='ready'){const m=mins(o.times.ready||o.at);return{m,c:m>=10?2:m>=5?1:0}}
-  const m=mins(o.at);return{m,c:m>=20?2:m>=10?1:0}}
+  const m=mins(o.at);
+  if(o.due&&o.status==='preparing'){const left=(Date.parse(o.due)-nowMs())/60000;return{m,c:left<0?2:left<3?1:0}}   /* with a promised time, late means past that time */
+  return{m,c:m>=20?2:m>=10?1:0}}
+const hm=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
+const TIMES=[10,15,20,30,45];   /* START buttons: the minutes the cook promises the guest (the TV shows "arriving about …") */
 
 const SRCN={phone:'PHONE',whatsapp:'WHATSAPP',desk:'AT THE DESK'};   /* where an order the order taker typed in came from (TV orders: nothing) */
-const hhmm=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
 function card(o,hist){
   const a=age(o),d=el('div','tk a'+a.c+(o.status==='new'&&!hist?' fresh':''));
-  d.append(el('div','top',el('span','room',el('small','','Room '),o.room),el('span','mu','#'+o.id.slice(-4).toUpperCase()+' · '+hhmm(o.at)+(o.source&&o.source!=='tv'?' · '+(SRCN[o.source]||o.source):'')),hist?el('span','age',o.status.toUpperCase()):el('span','age',a.m+' min')));
+  d.append(el('div','top',el('span','room',el('small','','Room '),o.room),el('span','mu','#'+o.id.slice(-4).toUpperCase()+' · '+hm(o.at)+(o.source&&o.source!=='tv'?' · '+(SRCN[o.source]||o.source):'')),hist?el('span','age',o.status.toUpperCase()):el('span','age',a.m+' min')));
   for(const i of o.items)d.append(el('div','it',el('i','',i.qty+'×'),i.name));
   if(o.notes&&o.notes.length)d.append(el('div','note','⚠ '+o.notes.join(' · ')));
-  if(o.due&&!hist)d.append(el('div','pay',el('b','','Promised to the guest by '+hhmm(o.due))));   /* the order taker's confirmation (/staff/orders) */
+  if(o.print==='failed'&&!hist&&o.status!=='delivered')d.append(el('div','note','Ticket did not print. Check the printer, then tap Print.'));
+  if(o.due&&!hist){const left=Math.round((Date.parse(o.due)-nowMs())/60000);d.append(el('div','due',el('b','','Guest told '+hm(o.due)),' · '+(left>=0?left+' min left':(-left)+' min LATE')))}   /* the cook's time, or the order taker's (/staff/orders) */
   const cod=['cash','credit','debit'].includes(o.payment);
   d.append(el('div','pay',cod?el('b','','Collect '+fmt(o.total)+' · '+PAYN[o.payment]):el('span','',(PAYN[o.payment]||o.payment)+' · '+fmt(o.total)),o.paymentStatus==='pending'?' · online payment pending':''));
   const row=el('div','row');
-  const set=(st)=>async()=>{try{await call('/staff/api/kitchen/orders/'+o.id,{status:st});load()}catch(e){fails++;showNet(true)}};
+  const set=(st,x)=>async()=>{try{await call('/staff/api/kitchen/orders/'+o.id,{status:st,...x});load()}catch(e){fails++;showNet(true)}};
   if(hist){row.append(btn('↩ Put back',o.status==='cancelled'?set('new'):set('ready')))}
-  else if(o.status==='new'){row.append(btn('START',set('preparing'),'p big'),btn('Print',()=>printTicket(o)),cancel(o,set('cancelled')))}
-  else if(o.status==='preparing'){row.append(btn('READY',set('ready'),'g big'),btn('↩',set('new')),btn('Print',()=>printTicket(o)),cancel(o,set('cancelled')))}
+  else if(o.status==='new'){if(o.due)d.append(el('div','row keep',btn('START · keep '+hm(o.due),set('preparing'),'p big')));   /* the order taker already told the guest a time */
+    const st=el('div','row start',el('span','sl',o.due?'or START with a new time':'START · ready in'));for(const n of TIMES)st.append(btn(n+' min',set('preparing',{readyIn:n}),'p'));d.append(st);row.append(btn('Print',()=>printTicket(o)),cancel(o,set('cancelled')))}
+  else if(o.status==='preparing'){row.append(btn('READY',set('ready'),'g big'),btn('+10 min',set('preparing',{later:10})),btn('↩',set('new')),btn('Print',()=>printTicket(o)),cancel(o,set('cancelled')))}
   else{row.append(btn('DELIVERED',set('delivered'),'g big'),btn('↩',set('preparing')))}
   d.append(row);return d}
 function btn(t,fn,c){const b=el('button',c||'',t);b.onclick=fn;return b}
 let cx={id:'',t:0};   /* a cancel needs two taps; the screen redraws every few seconds, so the first tap is remembered here */
 function cancel(o,fn){const on=cx.id===o.id&&Date.now()<cx.t,b=el('button','x',on?'Tap again':'Cancel');b.onclick=()=>{if(cx.id===o.id&&Date.now()<cx.t){cx={id:'',t:0};fn()}else{cx={id:o.id,t:Date.now()+4000};render();setTimeout(render,4100)}};return b}
 
-function printTicket(o){const p=$('#tkp');p.replaceChildren(el('h1','','ROOM '+o.room),el('div','',new Date(o.at).toLocaleString('en-GB',{timeZone:'Asia/Jakarta'})+'  #'+o.id.slice(-4).toUpperCase()),el('hr'));
+async function printTicket(o){
+  if(S.printer){try{await call('/staff/api/kitchen/print/'+o.id,{})}catch(e){}load();return}
+  const p=$('#tkp');p.replaceChildren(el('h1','','ROOM '+o.room),el('div','',new Date(o.at).toLocaleString('en-GB',{timeZone:'Asia/Jakarta'})+'  #'+o.id.slice(-4).toUpperCase()),el('hr'));
   for(const i of o.items)p.append(el('div','',i.qty+' x '+i.name));
   if(o.notes&&o.notes.length)p.append(el('hr'),el('div','','!! '+o.notes.join(', ')));
   p.append(el('hr'),el('div','',(PAYN[o.payment]||o.payment)+' '+fmt(o.total)));window.print()}
@@ -116,6 +125,7 @@ function render(){
   const need={};for(const o of S.orders)if(o.status==='new'||o.status==='preparing')for(const i of o.items)need[i.name]=(need[i.name]||0)+i.qty;
   const k=Object.entries(need).sort((a,b)=>b[1]-a[1]);
   $('#agg').replaceChildren(...(k.length?[el('b','','To prepare now:'),...k.map(([n,q])=>el('span','',el('b','',q+'×'),n))]:['Nothing waiting.']));
+  const pr=$('#prn');pr.hidden=!S.printer;if(S.printer){const bad=S.printer.ok===false;pr.textContent=bad?'PRINTER NOT PRINTING':'Printer '+(S.printer.ok?'OK':'ready');pr.classList.toggle('bad',bad);pr.title=bad?S.printer.error:S.printer.addr}
   $('#st1').textContent=S.stats.today??0;$('#st2').textContent=S.stats.avgPrepMin==null?'–':S.stats.avgPrepMin+' min';
   document.title=(by('new').length?'('+by('new').length+') NEW · ':'')+'Kitchen · Lamora TV'}
 function renderSO(){
@@ -135,7 +145,7 @@ async function load(){
     const fresh=[...ids].filter(i=>!seen.has(i));
     if(fresh.length){beep();lastBeep=Date.now()}
     seen=new Set([...seen,...ids]);
-    S={orders:j.orders,soldout:j.soldout,menu:j.menu,stats:j.stats};render();renderSO();if($('#hip').classList.contains('on'))renderHI();
+    S={orders:j.orders,soldout:j.soldout,menu:j.menu,stats:j.stats,printer:j.printer||null};render();renderSO();if($('#hip').classList.contains('on'))renderHI();
   }catch(e){fails++;showNet(false);if(fails>=2&&Date.now()-lastBad>60000){lastBad=Date.now();beep('bad')}}
   finally{busy=0}}
 setInterval(load,3000);

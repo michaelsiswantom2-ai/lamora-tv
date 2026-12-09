@@ -131,6 +131,31 @@ check('the kitchen login can neither confirm nor decline', (await call('POST', `
   && (await call('POST', `/staff/api/orders/${t1.id}/decline`, { auth: KA, body: { reason: 'x' } })).s === 403);
 check('an unknown order: 404 with a plain message', (await call('POST', '/staff/api/orders/zzzzzz1234/accept', { auth: FA, body: { eta: 20 } })).j.error === 'This order no longer exists.');
 
+console.log("--- one promised time: the order taker's and the kitchen's");
+const dueOf = async oid => (await call('GET', '/my', { token: TOK['0516'] })).j.orders.find(o => o.id === oid).due;
+const near = (iso, m) => Math.abs(Date.parse(iso) - Date.now() - m * 60000) < 5000;
+const ackDue = await dueOf(t1.id);                                   // the order taker's: 25 minutes after confirming
+r = await call('POST', `/staff/api/kitchen/orders/${t1.id}`, { auth: KA, body: { status: 'preparing' } });
+k = (await call('GET', '/staff/api/kitchen', { auth: KA })).j.orders.find(o => o.id === t1.id);
+check("the kitchen's START without a new time ('START · keep') keeps the order taker's time, on the TV and on the board", r.s === 200 && await dueOf(t1.id) === ackDue && k.due === ackDue && k.status === 'preparing', k);
+r = await call('POST', `/staff/api/kitchen/orders/${t1.id}`, { auth: KA, body: { status: 'preparing', later: 10 } });
+check("+10 min adds to the order taker's time", r.s === 200 && mins(ackDue, await dueOf(t1.id)) === 10);
+r = await call('POST', `/staff/api/kitchen/orders/${t1.id}`, { auth: KA, body: { status: 'new' } });
+check("the kitchen putting it back to NEW forgets the kitchen's time: the order taker's time stands again", r.s === 200 && await dueOf(t1.id) === ackDue);
+r = await call('POST', `/staff/api/kitchen/orders/${t1.id}`, { auth: KA, body: { status: 'preparing', readyIn: 45 } });
+const kd = await dueOf(t1.id);
+check('START with a new time (45 min) replaces it on the TV and on the order page', r.s === 200 && near(kd, 45)
+  && (await call('GET', '/staff/api/orders', { auth: FA })).j.orders.find(o => o.id === t1.id).due === kd, { kd, ackDue });
+r = await call('POST', `/staff/api/orders/${t1.id}/accept`, { auth: FA, body: { eta: 20 } });
+const ad = await dueOf(t1.id);
+check("'Change time' on the order page after that wins again: the last time given is the one the guest has", r.s === 200 && r.j.due === ad && near(ad, 20)
+  && (await call('GET', '/staff/api/kitchen', { auth: KA })).j.orders.find(o => o.id === t1.id).due === ad, { r: r.j, ad });
+const t3 = tv(3);
+await call('POST', '/orders', { token: TOK['0516'], body: t3 });
+r = await call('POST', `/staff/api/kitchen/orders/${t3.id}`, { auth: KA, body: { status: 'preparing', readyIn: 15 } });
+rec = (await call('GET', '/staff/api/orders', { auth: FA })).j.orders.find(o => o.id === t3.id);
+check("a TV order the kitchen starts with a time has the kitchen's time on the order page (so nobody needs to confirm it), with no confirmation recorded", r.s === 200 && rec.ack === null && near(rec.due, 15) && await dueOf(t3.id) === rec.due, rec);
+
 console.log('--- delivery');
 await call('POST', `/staff/api/kitchen/orders/${phone.id}`, { auth: KA, body: { status: 'ready' } });
 r = await call('POST', `/staff/api/orders/${phone.id}/delivered`, { auth: KA, body: { collected: 'cash' } });
@@ -149,8 +174,8 @@ check('a charge-to-room order delivered: nothing to collect, it stays for the ro
 const csv = (await call('GET', '/staff/api/charges.csv', { auth: SA })).t;
 check('it is on the room-charges list for the front desk (WhatsApp order, room 0517, 3x Fries, 98,010)', /0517,OMJX2K9ABQ,food,3x Fries,81000,8100,8910,98010,delivered/.test(csv), csv);
 const rep = (await call('GET', '/staff/api/report', { auth: SA })).j;
-check("the day's report counts the orders taken by phone and WhatsApp, not the cancelled one (5 orders: cash 200,860 + 32,670 + 42,350, room bill 98,010, QRIS 32,670)",
-  rep.orders.count === 5 && rep.byPayment.cash === 275880 && rep.byPayment.bill === 98010 && rep.byPayment.qris === 32670, rep);
+check("the day's report counts the orders taken by phone and WhatsApp, not the cancelled one (6 orders: cash 200,860 + 32,670 + 42,350 + 42,350, room bill 98,010, QRIS 32,670)",
+  rep.orders.count === 6 && rep.byPayment.cash === 318230 && rep.byPayment.bill === 98010 && rep.byPayment.qris === 32670, rep);
 
 console.log('--- privacy');
 const kt = (await call('GET', '/staff/api/orders', { auth: KA })).t;

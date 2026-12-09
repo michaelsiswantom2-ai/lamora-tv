@@ -60,7 +60,7 @@ Each TV needs *network debugging* switched on (the same setting provisioning use
 
 ## Backups and restoring
 The server keeps a copy of its data folder every day under `/var/lib/lamora-tv/backups/YYYY-MM-DD/` (14 days; `BACKUP_DAYS` changes that). That is on the same disk: **also copy `/var/lib/lamora-tv` to another machine or cloud storage every night** (`rsync` or your usual tool).
-To restore: `sudo systemctl stop lamora-tv`, copy the files from the day you want back into `/var/lib/lamora-tv/` (and the `menu-img` folder), `sudo systemctl start lamora-tv`.
+To restore: `sudo systemctl stop lamora-tv`, copy the files from the day you want back into `/var/lib/lamora-tv/` (and the `menu-img` and `content-img` folders), `sudo systemctl start lamora-tv`.
 
 ## Signing the Android app
 The TV app must be signed with a key that you keep for ever (without it you cannot update the app on TVs that already have it).

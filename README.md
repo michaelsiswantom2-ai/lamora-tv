@@ -148,15 +148,23 @@ from a phone, tablet or PC. Nobody edits `CONFIG` or rebuilds the app for a pric
 - **First time:** the page offers "Start with the sample menu" or "Start with an empty menu". Until the server has a menu the TV says "Menu is being updated" (it never shows the page's sample dishes).
 - **`CONFIG.menuSrc`:** `'server'` (the default, used whenever `api` is set) or `'page'` (no server: the `CONFIG.food` list is the menu, e.g. WhatsApp ordering). With `'server'` the build no longer demands that `CONFIG.food` and its prices are replaced.
 - Pictures are public files (`/menu-img/<name>.jpg`, named from their content, cached for a year): an `<img>` cannot send the TV's token. Do not put anything private in a dish photo.
+- Not covered by the menu editor: the service charge and tax rates. Kitchen hours, the hotel facts and the airport-transfer prices are on the hotel content page below.
 
 ## Room-service orders by phone, WhatsApp or at the desk, and the runners' list
 `https://<your server>/staff/orders` is the page for whoever answers the room-service phone and WhatsApp, on a desk computer, a tablet or a phone (English or Bahasa Indonesia).
 - **Take an order:** room number, dishes from the server's menu, kitchen notes, payment and the waiting time to tell the guest. It reaches the kitchen board, the room charges, the report and the guest's TV like a TV order.
 - **WhatsApp:** when a TV cannot reach the server it hands the guest a WhatsApp message with a reference. Paste it and the page fills in the order with the same reference, so it can never be entered twice.
 - **Orders:** orders placed on the TVs wait to be confirmed: **Confirm** with a waiting time (the guest's TV says when it will arrive) or **Decline** with a reason (the guest sees it).
+  The kitchen board's START keeps that time or sets a new one, and the guest's TV always shows the latest; an order the kitchen already started with a time no longer waits here.
 - **Delivery:** the runners' list on their phones (login `kitchen`, no guest names): what is ready, what to collect at the door, and "Delivered" with how the guest paid.
 - Logins: `staff` or `fnb` for taking and confirming orders. Details and the API: `server/README.md`.
-- Not covered by the editor (still in `CONFIG`/server files): airport-transfer destinations and prices (`data/transfer.json`), the service charge and tax rates, kitchen hours, the hotel facts.
+
+## Hotel content: name, logo, Wi-Fi, promotions, Hotel Info, transfer prices (no coding)
+`https://<your server>/staff/content`, staff login. The hotel name, logo, contacts, Wi-Fi details, welcome message, breakfast and kitchen hours, the **promotions** on the home screen
+the **Hotel Info** tabs and the **airport and station transfer prices** (which the server then bills) are edited here, in English and (optionally) Indonesian, and reach every TV within
+2 minutes: no rebuild, no reinstall. The page itself can be switched to Bahasa Indonesia, and it says how many TVs already show the latest version.
+Press **Start from what the TVs show now** once; until then the TVs show the text built into `CONFIG`. Every save is a version that can be put back. Details: server/README.md.
+`CONFIG` still holds the starting text and what a TV without a server shows; the release build still asks for a logo file in `CONFIG` (a logo set on the content page replaces it on every TV that reaches the server).
 
 ## The hotel logo and website
 The home screen shows the hotel name top right and, below it, a **logo box**. Until a logo is set it is a dashed "HOTEL LOGO" placeholder, and the release build refuses to run while it is.

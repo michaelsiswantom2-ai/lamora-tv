@@ -11,7 +11,7 @@ Three parts in one repo:
 1. **TV app** (`app/`): a small Java Android TV app. It is a full-screen WebView that can be the TV's Home screen, with a `window.Android` bridge.
 2. **TV page** (`web/index.html`): one HTML file (UI, logic, CONFIG, translations). The build inlines it into the APK.
 3. **Reference server** (`server/`): Node with **no dependencies**. It handles orders, requests, the staff page, kitchen board, menu editor,
-   front desk (guest stays), room-service order taking (phone, WhatsApp, desk, and the runners' list), feeds (weather, flights, trains) and messages to rooms.
+   hotel content editor, front desk (guest stays), room-service order taking (phone, WhatsApp, desk, and the runners' list), feeds (weather, flights, trains) and messages to rooms.
 
 **Target hardware (hard constraint):** Xiaomi A32 Google TVs with 1–1.5 GB RAM and 8 GB flash, **1366×768**, **D-pad remote only**
 (no mouse, no touch, no keyboard). Everything is judged against that budget: one small page, no frameworks, no web fonts, no DOM storage,
@@ -25,7 +25,7 @@ sizes everything in `vw`, and `verify.py` checks layout at 1366×768, 1024×576@
 npm install                     # esbuild (the page build); package-lock.json is committed
 npm run build:dev               # web/index.html -> app/src/main/assets/index.html, placeholders allowed (test build)
 npm run build                   # same, but REFUSES while placeholder/sample content remains (release guard)
-npm test                        # python3 tools/verify/run-all.py: 26 steps, ~1,070 checks, ~6 min (needs python: playwright opencv-python-headless numpy)
+npm test                        # python3 tools/verify/run-all.py: 29 steps, ~1,250 checks, ~6 min (needs python: playwright opencv-python-headless numpy)
 npm run demo [-- --reset|--lan] # whole system on one laptop: server + demo logins + sample data + TV page (tools/demo.mjs)
 npm run tv -- <tv-ip>           # install newest APK on a TV, adb reverse to the demo, open as room 0516 (tools/tv.mjs; --help)
 ./gradlew assembleDebug         # test APK (debuggable, chrome://inspect works)   Windows: gradlew.bat
@@ -47,9 +47,13 @@ app/signing/lamora-test.jks   shared TEST key (password lamora-test), committed 
 server/server.mjs         HTTP server, routes, logins, orders/requests/feedback/heartbeat, staff APIs, data in DATA_DIR
 server/feeds.mjs          weather (MET Norway), flights (AeroDataBox or staff file), trains (hotel-kept timetable)
 server/menu.mjs           menu editor model: versions/history/restore, photos, Indonesian names, sold out, pricing rules
+server/content.mjs        hotel content editor model: name, logo, Wi-Fi, welcome, hours, promotions, Hotel Info tabs (+ which one lists the trains),
+                          transfer destinations and prices (the server bills them once kept here); versions/restore
+server/content.example.json  what 'Start' loads = the page's built-in text (verify_content.py T0 keeps them equal)
 server/stays.mjs          guest stays: check-in/out, PMS in-house CSV import, what each TV is told, /my scoping
 server/ops.mjs            daily backups, pruning
-server/{staff,kitchen,menu,rooms,orders}.html   staff pages (plain HTML/JS, served by the server); orders = order taking + runners
+server/printer.mjs        kitchen ticket printer: ESC/POS over TCP 9100 (KITCHEN_PRINTER), one ticket at a time
+server/{staff,kitchen,menu,rooms,content,orders}.html   staff pages (plain HTML/JS, served by the server); orders = order taking + runners
 server/deploy/            Caddyfile (https, staff network range), systemd units, server.env.example, install notes
 server/pms.example.mjs    PowerPro posting hook example (no real adapter yet)
 tools/build.mjs           page build + placeholder guard + build stamp
@@ -79,7 +83,9 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 ### TV page (`web/index.html`)
 - `const C={...}` is the **CONFIG**: `sample`, `hotel` (name, ssid, portal user/pass, wa/orderWa/reqWa/deptWa, tel/ext, logo, web, ig…), `guest`,
   `apps` (tiles), `wx`, `fl`, `tr`, `promo`, `promoEve`, `idle`, `menuSrc` ('server'|'page'), `menu`, `food`, `kitchen` (hours), `charges`,
-  `pay`, `transfer`, `rcat`, `req`, `tabs`. Hotel facts are still hard-coded here (see open items).
+  `pay`, `transfer`, `rcat`, `req`, `tabs`. With a server, `applyContent()` overwrites the hotel facts, logo, Wi-Fi, welcome, hours, `promo`, `promoEve`, `tabs`
+  and `transfer` from `GET /content` (staff edit them on `/staff/content`); CONFIG is the starting text and the fallback. A tab's third element (1/0) marks the tab
+  that lists trains (`trainTab()`); built-in tabs without it fall back to the name "Getting Around".
 - State `S`, screen renderers `SCR={rs,rq,in:inf}` + `show(id)`; **Home is drawn by `home()`** (`show('home')` does not redraw it).
   Actions `A` (dock: home, notif, set, ss, dnd, wifi, wa, rs, rq, info, sys), dock `D`, modal `modal/closeM`.
 - i18n: `ID` (English→Indonesian dictionary), `t(s)` / `T2(s)`. `window.__i18n` is a test hook that collects untranslated strings.
@@ -87,24 +93,27 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
   **WhatsApp** (no server: a wa.me QR the guest scans), **demo** (nothing configured).
 - Offline: if the server is unreachable or answers 5xx, an order or request is offered on WhatsApp **with the same reference**.
   A 4xx (sold out, kitchen closed, bad token) never switches channel.
-- My orders and its status toasts also show the order taker's `due` ("Your order is confirmed. Arriving around 14:10", tracked in `S.tdue`) and a decline `reason`.
+- My orders and its status toasts show `due`, the one promised time ("Your order is confirmed. Arriving about 14:10.", "…will take a little longer…", tracked in `S.due`;
+  a time the guest already saw is not repeated) and a decline `reason`.
 - Timers: feeds 3 s after start, then every 30 min; guest sync and messages every 60 s; heartbeat at start, then every 5 min;
-  the menu every 60 s while Room Service is open; My orders every 45 s while an order is active (15 s with the list open).
+  hotel content at start, then every 2 min (`?rev=` makes an unchanged answer tiny); the menu every 60 s while Room Service is open; My orders every 45 s while an order is active (15 s with the list open).
 - `ERR` counts page errors (sent with the heartbeat and shown on Diagnostics). Diagnostics = on Home, Up Up Down Down Left Right.
 
 ### Server
 - Logins (HTTP Basic, env passwords; each must be 8+ characters and different from the others): `staff` (everything), `kitchen` (kitchen board and the
   runners' Delivery list on `/staff/orders`; sees no names), `fnb` (menu editor, kitchen board, order taking). TV tokens map to one room; **only SHA-256 hashes are stored** (`tokens.json`).
-- TV endpoints (Bearer token): `POST /orders /requests /feedback /heartbeat`, `GET /menu /soldout /weather /flights /trains /guest /my /ping`.
-  Staff: `/staff`, `/staff/kitchen`, `/staff/menu`, `/staff/rooms`, `/staff/orders` + `/staff/api/*` (state, kitchen, menu, rooms, rooms/import, messages,
+- TV endpoints (Bearer token): `POST /orders /requests /feedback /heartbeat`, `GET /menu /content /soldout /weather /flights /trains /guest /my /ping`.
+  Staff: `/staff`, `/staff/kitchen`, `/staff/menu`, `/staff/rooms`, `/staff/content`, `/staff/orders` + `/staff/api/*` (state, kitchen, menu, rooms, rooms/import, messages,
   signouts, report, charges.csv, orders). Staff writes need the `X-Staff: 1` header. CORS `*` (token-auth only).
 - Orders are idempotent by `id`; **prices are recomputed on the server** from `data/menu.json` / `data/transfer.json`; sold-out returns 409.
 - Order taking (`/staff/orders`, `server/orders.html`): `POST /staff/api/orders/new` makes a normal food order with `source` (phone|whatsapp|desk) and `by` (login);
-  `accept {eta}` sets `ack {at,by,eta}` (the TV gets `due` = the arrival time), `decline {reason}` cancels with a reason the TV shows, `delivered {collected}` records
+  `accept {eta}` sets `ack {at,by,eta}` and drops a kitchen time (the TV gets `due`, see below), `decline {reason}` cancels with a reason the TV shows, `delivered {collected}` records
   the payment at the door (`collected {at,by,method}`). The kitchen login may only call `delivered` and never receives guest names.
-- Data in `DATA_DIR` (default `server/data/`, gitignored): JSON files, menu photos `/menu-img/<hash>.jpg` (public, immutable),
+- **One promised time per order:** `due(o)` = `o.due` (the kitchen's START `readyIn` / `later`) else `ack.at + ack.eta`; it goes to `/my`, the kitchen board and `/staff/orders`.
+  The kitchen moving a ticket back to NEW deletes `o.due`, so the order taker's time stands again. Orders typed in on `/staff/orders` print on `KITCHEN_PRINTER` too.
+- Data in `DATA_DIR` (default `server/data/`, gitignored): JSON files, menu photos `/menu-img/<hash>.jpg` and the logo `/content-img/<hash>.png|jpg` (public, immutable), `content-history/` (40),
   `menu-history/` (40 versions), `backups/YYYY-MM-DD/` (`BACKUP_DAYS`, 14), audit trail (500).
-- Env: `PORT HOST DATA_DIR STAFF_PASSWORD KITCHEN_PASSWORD FNB_PASSWORD TZ_OFFSET_MIN REQUIRE_STAY RATE_PER_MIN BACKUP_DAYS MET_UA HOTEL_LAT HOTEL_LON
+- Env: `PORT HOST DATA_DIR STAFF_PASSWORD KITCHEN_PASSWORD FNB_PASSWORD KITCHEN_PRINTER KITCHEN_PRINTER_COLS TZ_OFFSET_MIN REQUIRE_STAY RATE_PER_MIN BACKUP_DAYS MET_UA HOTEL_LAT HOTEL_LON
   FLIGHTS_PROVIDER FLIGHTS_AIRPORT AERODATABOX_KEY POWERPRO_URL POWERPRO_TOKEN TRAINS_MAX_AGE_DAYS` (server/README.md has the full table).
 - Hotel time is UTC+7 (`TZ_OFFSET_MIN=420`).
 
@@ -115,10 +124,15 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - **Facts:** spa = Alaya; pool on the lobby level; hospital = RS Bethesda; **no gym**; website lamorasagan-yogyakarta.com; IG @lamorasagan.
   The logo box sits under the top-right "LAMORA SAGAN" text (placeholder until the logo file arrives). Live TV tile = the A32's native Live TV.
 - **Kitchen receives orders on the kitchen board** (`/staff/kitchen`, tablet). The room-service phone number is ON HOLD.
+  START = the cook picks a promised time (10/15/20/30/45 min, +10 min later); the TV shows "Arriving about HH:MM". Optional
+  `KITCHEN_PRINTER` prints each new food order on a LAN thermal printer (ESC/POS); the board shows when it stops printing.
 - **Feeds:** weather = MET Norway (needs `MET_UA` with a contact e-mail; credit shown). Flights = AeroDataBox (key) or a staff file.
   **OpenSky and OpenFlights were rejected** (research/non-commercial terms, overnight batch data, static data), as were Open-Meteo
   (non-commercial free tier) and BMKG (needs written permission). Trains (Tugu, Lempuyangan) = a hotel-kept timetable, **never fares**.
   Panels hide when there is no data; nothing is faked.
+- **Hotel content:** staff edit name, logo, Wi-Fi, promotions, hours, Hotel Info and transfer prices at `/staff/content` (English or Bahasa Indonesia); whole-document saves with a base revision
+  (409 on conflict). TVs keep `CONFIG` text until 'Start'. Transfer prices: `transfers` null = not kept here (TV list + `transfer.json` as before); a list = what TVs offer and what
+  `priceTransfer` bills (hidden ones are refused). A new list waits while a guest has the transfer dialog open. One tab may carry `trains` (default: the tab named "Getting Around").
 - **Menu:** F&B staff edit it themselves at `/staff/menu` (no coding): photos cropped to 2:1 on the phone, Indonesian names, sold out, history and restore.
 - **Payments:** cash or card at the door, or charge to the room. QRIS and e-wallets (OVO, ShopeePay…) are listed but there is **no gateway**.
   This is not a payment system.
@@ -130,7 +144,7 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - Diagnostics opens with a service code, not a visible tile. On the Room Service header the chips are ordered [View order][My orders].
 - **Order taking** (`/staff/orders`): orders typed in by staff are confirmed when entered (20/30/45/60 min); TV orders wait under "Needs confirming" until
   someone confirms them with a time or declines them **with a reason the guest sees**. A pasted WhatsApp message keeps the TV's reference as the order id,
-  so it cannot be entered twice. Payments there: cash, credit/debit card, charge to room, QRIS at the door (no e-wallet gateway). Transfers stay on the staff page.
+  so it cannot be entered twice. The kitchen's START keeps that time ("START · keep 14:10") or sets a new one; an order started with a time no longer needs confirming. Payments there: cash, credit/debit card, charge to room, QRIS at the door (no e-wallet gateway). Transfers stay on the staff page.
 
 ## Conventions
 - **Edit `web/index.html` and `server/*`**. Run `npm run build:dev` (or `npm test`, which builds) before trying the APK.
@@ -149,9 +163,10 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 
 ## Tests (`tools/verify/`, run by `run-all.py` in this order)
 Build guard steps (dev build; strict build refuses; real-values builds; real-values page smoke) → `verify.py` (139: layout at three screen sizes, D-pad, orders, payments)
-→ `verify_wa.py` (WhatsApp) → `verify_star.py` (237 checks: home, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
-→ `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` → `menu-test.mjs` + `verify_menu.py`
-→ `orders-test.mjs` + `verify_orders.py` (order taking: desk, tablet, phone; the TV's real WhatsApp message) → `stay-test.mjs` + `verify_stay.py` → `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
+→ `verify_wa.py` (WhatsApp) → `verify_star.py` (246 checks: home, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
+→ `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` + `printer-test.mjs` → `menu-test.mjs` + `verify_menu.py`
+→ `orders-test.mjs` + `verify_orders.py` (order taking: desk, tablet, phone; the TV's real WhatsApp message) → `content-test.mjs` + `verify_content.py` → `stay-test.mjs` + `verify_stay.py`
+→ `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
 `perf.py` measures page memory and timing (see the hardware notes in README). `verify_tv_emulator.py` runs on GitHub only (real adb, Android TV
 emulator): `npm run tv` installs the debug APK, launcher resolution, the WebView page via DevTools, the D-pad, an order to the demo kitchen,
 then the release APK from the TV app list with its heartbeat version read through the bridge.
@@ -173,8 +188,8 @@ then the release APK from the TV app list with its heartbeat version read throug
 - The IT team (GitHub collaborators) is testing with TESTING.md: the laptop demo, then a test TV (`npm run tv`, Android Studio, or the GitHub APK).
 
 ## Open items
-- **Hotel content editor** (`/staff/content`, "Phase B"): promotions, facility hours and hotel facts are still in `CONFIG`, so changing one
-  means a rebuild and a reinstall on every TV. The bridge cache already accepts the name `content`. This is the next most valuable feature.
+- Hotel content editor (`/staff/content`) is built (staff login): name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices. Still in `CONFIG` only:
+  the app tiles, request types, payment methods. The staff pages other than the menu and content editors are English only.
 - Airport transfers on `/staff/orders` (a pasted transfer message is refused there for now).
 - Reasons for ratings of 3 stars or less; wake-up calls pushed into the PBX; a QRIS/e-wallet gateway; a PowerPro posting adapter (only the hook exists).
 - targetSdk 34 (fine for sideloading, outdated for Play); there is no lint gate in CI yet.

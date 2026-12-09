@@ -1,0 +1,302 @@
+{
+ "hotel": {
+  "name": "LAMORA SAGAN",
+  "city": "Yogyakarta",
+  "addr": "Jl. Laksda Adisucipto, Sagan, Yogyakarta 55281, Indonesia",
+  "web": "lamorasagan-yogyakarta.com",
+  "ig": "@lamorasagan",
+  "tel": "(0274) 000-0000",
+  "ext": "0",
+  "emergency": "112",
+  "hospital": "RS Bethesda",
+  "reviewUrl": "",
+  "wa": "6281200000000",
+  "orderWa": "",
+  "reqWa": "",
+  "logo": ""
+ },
+ "wifi": {
+  "ssid": "Lamora Sagan Yogyakarta",
+  "pass": "",
+  "user": "lamorasagan",
+  "portalPass": "lamora25"
+ },
+ "welcome": {
+  "en": "It’s our pleasure to welcome you to our hotel. We will do everything in our power to make your stay most convenient and enjoyable.",
+  "id": "Dengan senang hati kami menyambut Anda di hotel kami. Kami akan melakukan yang terbaik agar masa menginap Anda nyaman dan menyenangkan."
+ },
+ "hours": {
+  "breakfast": "06:30–10:00",
+  "kitchenOpen": "06:30",
+  "kitchenClose": "22:30"
+ },
+ "promos": [
+  {
+   "title": "Jogja Heritage Breakfast",
+   "text": "Buffet 06:30–10:00 · Restaurant Sagan",
+   "dept": "Food & drink",
+   "ask": "Breakfast booking",
+   "when": "always",
+   "titleId": "Sarapan Warisan Jogja",
+   "textId": "Prasmanan 06:30–10:00 · Restoran Sagan"
+  },
+  {
+   "title": "Alaya Spa",
+   "text": "Relax with a treatment by appointment",
+   "dept": "Front desk",
+   "ask": "Spa booking",
+   "when": "always",
+   "titleId": "",
+   "textId": "Nikmati perawatan dengan janji temu"
+  },
+  {
+   "title": "Late check-out",
+   "text": "Stay a little longer. Ask for a later check-out.",
+   "dept": "Front desk",
+   "ask": "Late check-out",
+   "when": "eve",
+   "titleId": "Check-out lebih lambat",
+   "textId": "Menginap lebih lama. Minta check-out lebih lambat."
+  },
+  {
+   "title": "Airport & station transfer",
+   "text": "Book your ride to the airport or a train station.",
+   "dept": "Transport",
+   "ask": "@transfer",
+   "when": "eve",
+   "titleId": "Antar-jemput bandara & stasiun",
+   "textId": "Pesan antar ke bandara atau stasiun kereta."
+  }
+ ],
+ "tabs": [
+  {
+   "name": "Hotel Facility",
+   "items": [
+    {
+     "title": "Meeting Room A",
+     "text": "Classroom 36 · U-shape 30 · Board 20 · 72 sqm",
+     "map": false,
+     "titleId": "Ruang Rapat A",
+     "textId": "Gaya kelas 36 · Bentuk-U 30 · Rapat 20 · 72 m²"
+    },
+    {
+     "title": "Meeting Room B",
+     "text": "Classroom 48 · Theatre 70 · 96 sqm",
+     "map": false,
+     "titleId": "Ruang Rapat B",
+     "textId": "Gaya kelas 48 · Teater 70 · 96 m²"
+    },
+    {
+     "title": "Ballroom",
+     "text": "Banquet 200 · Theatre 300 · 320 sqm",
+     "map": false,
+     "titleId": "",
+     "textId": "Perjamuan 200 · Teater 300 · 320 m²"
+    },
+    {
+     "title": "Swimming Pool",
+     "text": "Lobby level · 07:00–20:00",
+     "map": false,
+     "titleId": "Kolam Renang",
+     "textId": "Lantai lobi · 07:00–20:00"
+    }
+   ],
+   "nameId": "Fasilitas Hotel",
+   "trains": false
+  },
+  {
+   "name": "Rooms Facility",
+   "items": [
+    {
+     "title": "In-room dining",
+     "text": "Dial {ext} or use Room Service on this TV",
+     "map": false,
+     "titleId": "Makan di kamar",
+     "textId": "Hubungi {ext} atau gunakan Layanan Kamar di TV ini"
+    },
+    {
+     "title": "Wi-Fi",
+     "text": "Complimentary for all rooms and guests. Scan the QR code in the Wi-Fi screen.",
+     "map": false,
+     "titleId": "",
+     "textId": "Gratis untuk semua kamar dan tamu. Pindai kode QR di layar Wi-Fi."
+    },
+    {
+     "title": "Safe",
+     "text": "Inside the wardrobe",
+     "map": false,
+     "titleId": "Brankas",
+     "textId": "Di dalam lemari"
+    },
+    {
+     "title": "Minibar",
+     "text": "Prices are under Room Service › Minibar",
+     "map": false,
+     "titleId": "",
+     "textId": "Harga ada di Layanan Kamar › Minibar"
+    }
+   ],
+   "nameId": "Fasilitas Kamar",
+   "trains": false
+  },
+  {
+   "name": "Emergency Procedure",
+   "items": [
+    {
+     "title": "Fire",
+     "text": "Leave by the nearest stairs; do not use lifts.",
+     "map": false,
+     "titleId": "Kebakaran",
+     "textId": "Keluar lewat tangga terdekat; jangan gunakan lift."
+    },
+    {
+     "title": "Medical",
+     "text": "Dial {ext} for the front desk.",
+     "map": false,
+     "titleId": "Medis",
+     "textId": "Hubungi {ext} untuk resepsionis."
+    },
+    {
+     "title": "Emergency number",
+     "text": "{emg} · National emergency number",
+     "map": false,
+     "titleId": "Nomor darurat",
+     "textId": "{emg} · Nomor darurat nasional"
+    },
+    {
+     "title": "Nearest hospital",
+     "text": "{hospital}",
+     "map": false,
+     "titleId": "Rumah sakit terdekat",
+     "textId": ""
+    },
+    {
+     "title": "Assembly point",
+     "text": "Front car park.",
+     "map": false,
+     "titleId": "Titik kumpul",
+     "textId": "Tempat parkir depan."
+    }
+   ],
+   "nameId": "Prosedur Darurat",
+   "trains": false
+  },
+  {
+   "name": "Health & Wellness",
+   "items": [
+    {
+     "title": "Alaya Spa",
+     "text": "By appointment",
+     "map": false,
+     "titleId": "",
+     "textId": "Dengan janji temu"
+    },
+    {
+     "title": "Swimming Pool",
+     "text": "Lobby level · 07:00–20:00",
+     "map": false,
+     "titleId": "Kolam Renang",
+     "textId": "Lantai lobi · 07:00–20:00"
+    }
+   ],
+   "nameId": "Kesehatan & Kebugaran",
+   "trains": false
+  },
+  {
+   "name": "Discover Yogyakarta",
+   "items": [
+    {
+     "title": "Malioboro Street",
+     "text": "10 min by car",
+     "map": true,
+     "titleId": "Jalan Malioboro",
+     "textId": "10 menit naik mobil"
+    },
+    {
+     "title": "Kraton Palace",
+     "text": "12 min by car",
+     "map": true,
+     "titleId": "Keraton",
+     "textId": "12 menit naik mobil"
+    },
+    {
+     "title": "Prambanan Temple",
+     "text": "30 min by car",
+     "map": true,
+     "titleId": "Candi Prambanan",
+     "textId": "30 menit naik mobil"
+    },
+    {
+     "title": "Borobudur Temple",
+     "text": "60 min by car",
+     "map": true,
+     "titleId": "Candi Borobudur",
+     "textId": "60 menit naik mobil"
+    }
+   ],
+   "nameId": "Jelajahi Yogyakarta",
+   "trains": false
+  },
+  {
+   "name": "Getting Around",
+   "items": [
+    {
+     "title": "Yogyakarta Tugu Station",
+     "text": "Also called Yogyakarta Station (YK). Most executive and business trains, such as Argo Lawu, Taksaka and Bima, and the airport train to YIA. Next to Malioboro.",
+     "map": true,
+     "titleId": "Stasiun Yogyakarta (Tugu)",
+     "textId": "Disebut juga Stasiun Yogyakarta (YK). Sebagian besar kereta eksekutif dan bisnis, seperti Argo Lawu, Taksaka dan Bima, serta kereta bandara ke YIA. Dekat Malioboro."
+    },
+    {
+     "title": "Lempuyangan Station",
+     "text": "Station code LPN. Most economy trains and the Commuter Line to Solo. About 1.5 km from Tugu.",
+     "map": true,
+     "titleId": "Stasiun Lempuyangan",
+     "textId": "Kode stasiun LPN. Sebagian besar kereta ekonomi dan Commuter Line ke Solo. Sekitar 1,5 km dari Tugu."
+    },
+    {
+     "title": "Your train ticket",
+     "text": "The ticket names your station: Tugu (YK) or Lempuyangan (LPN). Tickets and timetables: KAI Access app. We can book a transfer for you.",
+     "map": false,
+     "titleId": "Tiket kereta Anda",
+     "textId": "Tiket mencantumkan stasiun Anda: Tugu (YK) atau Lempuyangan (LPN). Tiket dan jadwal: aplikasi KAI Access. Kami dapat memesankan antar-jemput."
+    },
+    {
+     "title": "Yogyakarta International Airport (YIA)",
+     "text": "Airport train from Tugu: about 35–45 minutes. Timetable: KA Bandara YIA or the KAI Access app. Or book our airport transfer.",
+     "map": true,
+     "titleId": "Bandara Internasional Yogyakarta (YIA)",
+     "textId": "Kereta bandara dari Tugu: sekitar 35–45 menit. Jadwal: KA Bandara YIA atau aplikasi KAI Access. Atau pesan antar-jemput bandara kami."
+    }
+   ],
+   "nameId": "Transportasi",
+   "trains": true
+  }
+ ],
+ "transfers": [
+  {
+   "dest": "YIA Airport",
+   "destId": "",
+   "price": 350000,
+   "hidden": false
+  },
+  {
+   "dest": "Adisutjipto Airport (JOG)",
+   "destId": "",
+   "price": 150000,
+   "hidden": false
+  },
+  {
+   "dest": "Tugu Railway Station",
+   "destId": "",
+   "price": 90000,
+   "hidden": false
+  },
+  {
+   "dest": "Lempuyangan Railway Station",
+   "destId": "",
+   "price": 90000,
+   "hidden": false
+  }
+ ]
+}

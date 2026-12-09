@@ -172,7 +172,7 @@ const F={source:'phone',room:'',guest:'',cart:{},notes:{},note:'',pay:'cash',eta
  wa:'',waMsg:null,ref:'',id:'',unsure:false,busy:false,bad:[],err:'',result:null};
 const UI={dec:{},why:{},other:{},chg:{},dlv:{}};   /* per order: decline panel open, chosen reason, typed reason, change-time open, delivery step */
 const open=o=>['new','preparing','ready'].includes(o.status);
-const needsOk=o=>open(o)&&!o.ack;
+const needsOk=o=>open(o)&&!o.due;   /* nobody has told the guest a time yet: not this page, not the kitchen board's START */
 const dish=n=>S.menu?S.menu.items.find(i=>i.name===n):null;
 const isOut=n=>S.soldout.includes(n);
 function normRoom(v){v=String(v||'').trim();if(!v)return'';if(S.rooms.some(r=>r.room===v))return v;
@@ -366,7 +366,7 @@ const redrawInc=()=>{sigInc='';drawInc()},redrawDel=()=>{sigDel='';drawDel()};
 function drawInc(){const p=$('#inc');if(!p||busyInput(p))return;   /* never redraw under someone typing a reason */
  const sig=JSON.stringify([LANG,Math.floor(Date.now()/30000),S.orders,UI]);if(sig===sigInc)return;sigInc=sig;
  const had=focusKey(p);p.textContent='';
- const wait=S.orders.filter(needsOk).sort(byAt),prog=S.orders.filter(o=>open(o)&&o.ack).sort(byDue),fin=S.orders.filter(o=>!open(o)).sort(byNew);
+ const wait=S.orders.filter(needsOk).sort(byAt),prog=S.orders.filter(o=>open(o)&&o.due).sort(byDue),fin=S.orders.filter(o=>!open(o)).sort(byNew);
  const b1=box(el('h2','',T('Needs confirming'),el('span','badge',wait.length?String(wait.length):null)));if(!wait.length)b1.append(el('p','empty',T('Nothing waiting.')));for(const o of wait)b1.append(card(o,true));
  const b2=box(el('h2','',T('In progress')));if(!prog.length)b2.append(el('p','empty',T('Nothing in progress.')));for(const o of prog)b2.append(card(o,false));
  const b3=box(el('h2','',T('Finished in the last 3 hours')));if(!fin.length)b3.append(el('p','empty',T('Nothing yet.')));for(const o of fin)b3.append(finRow(o));

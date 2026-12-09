@@ -71,7 +71,7 @@ button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cu
 .slide{position:relative;height:3em;border-radius:3em;background:var(--chip);margin:1em 0;display:flex;align-items:center;justify-content:center;color:var(--mu)}
 .slide i{position:absolute;left:0;top:.4em;width:2.2em;height:2.2em;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .cols{display:flex;gap:2em}.cols>div{flex:1;min-width:0}.qb{display:flex;align-items:center;gap:.5em}.qb .chip{padding:.05em .7em}.stp{display:flex;align-items:center;gap:.7em;margin:.3em 0}.stp b{min-width:3.5em;text-align:center}.stp .chip{padding:.1em .9em}.card.off{opacity:.5}.qb .chip,.stp .chip{border:.08em solid var(--mu);font-size:1em}.box.wide{width:90%}
-.pg{margin:.6em 0 0;font-size:.85em;color:var(--mu)}.pm{display:flex;flex-wrap:wrap;gap:.5em;margin:.3em 0 0}.pm .chip{font-size:.9em;border:.08em solid var(--mu)}.li{display:flex;justify-content:space-between;padding:.3em 0;border-bottom:1px solid var(--chip)}.li .lm{min-width:0;flex:1}.li .st{margin-left:1em;white-space:nowrap;align-self:center;color:var(--ac)}.li .st.dn{color:var(--mu)}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg{margin:.6em 0 0;font-size:.85em;color:var(--mu)}.pm{display:flex;flex-wrap:wrap;gap:.5em;margin:.3em 0 0}.pm .chip{font-size:.9em;border:.08em solid var(--mu)}.li{display:flex;justify-content:space-between;padding:.3em 0;border-bottom:1px solid var(--chip)}.li .lm{min-width:0;flex:1}.li .st{margin-left:1em;white-space:nowrap;align-self:center;color:var(--ac)}.li .st.dn{color:var(--mu)}.li .st .eta{display:block;font-weight:400;font-size:.8em;text-align:right}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast{position:absolute;right:3%;bottom:15%;padding:.6em 1.2em;border-radius:2em;background:var(--solid);font-size:.9em;display:none;z-index:6}
 #ss{position:absolute;top:0;right:0;bottom:0;left:0;z-index:9;background:#05080d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}#ss b{font-size:6em}#sw{position:relative;display:flex;flex-direction:column;align-items:center}#ss .lg{width:9em;height:4.6em;padding:.45em;margin-bottom:.8em;border-radius:1.1em;background:#fff;display:flex;align-items:center;justify-content:center}#ss .lg img{max-width:100%;max-height:100%;object-fit:contain}
 .note{max-width:1280px;font-size:.85rem;color:var(--mu);margin:0}
@@ -169,12 +169,12 @@ const C={
  /* [tab, [[title, text, optional 1 = show a map QR]]]; {ext} {emg} {hospital} are filled from the settings above */
  tabs:[['Hotel Facility',[['Meeting Room A','Classroom 36 · U-shape 30 · Board 20 · 72 sqm'],['Meeting Room B','Classroom 48 · Theatre 70 · 96 sqm'],['Ballroom','Banquet 200 · Theatre 300 · 320 sqm'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Rooms Facility',[['In-room dining','Dial {ext} or use Room Service on this TV'],['Wi-Fi','Complimentary for all rooms and guests. Scan the QR code in the Wi-Fi screen.'],['Safe','Inside the wardrobe'],['Minibar','Prices are under Room Service › Minibar']]],['Emergency Procedure',[['Fire','Leave by the nearest stairs; do not use lifts.'],['Medical','Dial {ext} for the front desk.'],['Emergency number','{emg} · National emergency number'],['Nearest hospital','{hospital}'],['Assembly point','Front car park.']]],['Health & Wellness',[['Alaya Spa','By appointment'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Discover Yogyakarta',[['Malioboro Street','10 min by car',1],['Kraton Palace','12 min by car',1],['Prambanan Temple','30 min by car',1],['Borobudur Temple','60 min by car',1]]],['Getting Around',[['Yogyakarta Tugu Station','Also called Yogyakarta Station (YK). Most executive and business trains, such as Argo Lawu, Taksaka and Bima, and the airport train to YIA. Next to Malioboro.',1],['Lempuyangan Station','Station code LPN. Most economy trains and the Commuter Line to Solo. About 1.5 km from Tugu.',1],['Your train ticket','The ticket names your station: Tugu (YK) or Lempuyangan (LPN). Tickets and timetables: KAI Access app. We can book a transfer for you.'],['Yogyakarta International Airport (YIA)','Airport train from Tugu: about 35–45 minutes. Timetable: KA Bandara YIA or the KAI Access app. Or book our airport transfer.',1]]]]
 };
-const DEFMSG=C.guest.msg;
+let DEFMSG=C.guest.msg;
 let DEP=cfg('depart');   /* departure date of the current guest (YYYY-MM-DD): from the front desk via the server, or --es depart */
 const SRV=(cfg('menu')||C.menuSrc)=='server'&&!!API;
 /* menu managed on the server: the built-in sample list is never shown */
 if(SRV){C.food=[];C.menu=['All']}
-const S={pay:C.pay[0][0],busy:0,oid:0,pid:'',scr:'home',modal:null,dnd:false,cart:{},nq:{},rc:'All',qc:'All',tab:0,nt:0,msgs:[],seen:0,pend:0,rqAt:{},prev:null,p:0,tr:null,wcb:null,theme:'',lang:cfg('lang')=='id'?'id':'en',act:Date.now(),okc:0,stay:cfg('stay'),track:{},tdue:{},wk:null};
+const S={pay:C.pay[0][0],busy:0,oid:0,pid:'',scr:'home',modal:null,dnd:false,cart:{},nq:{},rc:'All',qc:'All',tab:0,nt:0,msgs:[],seen:0,pend:0,rqAt:{},prev:null,p:0,tr:null,wcb:null,theme:'',lang:cfg('lang')=='id'?'id':'en',act:Date.now(),okc:0,stay:cfg('stay'),track:{},due:{},wk:null};
 let MY=null;   /* what this room ordered during the stay (GET /my) */
 const fmt=n=>'Rp'+n.toLocaleString('id-ID');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -188,7 +188,7 @@ const ID={'Home':'Beranda','Notifications':'Notifikasi','Settings':'Pengaturan',
 'Place order':'Pesan','Order on WhatsApp':'Pesan lewat WhatsApp','Book transfer':'Pesan antar-jemput','Book on WhatsApp':'Pesan lewat WhatsApp','Sending…':'Mengirim…','Could not send. Please try again or dial':'Gagal terkirim. Coba lagi atau hubungi',
 'Pay in cash when your order arrives.':'Bayar tunai saat pesanan tiba.','Pay with the card machine our team brings to your room.':'Bayar dengan mesin kartu yang dibawa staf kami ke kamar Anda.','Added to your room bill and settled at check-out.':'Ditambahkan ke tagihan kamar Anda dan dilunasi saat check-out.','A QR code appears next. Scan it with your phone to pay.':'Kode QR akan muncul. Pindai dengan ponsel Anda untuk membayar.','Our team will send you a payment link on WhatsApp.':'Tim kami akan mengirim tautan pembayaran lewat WhatsApp.','Pay in cash to the driver.':'Bayar tunai kepada pengemudi.','Pay by card at the front desk before pickup.':'Bayar dengan kartu di resepsionis sebelum dijemput.',
 'Send on WhatsApp':'Kirim lewat WhatsApp','1. Scan this code with your phone camera.':'1. Pindai kode ini dengan kamera ponsel Anda.','2. WhatsApp opens with your message already written. Tap Send.':'2. WhatsApp terbuka dengan pesan yang sudah tertulis. Ketuk Kirim.','It is not sent until you tap Send.':'Pesan belum terkirim sebelum Anda mengetuk Kirim.','Chat with':'Chat dengan','Back to my order':'Kembali','I’ve sent it':'Sudah saya kirim',
-'Order received':'Pesanan diterima','Your order is confirmed. Arriving around':'Pesanan Anda sudah dikonfirmasi. Tiba sekitar pukul','Arriving around':'Tiba sekitar pukul','Your order was cancelled':'Pesanan Anda dibatalkan',
+'Order received':'Pesanan diterima','Your order is confirmed.':'Pesanan Anda sudah dikonfirmasi.','Your order was cancelled':'Pesanan Anda dibatalkan',
 'The kitchen is closed':'Dapur sudah tutup','An item is sold out':'Ada menu yang habis','We could not reach you':'Kami tidak dapat menghubungi Anda','Duplicate order':'Pesanan ganda','Booking received':'Pemesanan diterima','Reference':'Referensi','Estimated delivery':'Perkiraan pengantaran','Reception will reply on WhatsApp.':'Resepsionis akan membalas lewat WhatsApp.','Our team has received your order.':'Tim kami sudah menerima pesanan Anda.','Demo: nothing was sent.':'Demo: tidak ada yang terkirim.','Thank you. Watch WhatsApp for our reply.':'Terima kasih. Pantau WhatsApp untuk balasan kami.',
 'Pay with':'Bayar dengan','Open any banking or e-wallet app on your phone and scan this code.':'Buka aplikasi bank atau dompet digital di ponsel Anda dan pindai kode ini.','Order':'Pesanan','Waiting for payment…':'Menunggu pembayaran…','Payment received. Thank you!':'Pembayaran diterima. Terima kasih!','Payment failed or expired. Please order again or ask our team.':'Pembayaran gagal atau kedaluwarsa. Silakan pesan lagi atau hubungi tim kami.','Demo only: this code is not a real payment.':'Hanya demo: kode ini bukan pembayaran sungguhan.','We could not create the QR code. Our team will help you pay.':'Kode QR tidak dapat dibuat. Tim kami akan membantu pembayaran Anda.',
 'Requests sent':'Permintaan terkirim','Request sent':'Permintaan terkirim','Request sent (demo)':'Permintaan terkirim (demo)','You already requested this. Please wait a minute.':'Anda sudah mengajukan ini. Mohon tunggu semenit.','Book':'Pesan','PROMOTION':'PROMOSI','Welcome':'Selamat datang','Rate your stay':'Nilai menginap Anda','How was your stay so far?':'Bagaimana menginap Anda sejauh ini?','Thank you!':'Terima kasih!','Scan to tell others about your stay.':'Pindai untuk menceritakan pengalaman Anda.','We value your feedback.':'Kami menghargai masukan Anda.',
@@ -207,7 +207,7 @@ const ID={'Home':'Beranda','Notifications':'Notifikasi','Settings':'Pengaturan',
 'Fire':'Kebakaran','Leave by the nearest stairs; do not use lifts.':'Keluar lewat tangga terdekat; jangan gunakan lift.','Medical':'Medis','Dial {ext} for the front desk.':'Hubungi {ext} untuk resepsionis.','Emergency number':'Nomor darurat','Assembly point':'Titik kumpul','Front car park.':'Tempat parkir depan.','Nearest hospital':'Rumah sakit terdekat','{emg} · National emergency number':'{emg} · Nomor darurat nasional',
 'Spa':'Spa','Pool':'Kolam Renang','Menu is being updated':'Menu sedang diperbarui','Diagnostics':'Diagnostik','Wake-up call':'Panggilan bangun pagi','Wake me at':'Bangunkan saya pukul','Set a wake-up call for the morning.':'Atur panggilan bangun pagi.',
 'My orders':'Pesanan saya','Track my order':'Pantau pesanan saya','You have not ordered anything yet.':'Anda belum memesan apa pun.','Could not load. Please try again.':'Tidak dapat memuat. Silakan coba lagi.','Loading…':'Memuat…',
-'Received':'Diterima','Being prepared':'Sedang disiapkan','On its way to your room':'Dalam perjalanan ke kamar Anda','Delivered':'Terkirim','Cancelled':'Dibatalkan','Confirmed':'Dikonfirmasi','Your driver is on the way':'Sopir Anda dalam perjalanan','Completed':'Selesai','Being handled':'Sedang ditangani','Done':'Selesai',
+'Received':'Diterima','Being prepared':'Sedang disiapkan','Arriving about':'Tiba sekitar pukul','Your order will take a little longer.':'Pesanan Anda butuh sedikit lebih lama.','On its way to your room':'Dalam perjalanan ke kamar Anda','Delivered':'Terkirim','Cancelled':'Dibatalkan','Confirmed':'Dikonfirmasi','Your driver is on the way':'Sopir Anda dalam perjalanan','Completed':'Selesai','Being handled':'Sedang ditangani','Done':'Selesai',
 'Your order is being prepared':'Pesanan Anda sedang disiapkan','Your order is on its way':'Pesanan Anda dalam perjalanan','Your order has been delivered':'Pesanan Anda telah diantar','Your order was cancelled. Please contact us':'Pesanan Anda dibatalkan. Silakan hubungi kami','Your transfer is confirmed':'Transfer Anda dikonfirmasi','Your transfer is completed':'Transfer Anda selesai','Your transfer was cancelled. Please contact us':'Transfer Anda dibatalkan. Silakan hubungi kami',
 'The hotel system is not reachable right now. You can send this order on WhatsApp instead.':'Sistem hotel sedang tidak dapat dihubungi. Anda dapat mengirim pesanan ini melalui WhatsApp.','The hotel system is not reachable right now. You can send this request on WhatsApp instead.':'Sistem hotel sedang tidak dapat dihubungi. Anda dapat mengirim permintaan ini melalui WhatsApp.','Non-Smoking':'Bebas Rokok','Smoking':'Boleh Merokok',[DEFMSG]:'Dengan senang hati kami menyambut Anda di hotel kami. Kami akan melakukan yang terbaik agar masa menginap Anda nyaman dan menyenangkan.','Loading the menu…':'Memuat menu…','The menu could not be loaded. Trying again…':'Menu tidak dapat dimuat. Mencoba lagi…','Nothing in this category yet.':'Belum ada menu di kategori ini.','Removed from the menu':'Dihapus dari menu','Malioboro Street':'Jalan Malioboro','Kraton Palace':'Keraton','Prambanan Temple':'Candi Prambanan','Borobudur Temple':'Candi Borobudur','10 min by car':'10 menit naik mobil','12 min by car':'12 menit naik mobil','30 min by car':'30 menit naik mobil','60 min by car':'60 menit naik mobil'};
 const t=s=>(S.lang=='id'&&ID[s])||(window.__i18n&&S.lang=='id'&&/[a-z]/i.test(s)&&window.__i18n.push(s),s);
@@ -237,7 +237,7 @@ let ct;const tick=()=>{const t0=hh(hm());$('#clk').textContent=t0;const s=$('#sc
  const w=$('#sw');if(w){const m=Math.floor(Date.now()/6e4);w.style.left=((m*7)%13-6)+'em';w.style.top=((m*5)%9-4)+'em'}   /* the screensaver moves a little every minute */
  clearTimeout(ct);ct=setTimeout(tick,60500-Date.now()%60000)};
 let fi=0,FW='';const ft=()=>{const L=[C.hotel.ig,C.hotel.web];if(FW&&C.wx.length)L.push(t('Weather data')+': '+FW);$('#ft').textContent=L[fi++%L.length]};
-let tm;const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(tm);tm=setTimeout(()=>e.style.display='none',2200)};
+let tm;const toast=(m,d)=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(tm);tm=setTimeout(()=>e.style.display='none',d||2200)};
 const qr=(x,lv)=>{if(!window.qrcode)return '<div style="aspect-ratio:1;display:grid;place-items:center;color:#555">QR unavailable</div>';const q=qrcode(0,lv||'M');q.addData(x);q.make();const n=q.getModuleCount();let p='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c+2} ${r+2}h1v1h-1z`;return `<svg viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges"><path d="${p}" fill="#000"/></svg>`};
 
 /* ---- talking to your server (only when an api address was provisioned) ---- */
@@ -255,7 +255,7 @@ Object.assign(ID,{[F.poolAt+' · '+F.pool]:'Lantai lobi · '+F.pool,['Buffet '+F
 'Cheesecake':'Kue Keju','Club Sandwich':'Club Sandwich','Classroom 36 · U-shape 30 · Board 20 · 72 sqm':'Gaya kelas 36 · Bentuk-U 30 · Rapat 20 · 72 m²','Classroom 48 · Theatre 70 · 96 sqm':'Gaya kelas 48 · Teater 70 · 96 m²','Banquet 200 · Theatre 300 · 320 sqm':'Perjamuan 200 · Teater 300 · 320 m²'});
 Object.assign(ID,{'Airport & station transfer':'Antar-jemput bandara & stasiun','Book a ride to the airport or a train station.':'Pesan antar ke bandara atau stasiun kereta.','Book your ride to the airport or a train station.':'Pesan antar ke bandara atau stasiun kereta.','Alaya Spa':'Alaya Spa','By appointment':'Dengan janji temu','Swimming Pool':'Kolam Renang','Relax with a treatment by appointment':'Nikmati perawatan dengan janji temu','Complimentary for all rooms and guests. Scan the QR code in the Wi-Fi screen.':'Gratis untuk semua kamar dan tamu. Pindai kode QR di layar Wi-Fi.','Complimentary Wi-Fi for all guests.':'Wi-Fi gratis untuk semua tamu.',
 '{hospital}':'{hospital}','Sold out':'Habis','Please remove it from your order.':'Mohon hapus dari pesanan Anda.','Scheduled times. Delays: KAI Access app.':'Jadwal resmi. Keterlambatan: aplikasi KAI Access.','Tugu: departures':'Tugu: keberangkatan','Tugu: arrivals':'Tugu: kedatangan','Lempuyangan: departures':'Lempuyangan: keberangkatan','Lempuyangan: arrivals':'Lempuyangan: kedatangan','Getting Around':'Transportasi','Yogyakarta Tugu Station':'Stasiun Yogyakarta (Tugu)','Also called Yogyakarta Station (YK). Most executive and business trains, such as Argo Lawu, Taksaka and Bima, and the airport train to YIA. Next to Malioboro.':'Disebut juga Stasiun Yogyakarta (YK). Sebagian besar kereta eksekutif dan bisnis, seperti Argo Lawu, Taksaka dan Bima, serta kereta bandara ke YIA. Dekat Malioboro.','Lempuyangan Station':'Stasiun Lempuyangan','Station code LPN. Most economy trains and the Commuter Line to Solo. About 1.5 km from Tugu.':'Kode stasiun LPN. Sebagian besar kereta ekonomi dan Commuter Line ke Solo. Sekitar 1,5 km dari Tugu.','Your train ticket':'Tiket kereta Anda','The ticket names your station: Tugu (YK) or Lempuyangan (LPN). Tickets and timetables: KAI Access app. We can book a transfer for you.':'Tiket mencantumkan stasiun Anda: Tugu (YK) atau Lempuyangan (LPN). Tiket dan jadwal: aplikasi KAI Access. Kami dapat memesankan antar-jemput.','Yogyakarta International Airport (YIA)':'Bandara Internasional Yogyakarta (YIA)','Airport train from Tugu: about 35–45 minutes. Timetable: KA Bandara YIA or the KAI Access app. Or book our airport transfer.':'Kereta bandara dari Tugu: sekitar 35–45 menit. Jadwal: KA Bandara YIA atau aplikasi KAI Access. Atau pesan antar-jemput bandara kami.','Tugu Railway Station':'Stasiun Tugu','Lempuyangan Railway Station':'Stasiun Lempuyangan','YIA Airport':'Bandara YIA','Adisutjipto Airport (JOG)':'Bandara Adisutjipto (JOG)',
-'Now':'Sekarang','On time':'Tepat waktu','Delayed':'Tertunda','Boarding':'Boarding','Gate closed':'Gerbang ditutup','Departed':'Berangkat','Cancelled':'Dibatalkan','Weather data':'Data cuaca','Live TV':'TV Langsung','DEPARTURES':'KEBERANGKATAN','Airline':'Maskapai','Flight':'Penerbangan','Time':'Waktu','Status':'Status','Choose a later time':'Pilih waktu yang lebih lambat','Open requests':'Permintaan terbuka','Back':'Kembali','Shown on this TV only. Please also tell reception.':'Hanya tampil di TV ini. Mohon beri tahu resepsionis juga.','Thank you':'Terima kasih','Welcome! Breakfast is served':'Selamat datang! Sarapan disajikan pukul','Housekeeping will service your room after 11:00.':'Tata graha akan membersihkan kamar Anda setelah pukul 11:00.'});
+'Now':'Sekarang','On time':'Tepat waktu','Delayed':'Tertunda','Boarding':'Boarding','Gate closed':'Gerbang ditutup','Departed':'Berangkat','Cancelled':'Dibatalkan','Weather data':'Data cuaca','Live TV':'TV Langsung','DEPARTURES':'KEBERANGKATAN','Airline':'Maskapai','Flight':'Penerbangan','Time':'Waktu','Status':'Status','Choose a later time':'Pilih waktu yang lebih lambat','Please call the front desk to book a transfer. Extension':'Silakan hubungi resepsionis untuk memesan antar-jemput. Ekstensi','Open requests':'Permintaan terbuka','Back':'Kembali','Shown on this TV only. Please also tell reception.':'Hanya tampil di TV ini. Mohon beri tahu resepsionis juga.','Thank you':'Terima kasih','Welcome! Breakfast is served':'Selamat datang! Sarapan disajikan pukul','Housekeeping will service your room after 11:00.':'Tata graha akan membersihkan kamar Anda setelah pukul 11:00.'});
 const X=()=>`<button class="btn" data-f data-close>${T2('Close')}</button>`;
 const price=k=>C.food.find(f=>f[1]==k)[4];
 const NOTES=['No spice','No onion','No nuts','Allergy: call me'];
@@ -303,7 +303,8 @@ function rq(){
 const TS=[['Tugu','Tugu'],['Lempuyangan','Lempuyangan']];
 const trainItems=()=>{const o=[];if(!C.tr)return o;for(const [k,n] of TS){const z=C.tr[k];if(!z)continue;
  for(const [w,a] of [['dep','→'],['arr','←']]){if(z[w]&&z[w].length)o.push([n+': '+(w=='dep'?'departures':'arrivals'),z[w].map(r=>(r[3]?t('Tomorrow')+' ':'')+r[0]+'  '+r[1]+' '+a+' '+r[2]).join('\n')+'\n'+t('Scheduled times. Delays: KAI Access app.')])}}return o};
-const items=()=>(C.tabs[S.tab][0]=='Getting Around'?C.tabs[S.tab][1].concat(trainItems()):C.tabs[S.tab][1]).filter(x=>!(x[1]=='{hospital}'&&!C.hotel.hospital)&&!(/^\{emg\}/.test(x[1])&&!C.hotel.emergency));
+const trainTab=x=>!!x&&(x[2]!==undefined?!!x[2]:x[0]=='Getting Around');   /* the Hotel Info tab that also lists the next trains (staff choose it on /staff/content) */
+const items=()=>(trainTab(C.tabs[S.tab])?C.tabs[S.tab][1].concat(trainItems()):C.tabs[S.tab][1]).filter(x=>!(x[1]=='{hospital}'&&!C.hotel.hospital)&&!(/^\{emg\}/.test(x[1])&&!C.hotel.emergency));
 const info=i=>{const x=items()[i];if(!x)return;$('#it').textContent=t(x[0]);$('#idsc').textContent=fx(t(x[1]));const q=$('#iq');q.hidden=!x[2];if(x[2])q.innerHTML=qr('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x[0]+' '+C.hotel.city),'L')};
 function inf(){
  $('#in').innerHTML=hd('info','Hotel Info')+`<div class="chips">${C.tabs.map((x,i)=>`<button class="chip ${i==S.tab?'on':''}" data-f data-tab="${i}">${T2(x[0])}</button>`).join('')}</div><div class="big g"><div><h3 id="it"></h3><p id="idsc"></p></div><div class="qr sm" id="iq" hidden></div></div><div class="row">${items().map((x,i)=>`<button class="th" data-f data-info="${i}" style="background:linear-gradient(135deg,hsl(${i*50+200} 55% 55%),hsl(${i*50+240} 55% 38%))">${T2(x[0])}</button>`).join('')}</div>`;
@@ -315,7 +316,7 @@ function show(id){S.scr=id;if(id=='in')trainsLoad();if(id=='rs'){soldLoad();menu
 /* ---------------- dialogs ---------------- */
 function modal(html,id){if(!S.modal)S.prev=document.activeElement;S.modal=id;$('#box').className=id=='o'||id=='tr'?'box wide':'box';$('#box').innerHTML=html;$('#box').scrollTop=0;$('#m').style.display='flex';const f=$('#box [data-f]');f&&f.focus()}
 /* after a dialog closes, focus goes back to where it was; if that element was re-rendered, to the first item on screen */
-function closeM(){if(S.modal=='tr'||S.modal=='w2')S.tr=null;if(S.modal=='wk')S.wk=null;$('#m').style.display='none';S.modal=null;hold(false);if(PM){const r=PM;PM=null;applyMenu(r)}const cc=$('[data-cart]');if(cc)cc.innerHTML=cartTxt();const p=S.prev&&document.contains(S.prev)?S.prev:($('.scr.on [data-f]')||$('#dock [data-f]'));p&&p.focus()}
+function closeM(){if(S.modal=='tr'||S.modal=='w2')S.tr=null;if(PTR&&!S.tr){C.transfer=PTR;PTR=null}if(S.modal=='wk')S.wk=null;$('#m').style.display='none';S.modal=null;hold(false);if(PM){const r=PM;PM=null;applyMenu(r)}const cc=$('[data-cart]');if(cc)cc.innerHTML=cartTxt();const p=S.prev&&document.contains(S.prev)?S.prev:($('.scr.on [data-f]')||$('#dock [data-f]'));p&&p.focus()}
 const back=()=>{if(S.modal)closeM();else if(S.scr!='home')show('home')};
 const pmo=id=>C.pay.find(p=>p[0]==id)||C.pay[0];
 const pnote=(p,kind)=>p[2]=='online'?(WAMODE()?t('Our team will send you a payment link on WhatsApp.'):t('A QR code appears next. Scan it with your phone to pay.')):p[0]=='cash'?t(kind=='tr'?'Pay in cash to the driver.':'Pay in cash when your order arrives.'):p[0]=='bill'?t('Added to your room bill and settled at check-out.'):t(kind=='tr'?'Pay by card at the front desk before pickup.':'Pay with the card machine our team brings to your room.');
@@ -375,6 +376,7 @@ function poll(id,n){setTimeout(async()=>{
 
 /* ---------------- airport transfer ---------------- */
 function transferDlg(k){
+ if(!C.transfer.length){toast(t('Please call the front desk to book a transfer. Extension')+' '+C.hotel.ext);return}
  if(!S.tr){let m=Math.ceil((hm()+120)/30)*30;S.tr={dest:0,day:m>=1440?1:0,time:m%1440,pax:1,pay:C.pay[0][0],id:0}}
  const s=S.tr,stp=(a,v)=>`<div class="stp"><button class="chip" data-f data-tr="${a}:-1">−</button><b>${v}</b><button class="chip" data-f data-tr="${a}:1">＋</button></div>`;
  modal(`<h3>${ic('plane')} ${T2('Airport & station transfer')} · ${T2('Room')} ${esc(C.guest.room)}</h3><div class="cols"><div><div class="pg">${T2('To')}</div><div class="pm">${C.transfer.map((x,i)=>`<button class="chip${i==s.dest?' on':''}" data-f data-tr="dest:${i}">${esc(t(x[0]))} · ${fmt(x[1])}</button>`).join('')}</div><div class="pg">${T2('Day')}</div><div class="pm">${['Today','Tomorrow'].map((x,i)=>`<button class="chip${i==s.day?' on':''}" data-f data-tr="day:${i}">${T2(x)}</button>`).join('')}</div><div class="pg">${T2('Pickup time')}</div>${stp('time',hh(s.time))}<div class="pg">${T2('Passengers')}</div>${stp('pax',s.pax)}</div><div>${payHtml(s.pay,'data-trpay')}<p class="mu" id="pn">${esc(pnote(pmo(s.pay),'tr'))}</p><div class="li"><b>${T2('Total')}</b><b>${fmt(C.transfer[s.dest][1])}</b></div><button class="btn" data-f data-trgo>${esc(trTxt())}</button>${X()}</div></div>`,'tr');
@@ -423,21 +425,24 @@ const MYL={food:{new:'Received',preparing:'Being prepared',ready:'On its way to 
 const MYT={food:{preparing:'Your order is being prepared',ready:'Your order is on its way',delivered:'Your order has been delivered',cancelled:'Your order was cancelled. Please contact us'},transfer:{preparing:'Your transfer is confirmed',ready:'Your driver is on the way',delivered:'Your transfer is completed',cancelled:'Your transfer was cancelled. Please contact us'}};
 const myDay=(d,wd)=>d?new Date(d+'T00:00:00Z').toLocaleDateString(S.lang=='id'?'id-ID':'en-GB',Object.assign(wd?{weekday:'short'}:{},{day:'numeric',month:'short',timeZone:'UTC'})):'';
 const myTime=at=>{const d=new Date(at),day=mkf('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d);return(day==hdate(0)?'':myDay(day)+' ')+mkf('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)};
+const myClock=iso=>mkf('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
 const myActive=()=>Object.values(S.track).some(x=>x=='new'||x=='preparing'||x=='ready');
 async function myLoad(){if(!API)return null;
  try{const r=await api('/my','GET');if(!r||!Array.isArray(r.orders)||!Array.isArray(r.requests))return MY;MY=r;
-  for(const o of r.orders){if(Date.now()-Date.parse(o.at)>3*36e5){delete S.track[o.id];delete S.tdue[o.id];continue}
-   const p=S.track[o.id],pd=S.tdue[o.id];S.track[o.id]=o.status;S.tdue[o.id]=o.due||'';const m=p&&p!==o.status&&MYT[o.type]&&MYT[o.type][o.status];
-   if(m)toast(o.status=='cancelled'&&o.reason?t('Your order was cancelled')+': '+t(o.reason):t(m));   /* the order taker's reason, when there is one */
-   else if(p&&o.due&&o.due!==pd&&(o.status=='new'||o.status=='preparing'))toast(t('Your order is confirmed. Arriving around')+' '+myTime(o.due))}   /* confirmed by the order taker with a waiting time */
+  for(const o of r.orders){if(Date.now()-Date.parse(o.at)>3*36e5){delete S.track[o.id];delete S.due[o.id];continue}
+   const p=S.track[o.id],pd=S.due[o.id]||'',d=o.due||'';S.track[o.id]=o.status;S.due[o.id]=d;
+   const live=o.status=='new'||o.status=='preparing',eta=d&&live&&d!==pd?' '+t('Arriving about')+' '+myClock(d)+'.':'';   /* the time, when it is new to the guest */
+   const m=p&&p!==o.status&&MYT[o.type]&&MYT[o.type][o.status];
+   if(m)toast(o.status=='cancelled'&&o.reason?t('Your order was cancelled')+': '+t(o.reason):t(m)+'.'+eta,7000);   /* the order taker's reason, when there is one */
+   else if(p&&eta)toast(t(pd&&d>pd?'Your order will take a little longer.':'Your order is confirmed.')+eta,7000)}   /* the order taker confirmed it, or the time moved */
   return r}catch(e){return MY}}
 function myBody(r){
  const its=a=>a.slice(0,3).map(i=>i.qty+'x '+t(i.name)).join(', ')+(a.length>3?' +'+(a.length-3):''),
   wk=q=>{const m=/^(\d\d:\d\d) · (today|tomorrow)\b/.exec(q.text||'');return m?' · '+m[1]+' · '+t(m[2]=='today'?'Today':'Tomorrow').toLowerCase():''},
-  pre=o=>o.due&&(o.status=='new'||o.status=='preparing')?t('Arriving around')+' '+myTime(o.due)+' · ':o.status=='cancelled'&&o.reason?t(o.reason)+' · ':'',   /* first, so a long list of dishes cannot push it out of sight */
-  rows=r.orders.map(o=>({at:o.at,k:o.type,id:o.id,st:o.status,tt:o.total,l:pre(o)+(o.type=='transfer'?myDay(o.date)+' '+(o.time||'')+' · '+t('Transfer')+' · '+t(o.dest||''):its(o.items||[]))}))
+  pre=o=>o.status=='cancelled'&&o.reason?t(o.reason)+' · ':'',   /* the order taker's reason first, so a long list of dishes cannot push it out of sight */
+  rows=r.orders.map(o=>({at:o.at,k:o.type,id:o.id,st:o.status,tt:o.total,due:o.type=='food'&&o.due?o.due:'',l:pre(o)+(o.type=='transfer'?myDay(o.date)+' '+(o.time||'')+' · '+t('Transfer')+' · '+t(o.dest||''):its(o.items||[]))}))
   .concat(r.requests.map(q=>({at:q.at,k:'request',id:q.id,st:q.status,tt:null,l:t(q.title)+(q.title=='Wake-up call'?wk(q):'')}))).sort((a,b)=>a.at<b.at?1:-1).slice(0,5);
- return rows.length?rows.map(x=>`<div class="li"><div class="lm"><b>${esc(x.id.toUpperCase())}</b> · ${myTime(x.at)}<span class="mu ell">${esc(x.l)}${x.tt!=null?' · '+fmt(x.tt):''}</span></div><b class="st${x.st=='delivered'||x.st=='done'||x.st=='cancelled'?' dn':''}">${T2((MYL[x.k]||{})[x.st]||x.st)}</b></div>`).join(''):`<p class="mu">${T2('You have not ordered anything yet.')}</p>`}
+ return rows.length?rows.map(x=>`<div class="li"><div class="lm"><b>${esc(x.id.toUpperCase())}</b> · ${myTime(x.at)}<span class="mu ell">${esc(x.l)}${x.tt!=null?' · '+fmt(x.tt):''}</span></div><b class="st${x.st=='delivered'||x.st=='done'||x.st=='cancelled'?' dn':''}">${T2((MYL[x.k]||{})[x.st]||x.st)}${x.due?`<span class="mu eta">${T2('Arriving about')} ${myClock(x.due)}</span>`:''}</b></div>`).join(''):`<p class="mu">${T2('You have not ordered anything yet.')}</p>`}
 let MYG=0;   /* which opening of My orders is refreshing itself: a dialog closed and opened again must not start a second refresh chain */
 async function myDlg(){
  const gen=++MYG;
@@ -483,7 +488,7 @@ const A={
  wa(){const h=C.hotel;modal(`<h3>${ic('chat')}${T2('WhatsApp Receptionist')}</h3><div class="two"><div><div class="kv"><span>WhatsApp</span><b>+${esc(h.wa)}</b><span>${T2('Telephone')}</span><b>${esc(h.tel)}</b><span>${T2('Extension')}</span><b>${esc(h.ext)}</b></div><p class="mu">${esc(h.addr)}</p>${X()}</div><div class="qr">${qr('https://wa.me/'+h.wa+'?text='+encodeURIComponent("Hello, I'm in room "+C.guest.room),'L')}</div></div>`,'a')},
  diag(){
   const rows=[['Room',C.guest.room],['App version',cfg('version')||'(browser)'],['Page build',BUILD],['Server',API?API.replace(/^https?:\/\//,''):'none (demo or WhatsApp)'],['TV token',TOK?'set':'missing'],
-   ['Menu',SRV?MST+' · rev '+(C.rev||0)+' · '+C.food.length+' items':'built in'],['Heartbeat',HB.ok?'sent '+Math.round((Date.now()-HB.ok)/1000)+' s ago':HB.err||'not sent yet'],
+   ['Menu',SRV?MST+' · rev '+(C.rev||0)+' · '+C.food.length+' items':'built in'],['Hotel content',C.crev?CST+' · rev '+C.crev:CST],['Heartbeat',HB.ok?'sent '+Math.round((Date.now()-HB.ok)/1000)+' s ago':HB.err||'not sent yet'],
    ['Messages',API?S.fail?'failing':'OK':'no server'],['Guest stay',S.stay?S.stay:'none'],['Page errors',ERR.n+(ERR.last?' · '+ERR.last:'')],['Screen',innerWidth+'×'+innerHeight+' @'+devicePixelRatio],
    ['WebView',(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||'?'],['Hotel time',hh(hm())],['Language · theme',S.lang+' · '+S.theme]];
   modal(`<h3>${ic('info')} Diagnostics</h3><div class="kv">${rows.map(r=>`<span>${esc(r[0])}</span><b>${esc(r[1])}</b>`).join('')}</div><p class="mu" id="dgr"></p>${API?'<button class="btn" data-f data-diagtest>Test the server</button>':''}${X()}`,'diag')},
@@ -626,17 +631,50 @@ async function menuLoad(force){if(!SRV||(!force&&Date.now()-MRT<6e4))return;MRT=
  catch(e){if(e&&e.st==404){MST='none';if(C.food.length){C.food=[];C.menu=['All'];C.rev='';S.cart={};cacheSet('menu',null);if(S.scr=='rs'&&!S.modal)rs()}}   /* the server has no menu: do not keep showing a saved one */
   else{if(!C.food.length)MST='fail';MRT=Date.now()-5e4}   /* a failed load is tried again after 10 s */
   if(S.scr=='rs'&&!S.modal&&!C.food.length)rs()}}
+/* hotel content (name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices): staff edit it on the server (/staff/content).
+   The TV asks every 2 minutes (?rev= answers {same:true} when nothing changed).
+   Until they start doing so the server answers 404 and the TV keeps the text above. The last good copy is kept on the TV. */
+let CNF=0,PTR=null,CST=API?'loading':'built in';const TR0=C.transfer;
+function applyContent(r,fromCache){
+ const s=clStr,o=v=>v&&typeof v=='object'?v:{},h=o(r.hotel),H=C.hotel,w=o(r.wifi),wl=o(r.welcome),hr=o(r.hours);
+ if(!s(h.name,40))return;
+ for(const[k,n]of[['name',40],['city',40],['addr',140],['web',80],['ig',40],['tel',30],['ext',10],['emergency',10],['hospital',60],['wa',20],['orderWa',20],['reqWa',20]])H[k]=s(h[k],n);
+ H.reviewUrl=/^https:\/\/\S+$/.test(h.reviewUrl||'')?s(h.reviewUrl,200):'';
+ H.logo=/^[0-9a-f]{16}\.(png|jpg)$/.test(h.logo||'')&&API?API+'/content-img/'+h.logo:'';
+ H.ssid=s(w.ssid,32);H.pass=s(w.pass,63);H.portal=Object.assign({},H.portal,{user:s(w.user,40),pass:s(w.portalPass,40)});
+ const tr=(en,id)=>{if(typeof en=='string'&&en&&typeof id=='string'&&id&&!BADK.test(en))ID[en]=s(id,200)};
+ const nm=s(wl.en,200),old=DEFMSG;if(nm){DEFMSG=nm;tr(nm,wl.id);if(C.guest.msg==old)C.guest.msg=nm}
+ if(typeof hr.breakfast=='string')F.breakfast=s(hr.breakfast,40);
+ const tm=/^([01]\d|2[0-3]):[0-5]\d$/;C.kitchen=tm.test(hr.kitchenOpen||'')&&tm.test(hr.kitchenClose||'')?{open:hr.kitchenOpen,close:hr.kitchenClose}:null;
+ const P=(Array.isArray(r.promos)?r.promos:[]).filter(p=>p&&typeof p.title=='string'&&p.title).slice(0,12).map(p=>{tr(p.title,p.titleId);tr(p.text,p.textId);return{e:p.when=='eve',v:[s(p.title,60),s(p.text,200),s(p.dept,40),s(p.ask,60)||s(p.title,60)]}});
+ C.promo=P.filter(p=>!p.e).map(p=>p.v);C.promoEve=P.filter(p=>p.e).map(p=>p.v);
+ const TB=(Array.isArray(r.tabs)?r.tabs:[]).filter(x=>x&&typeof x.name=='string'&&x.name&&Array.isArray(x.items)).slice(0,10).map(x=>{tr(x.name,x.nameId);return[s(x.name,40),x.items.filter(i=>i&&typeof i.title=='string'&&i.title).slice(0,16).map(i=>{tr(i.title,i.titleId);tr(i.text,i.textId);return[s(i.title,60),s(i.text,200),i.map?1:0]}),x.trains?1:0]}).filter(x=>x[1].length||x[2]);
+ if(TB.length){C.tabs=TB;if(S.tab>=TB.length)S.tab=0}
+/* transfer destinations and prices, once staff keep them on the server (it bills the same prices); else the built-in list */
+ const L=Array.isArray(r.transfers)?r.transfers.filter(d=>d&&typeof d.dest=='string'&&d.dest&&Number.isInteger(d.price)&&d.price>0).slice(0,12).map(d=>{tr(d.dest,d.destId);return[s(d.dest,60),d.price]}):TR0;
+ if(S.tr)PTR=L;else C.transfer=L;   /* a guest is booking a transfer: the new list waits until the dialog closes */
+ C.crev=r.rev;
+ if(!fromCache)cacheSet('content',r);
+ $('#brand').textContent=C.hotel.name;
+ if(S.modal)return;   /* a dialog is open: the screens behind it are redrawn when the guest next opens them */
+ if(S.scr=='home'){const k=$$('#tiles .tile').indexOf(document.activeElement);home();if(k>=0){const n=$$('#tiles .tile')[k];n&&n.focus()}}
+ else if(S.scr=='in'){inf();const e=$('#in [data-f]');e&&e.focus()}
+}
+async function contentLoad(){if(!API)return;
+ try{const r=await api('/content'+(C.crev?'?rev='+C.crev:''),'GET');CNF=0;CST='from the server';if(r&&!r.same&&r.hotel)applyContent(r)}
+ catch(e){CST=e&&e.st==404?'built in (not started on the server)':'server not answering';if(e&&e.st==404){if(C.crev){C.crev=0;cacheSet('content',null)}}   /* not managed on the server (any more): the built-in text shows again from the next start */
+  else if(!(e&&e.st)&&CNF++<5)setTimeout(contentLoad,6e4)}}   /* the network was not ready yet: ask again in a minute, a few times */
 let TRT=0;
 async function trainsLoad(force){if(!API||(!force&&Date.now()-TRT<3e5))return;TRT=Date.now();
  try{const r=await api('/trains','GET');const n=r&&r.stations&&typeof r.stations=='object'?r.stations:null;if(JSON.stringify(n)==JSON.stringify(C.tr))return;C.tr=n;
-  if(S.scr=='in'&&!S.modal&&C.tabs[S.tab][0]=='Getting Around'){const k=$$('#in [data-info]').indexOf(document.activeElement);inf();if(k>=0){const e=$$('#in [data-info]')[k];e&&e.focus()}}}catch(e){}}
+  if(S.scr=='in'&&!S.modal&&trainTab(C.tabs[S.tab])){const k=$$('#in [data-info]').indexOf(document.activeElement);inf();if(k>=0){const e=$$('#in [data-info]')[k];e&&e.focus()}}}catch(e){}}
 /* ---- the guest's stay: the front desk keeps it on the server (/staff/rooms); the TV greets the guest and forgets them at check-out ---- */
 const okStay=x=>x&&typeof x=='object'&&/^[a-z0-9]{1,16}$/.test(x.id)&&typeof x.guest=='string'&&x.guest.length<=60&&typeof x.sal=='string'&&x.sal.length<=12&&['','en','id'].includes(x.lang)&&/^(\d{4}-\d{2}-\d{2})?$/.test(x.depart||'')&&(x.msg==null||typeof x.msg=='string'&&x.msg.length<=200);
 const clStr=(v,n)=>typeof v=='string'?v.replace(/[\u0000-\u001f]/g,' ').slice(0,n):'';
 function applyStay(st,rm){
  const id=st?st.id:'',g=C.guest,fresh=id!==S.stay;
  if(fresh){   /* a different guest, or nobody: the TV forgets the previous one */
-  S.cart={};S.nq={};S.oid=0;S.pid='';S.rqAt={};S.track={};MY=null;S.pend=0;S.tr=null;S.msgs=[];S.seen=0;S.stay=id;
+  S.cart={};S.nq={};S.oid=0;S.pid='';S.rqAt={};S.track={};S.due={};MY=null;S.pend=0;S.tr=null;S.msgs=[];S.seen=0;S.stay=id;
   setPref('stay',id);setPref('seen','0');
   if(S.dnd)setDND(false,true);
   S.theme='auto';applyTheme();setPref('theme','auto');
@@ -662,8 +700,9 @@ S.theme=['light','dark'].includes(cfg('theme'))?cfg('theme'):'auto';S.seen=+cfg(
 applyTheme();document.documentElement.lang=S.lang;
 dock();home();tick();ft();setInterval(ft,10000);
 if(new URLSearchParams(location.search).get('dnd')=='1')setDND(true,true);
+if(API){const c=cacheGet('content');if(c&&c.hotel){applyContent(c,1);CST='saved copy'}}
 if(SRV){const c=cacheGet('menu');if(c&&Array.isArray(c.items)&&c.items.length){applyMenu(c,1);MST='ok'}}
-loadMsgs();setInterval(loadMsgs,6e4);guestSync();setInterval(guestSync,6e4);setTimeout(myLoad,6e3);setInterval(()=>{if(API&&myActive()&&S.modal!='myo')myLoad()},45e3);beat();setInterval(beat,3e5);menuLoad(1);setTimeout(()=>{feeds();trainsLoad(1)},3000);setInterval(feeds,18e5);setInterval(()=>{if(S.scr=='rs')menuLoad()},1e4);
+loadMsgs();setInterval(loadMsgs,6e4);guestSync();setInterval(guestSync,6e4);setTimeout(myLoad,6e3);setInterval(()=>{if(API&&myActive()&&S.modal!='myo')myLoad()},45e3);beat();setInterval(beat,3e5);menuLoad(1);setTimeout(()=>{feeds();trainsLoad(1)},3000);setInterval(feeds,18e5);contentLoad();setInterval(contentLoad,12e4);setInterval(()=>{if(S.scr=='rs')menuLoad()},1e4);
 focusHome();
 </script>
 </body>
