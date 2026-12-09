@@ -47,7 +47,8 @@ app/signing/lamora-test.jks   shared TEST key (password lamora-test), committed 
 server/server.mjs         HTTP server, routes, logins, orders/requests/feedback/heartbeat, staff APIs, data in DATA_DIR
 server/feeds.mjs          weather (MET Norway), flights (AeroDataBox or staff file), trains (hotel-kept timetable)
 server/menu.mjs           menu editor model: versions/history/restore, photos, Indonesian names, sold out, pricing rules
-server/content.mjs        hotel content editor model: name, logo, Wi-Fi, welcome, hours, promotions, Hotel Info tabs; versions/restore
+server/content.mjs        hotel content editor model: name, logo, Wi-Fi, welcome, hours, promotions, Hotel Info tabs (+ which one lists the trains),
+                          transfer destinations and prices (the server bills them once kept here); versions/restore
 server/content.example.json  what 'Start' loads = the page's built-in text (verify_content.py T0 keeps them equal)
 server/stays.mjs          guest stays: check-in/out, PMS in-house CSV import, what each TV is told, /my scoping
 server/ops.mjs            daily backups, pruning
@@ -81,7 +82,9 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 ### TV page (`web/index.html`)
 - `const C={...}` is the **CONFIG**: `sample`, `hotel` (name, ssid, portal user/pass, wa/orderWa/reqWa/deptWa, tel/ext, logo, web, ig…), `guest`,
   `apps` (tiles), `wx`, `fl`, `tr`, `promo`, `promoEve`, `idle`, `menuSrc` ('server'|'page'), `menu`, `food`, `kitchen` (hours), `charges`,
-  `pay`, `transfer`, `rcat`, `req`, `tabs`. Hotel facts are still hard-coded here (see open items).
+  `pay`, `transfer`, `rcat`, `req`, `tabs`. With a server, `applyContent()` overwrites the hotel facts, logo, Wi-Fi, welcome, hours, `promo`, `promoEve`, `tabs`
+  and `transfer` from `GET /content` (staff edit them on `/staff/content`); CONFIG is the starting text and the fallback. A tab's third element (1/0) marks the tab
+  that lists trains (`trainTab()`); built-in tabs without it fall back to the name "Getting Around".
 - State `S`, screen renderers `SCR={rs,rq,in:inf}` + `show(id)`; **Home is drawn by `home()`** (`show('home')` does not redraw it).
   Actions `A` (dock: home, notif, set, ss, dnd, wifi, wa, rs, rq, info, sys), dock `D`, modal `modal/closeM`.
 - i18n: `ID` (English→Indonesian dictionary), `t(s)` / `T2(s)`. `window.__i18n` is a test hook that collects untranslated strings.
@@ -90,7 +93,7 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - Offline: if the server is unreachable or answers 5xx, an order or request is offered on WhatsApp **with the same reference**.
   A 4xx (sold out, kitchen closed, bad token) never switches channel.
 - Timers: feeds 3 s after start, then every 30 min; guest sync and messages every 60 s; heartbeat at start, then every 5 min;
-  hotel content at start, then every 30 min; the menu every 60 s while Room Service is open; My orders every 45 s while an order is active (15 s with the list open).
+  hotel content at start, then every 2 min (`?rev=` makes an unchanged answer tiny); the menu every 60 s while Room Service is open; My orders every 45 s while an order is active (15 s with the list open).
 - `ERR` counts page errors (sent with the heartbeat and shown on Diagnostics). Diagnostics = on Home, Up Up Down Down Left Right.
 
 ### Server
@@ -117,7 +120,9 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
   **OpenSky and OpenFlights were rejected** (research/non-commercial terms, overnight batch data, static data), as were Open-Meteo
   (non-commercial free tier) and BMKG (needs written permission). Trains (Tugu, Lempuyangan) = a hotel-kept timetable, **never fares**.
   Panels hide when there is no data; nothing is faked.
-- **Hotel content:** staff edit name, logo, Wi-Fi, promotions, hours and Hotel Info at `/staff/content`; whole-document saves with a base revision (409 on conflict). TVs keep `CONFIG` text until 'Start'.
+- **Hotel content:** staff edit name, logo, Wi-Fi, promotions, hours, Hotel Info and transfer prices at `/staff/content` (English or Bahasa Indonesia); whole-document saves with a base revision
+  (409 on conflict). TVs keep `CONFIG` text until 'Start'. Transfer prices: `transfers` null = not kept here (TV list + `transfer.json` as before); a list = what TVs offer and what
+  `priceTransfer` bills (hidden ones are refused). A new list waits while a guest has the transfer dialog open. One tab may carry `trains` (default: the tab named "Getting Around").
 - **Menu:** F&B staff edit it themselves at `/staff/menu` (no coding): photos cropped to 2:1 on the phone, Indonesian names, sold out, history and restore.
 - **Payments:** cash or card at the door, or charge to the room. QRIS and e-wallets (OVO, ShopeePay…) are listed but there is **no gateway**.
   This is not a payment system.
@@ -167,8 +172,8 @@ then the release APK from the TV app list with its heartbeat version read throug
 - The IT team (GitHub collaborators) is testing with TESTING.md: the laptop demo, then a test TV (`npm run tv`, Android Studio, or the GitHub APK).
 
 ## Open items
-- Hotel content editor (`/staff/content`) is built (staff login): name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info. Still in `CONFIG` only:
-  the app tiles, request types, transfer destinations, payment methods. The staff pages other than the menu editor are English only.
+- Hotel content editor (`/staff/content`) is built (staff login): name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices. Still in `CONFIG` only:
+  the app tiles, request types, payment methods. The staff pages other than the menu and content editors are English only.
 - Reasons for ratings of 3 stars or less; wake-up calls pushed into the PBX; a QRIS/e-wallet gateway; a PowerPro posting adapter (only the hook exists).
 - targetSdk 34 (fine for sideloading, outdated for Play); there is no lint gate in CI yet.
 - **Needs the hotel:** real WhatsApp numbers and extensions, the logo file, review URL, facility hours, transfer prices, the real menu with

@@ -11,7 +11,11 @@
 //   welcome:{ en, id },
 //   hours:  { breakfast, kitchenOpen, kitchenClose },
 //   promos: [{ id, title, text, titleId, textId, dept, ask, when: 'always'|'eve', hidden }],
-//   tabs:   [{ id, name, nameId, items: [{ title, text, titleId, textId, map }] }] }
+//   tabs:   [{ id, name, nameId, trains, items: [{ title, text, titleId, textId, map }] }],
+//   transfers: null | [{ id, dest, destId, price, hidden }] }
+//   - a tab with trains:true also lists the next trains on the TV (only one may). Older files without the flag: the tab called "Getting Around".
+//   - transfers null = the airport/station transfer prices are not kept here (the TVs keep theirs, the server bills transfer.json).
+//     As a list, they are the destinations the TVs offer and the prices the server bills; hidden ones are neither offered nor billed.
 //   - logo is the file name of a PNG or JPEG in data/content-img/ (the page has already resized it); served at /content-img/<name>.
 //   - a promotion's ask is the title of the request the guest's "Book" sends to dept, or '@transfer' (opens the transfer booking).
 import fs from 'node:fs';
@@ -23,12 +27,13 @@ const BAD_NAME = /^(__proto__|constructor|prototype)$/i;   // would clash with t
 const IMG_RE = /^[0-9a-f]{16}\.(png|jpg)$/;
 const ID_RE = /^[0-9a-f]{8}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const MAX_IMG = 200 * 1024, KEEP = 40, ORPHAN_MS = 3600e3, MAX_PROMOS = 12, MAX_TABS = 10, MAX_ITEMS = 16;
+const MAX_IMG = 200 * 1024, KEEP = 40, ORPHAN_MS = 3600e3, MAX_PROMOS = 12, MAX_TABS = 10, MAX_ITEMS = 16, MAX_TRANSFERS = 12;
 const HOTEL = { name: 40, city: 40, addr: 140, web: 80, ig: 40, tel: 30, ext: 10, emergency: 10, hospital: 60, reviewUrl: 200, wa: 20, orderWa: 20, reqWa: 20 };
 const WIFI = { ssid: 32, pass: 63, user: 40, portalPass: 40 };
 const T = { title: 60, text: 200, dept: 40, ask: 60, name: 40 };
 // what each part of the page is called in the history ("Changed: promotions, Wi-Fi")
-const PART = { hotel: 'hotel details', wifi: 'Wi-Fi', welcome: 'welcome message', hours: 'hours', promos: 'promotions', tabs: 'Hotel Info' };
+const PART = { hotel: 'hotel details', wifi: 'Wi-Fi', welcome: 'welcome message', hours: 'hours', promos: 'promotions', tabs: 'Hotel Info', transfers: 'transfer prices' };
+const rp = n => 'Rp ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 const err = (status, error) => ({ ok: false, status, error });
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -42,7 +47,8 @@ export function pngInfo(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-export function createContent({ dataDir, now = () => new Date().toISOString(), samplePath = null }) {
+// transferFile: the server's old price list ({"YIA Airport":350000,...}); when present it is where staff start from, so the billed prices do not jump
+export function createContent({ dataDir, now = () => new Date().toISOString(), samplePath = null, transferFile = null }) {
   const file = path.join(dataDir, 'content.json'), histDir = path.join(dataDir, 'content-history'), imgDir = path.join(dataDir, 'content-img');
   fs.mkdirSync(histDir, { recursive: true }); fs.mkdirSync(imgDir, { recursive: true });
   const imgFile = name => (typeof name === 'string' && IMG_RE.test(name) && fs.existsSync(path.join(imgDir, name)) ? path.join(imgDir, name) : null);
@@ -53,7 +59,10 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
     if (!raw || typeof raw !== 'object') return { doc: null, problems: ['bad request'] };
     const h = obj(raw.hotel), w = obj(raw.wifi), wl = obj(raw.welcome), hr = obj(raw.hours);
     const hotel = {}; for (const k in HOTEL) hotel[k] = clean(h[k], HOTEL[k]);
-    for (const k of ['wa', 'orderWa', 'reqWa']) hotel[k] = hotel[k].replace(/[^\d]/g, '');
+    for (const k of ['wa', 'orderWa', 'reqWa']) {
+      hotel[k] = (typeof h[k] === 'string' ? h[k] : '').replace(/[^\d]/g, '').slice(0, 15);   // "+62 812-3456-7890" -> 6281234567890
+      if (strict && hotel[k] && !/^[1-9]\d{7,14}$/.test(hotel[k])) problems.push('WhatsApp numbers start with the country code, like 6281234567890 (not 0812…).');
+    }
     hotel.logo = typeof h.logo === 'string' && IMG_RE.test(h.logo) ? h.logo : '';
     if (strict && h.logo && !imgFile(h.logo)) problems.push('The logo was not found. Upload it again.');
     if (strict && hotel.reviewUrl && !/^https:\/\/\S+$/.test(hotel.reviewUrl)) problems.push('The review link must start with https://');
@@ -77,7 +86,7 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
     const tabs = [];
     for (const x of (Array.isArray(raw.tabs) ? raw.tabs : []).slice(0, MAX_TABS)) {
       if (!x || typeof x !== 'object') continue;
-      const t = { id: uid(x.id), name: clean(x.name, T.name), nameId: clean(x.nameId, T.name), items: [] };
+      const t = { id: uid(x.id), name: clean(x.name, T.name), nameId: clean(x.nameId, T.name), trains: typeof x.trains === 'boolean' ? x.trains : clean(x.name, T.name) === 'Getting Around', items: [] };
       if (!t.name) { if (strict) problems.push('Every Hotel Info tab needs a name.'); continue; }
       if (tabs.some(k => k.name.toLowerCase() === t.name.toLowerCase())) { if (strict) problems.push(`There are two tabs called "${t.name}".`); continue; }
       for (const i of (Array.isArray(x.items) ? x.items : []).slice(0, MAX_ITEMS)) {
@@ -89,8 +98,21 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
       tabs.push(t); words.push(t.name);
     }
     if (strict && !tabs.length) problems.push('Keep at least one Hotel Info tab.');
+    if (tabs.filter(t => t.trains).length > 1) { if (strict) problems.push('Only one Hotel Info tab can show the train times.'); let seen = false; for (const t of tabs) { if (t.trains && seen) t.trains = false; seen = seen || t.trains; } }
+    let transfers = null;
+    if (Array.isArray(raw.transfers)) {
+      transfers = [];
+      for (const x of raw.transfers.slice(0, MAX_TRANSFERS)) {
+        if (!x || typeof x !== 'object') continue;
+        const d = { id: uid(x.id), dest: clean(x.dest, 60), destId: clean(x.destId, 60), price: x.price, hidden: !!x.hidden };
+        if (!d.dest) { if (strict) problems.push('Every transfer destination needs a name.'); continue; }
+        if (transfers.some(k => k.dest.toLowerCase() === d.dest.toLowerCase())) { if (strict) problems.push(`The destination "${d.dest}" is listed twice.`); continue; }
+        if (!Number.isInteger(d.price) || d.price < 1000 || d.price > 1e7) { if (strict) problems.push(`"${d.dest}": the price must be a whole number of rupiah, from 1.000 to 10.000.000.`); continue; }
+        transfers.push(d); words.push(d.dest);
+      }
+    }
     if (words.concat(welcome.en).some(s => BAD_NAME.test(s))) problems.push('Please choose other words (that text is reserved).');
-    const doc = { rev: Number.isInteger(raw.rev) && raw.rev >= 0 ? raw.rev : 0, updated: typeof raw.updated === 'string' ? raw.updated : '', hotel, wifi, welcome, hours, promos, tabs };
+    const doc = { rev: Number.isInteger(raw.rev) && raw.rev >= 0 ? raw.rev : 0, updated: typeof raw.updated === 'string' ? raw.updated : '', hotel, wifi, welcome, hours, promos, tabs, transfers };
     return { doc, problems: [...new Set(problems)] };
   }
   function current() { try { const r = normalize(JSON.parse(fs.readFileSync(file, 'utf8'))); return r.doc && r.doc.hotel.name ? r.doc : null; } catch { return null; } }
@@ -135,24 +157,36 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
 
   // ---- changes ----
   const sample = () => { try { return normalize(JSON.parse(fs.readFileSync(samplePath, 'utf8'))).doc; } catch { return null; } };
+  // where the transfer list starts when staff take it over: the server's old price file if there is one (what is billed today), else the page's built-in list
+  function transferStart() {
+    let old = null; try { old = transferFile ? JSON.parse(fs.readFileSync(transferFile, 'utf8')) : null; } catch { /* none */ }
+    if (old && typeof old === 'object' && !Array.isArray(old)) {
+      const l = normalize({ transfers: Object.entries(old).map(([dest, price]) => ({ dest, destId: '', price, hidden: false })) }).doc.transfers;
+      if (l.length) return l;
+    }
+    const s = sample(); return s && s.transfers ? s.transfers : [];
+  }
   function apply(op, by = 'staff') {
     if (!op || typeof op !== 'object') return err(400, 'bad request');
     const c = current();
     if (op.op === 'start') {
       if (c) return err(409, 'The hotel content is already managed here.');
       const d = sample(); if (!d) return err(404, 'The starting content file is missing.');
+      d.transfers = transferStart();
       return { ok: true, content: commit(d, 'Started from what the TVs showed', by) };
     }
     if (!c) return err(409, 'Start managing the hotel content first.');
     if (op.op === 'save') {
       if (op.base !== c.rev) return err(409, 'Someone else saved changes in the meantime. Reload the page to see them, then make your change again.');
       const { doc, problems } = normalize(op.content, { strict: true });
-      if (problems.length) return err(400, problems.join(' '));
+      if (problems.length) return err(400, [...new Set(problems)].join(' '));
       const parts = Object.keys(PART).filter(k => JSON.stringify(strip(doc[k])) !== JSON.stringify(strip(c[k])));
       if (!parts.length) return { ok: true, content: c, unchanged: true };
       const extra = [];
       if (doc.hotel.name !== c.hotel.name) extra.push(`name "${c.hotel.name}" → "${doc.hotel.name}"`);
       if (doc.hotel.logo !== c.hotel.logo) extra.push(doc.hotel.logo ? 'new logo' : 'logo removed');
+      if (doc.transfers && !c.transfers) extra.push('transfer prices now kept here');
+      else if (doc.transfers && c.transfers) for (const d of doc.transfers) { const o = c.transfers.find(x => x.id === d.id); if (o && o.price !== d.price) extra.push(`${d.dest} ${rp(o.price)} → ${rp(d.price)}`); else if (!o) extra.push(`new destination ${d.dest} ${rp(d.price)}`); }
       return { ok: true, content: commit(doc, 'Changed ' + parts.map(k => PART[k]).join(', ') + (extra.length ? ' (' + extra.join(', ') + ')' : ''), by) };
     }
     if (op.op === 'restore') {
@@ -171,7 +205,13 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
     if (clientRev !== undefined && +clientRev === c.rev) return { rev: c.rev, same: true };
     return { rev: c.rev, hotel: c.hotel, wifi: c.wifi, welcome: c.welcome, hours: c.hours,
       promos: c.promos.filter(p => !p.hidden).map(({ id, hidden, ...p }) => p),
-      tabs: c.tabs.filter(t => t.items.length).map(({ id, ...t }) => t) };
+      tabs: c.tabs.filter(t => t.items.length || t.trains).map(({ id, ...t }) => t),
+      ...(c.transfers ? { transfers: c.transfers.filter(d => !d.hidden).map(({ id, hidden, ...d }) => d) } : {}) };
   }
-  return { current, apply, saveLogo, imgFile, history, tvView, normalize, hasContent: () => !!current(), sample };
+  // the transfer prices the server bills: null while they are not kept here (then transfer.json, or the TV's own price, as before)
+  function transferPrices() {
+    const c = current(); if (!c || !c.transfers) return null;
+    return Object.fromEntries(c.transfers.filter(d => !d.hidden).map(d => [d.dest, d.price]));
+  }
+  return { current, apply, saveLogo, imgFile, history, tvView, normalize, hasContent: () => !!current(), sample, transferStart, transferPrices };
 }
