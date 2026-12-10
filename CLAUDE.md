@@ -98,6 +98,9 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - Timers: feeds 3 s after start, then every 30 min; guest sync and messages every 60 s; heartbeat at start, then every 5 min;
   hotel content at start, then every 2 min (`?rev=` makes an unchanged answer tiny); the menu every 60 s while Room Service is open; My orders every 45 s while an order is active (15 s with the list open).
 - `ERR` counts page errors (sent with the heartbeat and shown on Diagnostics). Diagnostics = on Home, Up Up Down Down Left Right.
+- **Home tiles** (`C.apps`: [label, packages, '@live' or an input id]): shown only if `Android.installed()` finds the package; pressing one calls
+  `Android.launch(pkgs)` (Live TV: `Android.openLive`, the system channel list first). The manifest's `<queries>` (LEANBACK_LAUNCHER intent,
+  Live TV packages) is what lets Android 11+ see the other apps. In a plain browser the tiles say they only open on the TV.
 
 ### Server
 - Logins (HTTP Basic, env passwords; each must be 8+ characters and different from the others): `staff` (everything), `kitchen` (kitchen board and the
@@ -163,19 +166,21 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 
 ## Tests (`tools/verify/`, run by `run-all.py` in this order)
 Build guard steps (dev build; strict build refuses; real-values builds; real-values page smoke) → `verify.py` (139: layout at three screen sizes, D-pad, orders, payments)
-→ `verify_wa.py` (WhatsApp) → `verify_star.py` (246 checks: home, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
+→ `verify_wa.py` (WhatsApp) → `verify_star.py` (249 checks: home, tiles, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
 → `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` + `printer-test.mjs` → `menu-test.mjs` + `verify_menu.py`
 → `orders-test.mjs` + `verify_orders.py` (order taking: desk, tablet, phone; the TV's real WhatsApp message) → `content-test.mjs` + `verify_content.py` → `stay-test.mjs` + `verify_stay.py`
 → `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
 `perf.py` measures page memory and timing (see the hardware notes in README). `verify_tv_emulator.py` runs on GitHub only (real adb, Android TV
 emulator): `npm run tv` installs the debug APK, launcher resolution, the WebView page via DevTools, the D-pad, an order to the demo kitchen,
-then the release APK from the TV app list with its heartbeat version read through the bridge.
+the Home tiles (a tile only for an installed app; each tile starts its package, using stand-in apps from `make_stub_apps.py` with the real
+Netflix/Spotify/Prime Video package names and the image's real YouTube and Live TV; the hotel screen comes back), then the release APK from
+the TV app list with its heartbeat version read through the bridge. 37 checks per emulator.
 
 ## Status at handoff
 - Tested in a headless browser against the real server code (`npm test`, on GitHub too). It also runs on **Android TV 11 and 14 emulators** on
   GitHub (`verify_tv_emulator.py`). There, the test build installed with `npm run tv` starts from Android Studio's launcher intent and from the
   TV app list, the page reads the laptop demo through `adb reverse`, the D-pad moves focus, and an order reaches the kitchen board. The R8
-  release build starts from the app list and reports its version through the bridge (25/25 checks on each emulator). Emulator WebViews:
+  release build starts from the app list and reports its version through the bridge. Each Home tile starts its app (37/37 checks on each emulator). Emulator WebViews:
   90 (Android 11), 113 (Android 14). A cold start of the release build took 3–9 s to its first frame on the emulators; measure it on the A32.
 - **Room-service order taking** (`/staff/orders`, 2026-12-04): tested in a browser against the real server at five screen sizes (desk 1366×768 to a
   360×740 phone), in English and Indonesian, with the TV's own WhatsApp message; not yet used by real staff (PILOT.md, Day 2).

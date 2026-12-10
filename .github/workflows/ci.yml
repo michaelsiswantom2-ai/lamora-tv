@@ -3,7 +3,8 @@
 # 2. apk:   builds the TV app and attaches it to the run as "lamora-tv-test-apk" (Actions > the run > Artifacts).
 #           It carries the TEST page (sample menu, placeholder numbers) and is signed with the shared TEST key: for test TVs only.
 # 3. tv-emulator: Android TV 11 and 14 emulators. Installs the test build the way Android Studio and "npm run tv" do and the release
-#           build the way the TVs get it, opens both, and checks the page, the remote, an order to the demo kitchen (verify_tv_emulator.py).
+#           build the way the TVs get it, opens both, and checks the page, the remote, an order to the demo kitchen, and that each Home tile
+#           starts its app (stand-ins with the real package names, make_stub_apps.py) (verify_tv_emulator.py).
 #           Screenshots and logcat: Artifacts > tv-emulator-api30 / tv-emulator-api34.
 name: Tests and test APK
 
@@ -133,6 +134,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --quiet websocket-client pillow
+      - name: Stand-in apps with the real Netflix, Spotify, Prime Video and YouTube package names (for the Home tile checks)
+        run: python tools/verify/make_stub_apps.py /tmp/stub-apps
 
       - name: Make room on the disk for the emulator (removes preinstalled tools this job does not use)
         run: |
@@ -157,7 +160,7 @@ jobs:
           disk-size: 3G
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python tools/verify/verify_tv_emulator.py . app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk /tmp/emu-shots api${{ matrix.api }}
+          script: python tools/verify/verify_tv_emulator.py . app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk /tmp/emu-shots api${{ matrix.api }} /tmp/stub-apps
 
       - name: Screenshots and logcat
         if: always()

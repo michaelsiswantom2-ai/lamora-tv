@@ -68,6 +68,14 @@ with sync_playwright() as p:
     check("H3 no '＋' tile", "＋" not in pg.inner_text("#tiles"))
     tiles = lambda q: pg.evaluate("[...document.querySelectorAll('#tiles .tile')].map(e=>e.textContent.trim())")
     check("H4 Live TV tile is the first tile (browser preview, no TV bridge)", tiles(pg)[:2] == ["Live TV", "Spotify"], tiles(pg))
+    # browser preview (IT testing): apps and TV settings can only start through the TV app, so the page says so instead of a fake "Launching…"
+    toast_of = lambda js: (pg.evaluate(js), pg.wait_for_timeout(80), pg.inner_text("#toast"))[2]
+    check("H4b browser preview: an app tile says it only opens on the TV (no fake 'Launching')",
+          toast_of("document.querySelector('[data-app=Netflix]').click()") == "Netflix only opens on the TV, not in a web browser.", pg.inner_text("#toast"))
+    check("H4b browser preview: TV settings say the same", toast_of("sysGo('settings')") == "TV settings only open on the TV, not in a web browser.", pg.inner_text("#toast"))
+    pg.evaluate("S.lang='id';applyLang();home()")
+    check("H4b ... and in Bahasa Indonesia", toast_of("document.querySelector('[data-app=Netflix]').click()") == "Netflix hanya bisa dibuka di TV, bukan di browser web."
+          and toast_of("sysGo('settings')") == "Pengaturan TV hanya bisa dibuka di TV, bukan di browser web.", pg.inner_text("#toast"))
     pg.close()
     pg = new({"room": "0516"})
     check("H4 Live TV tile is shown when the TV has a Live TV app", tiles(pg)[:2] == ["Live TV", "Spotify"], tiles(pg))
