@@ -89,19 +89,21 @@ function age(o){ // colour by how long the guest has waited (new, preparing) or 
 const hm=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'});
 const TIMES=[10,15,20,30,45];   /* START buttons: the minutes the cook promises the guest (the TV shows "arriving about …") */
 
+const SRCN={phone:'PHONE',whatsapp:'WHATSAPP',desk:'AT THE DESK'};   /* where an order the order taker typed in came from (TV orders: nothing) */
 function card(o,hist){
   const a=age(o),d=el('div','tk a'+a.c+(o.status==='new'&&!hist?' fresh':''));
-  d.append(el('div','top',el('span','room',el('small','','Room '),o.room),el('span','mu','#'+o.id.slice(-4).toUpperCase()+' · '+new Date(o.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Jakarta'})),hist?el('span','age',o.status.toUpperCase()):el('span','age',a.m+' min')));
+  d.append(el('div','top',el('span','room',el('small','','Room '),o.room),el('span','mu','#'+o.id.slice(-4).toUpperCase()+' · '+hm(o.at)+(o.source&&o.source!=='tv'?' · '+(SRCN[o.source]||o.source):'')),hist?el('span','age',o.status.toUpperCase()):el('span','age',a.m+' min')));
   for(const i of o.items)d.append(el('div','it',el('i','',i.qty+'×'),i.name));
   if(o.notes&&o.notes.length)d.append(el('div','note','⚠ '+o.notes.join(' · ')));
   if(o.print==='failed'&&!hist&&o.status!=='delivered')d.append(el('div','note','Ticket did not print. Check the printer, then tap Print.'));
-  if(o.due&&!hist&&o.status!=='new'){const left=Math.round((Date.parse(o.due)-nowMs())/60000);d.append(el('div','due',el('b','','Guest told '+hm(o.due)),' · '+(left>=0?left+' min left':(-left)+' min LATE')))}
+  if(o.due&&!hist){const left=Math.round((Date.parse(o.due)-nowMs())/60000);d.append(el('div','due',el('b','','Guest told '+hm(o.due)),' · '+(left>=0?left+' min left':(-left)+' min LATE')))}   /* the cook's time, or the order taker's (/staff/orders) */
   const cod=['cash','credit','debit'].includes(o.payment);
   d.append(el('div','pay',cod?el('b','','Collect '+fmt(o.total)+' · '+PAYN[o.payment]):el('span','',(PAYN[o.payment]||o.payment)+' · '+fmt(o.total)),o.paymentStatus==='pending'?' · online payment pending':''));
   const row=el('div','row');
   const set=(st,x)=>async()=>{try{await call('/staff/api/kitchen/orders/'+o.id,{status:st,...x});load()}catch(e){fails++;showNet(true)}};
   if(hist){row.append(btn('↩ Put back',o.status==='cancelled'?set('new'):set('ready')))}
-  else if(o.status==='new'){const st=el('div','row start',el('span','sl','START · ready in'));for(const n of TIMES)st.append(btn(n+' min',set('preparing',{readyIn:n}),'p'));d.append(st);row.append(btn('Print',()=>printTicket(o)),cancel(o,set('cancelled')))}
+  else if(o.status==='new'){if(o.due)d.append(el('div','row keep',btn('START · keep '+hm(o.due),set('preparing'),'p big')));   /* the order taker already told the guest a time */
+    const st=el('div','row start',el('span','sl',o.due?'or START with a new time':'START · ready in'));for(const n of TIMES)st.append(btn(n+' min',set('preparing',{readyIn:n}),'p'));d.append(st);row.append(btn('Print',()=>printTicket(o)),cancel(o,set('cancelled')))}
   else if(o.status==='preparing'){row.append(btn('READY',set('ready'),'g big'),btn('+10 min',set('preparing',{later:10})),btn('↩',set('new')),btn('Print',()=>printTicket(o)),cancel(o,set('cancelled')))}
   else{row.append(btn('DELIVERED',set('delivered'),'g big'),btn('↩',set('preparing')))}
   d.append(row);return d}

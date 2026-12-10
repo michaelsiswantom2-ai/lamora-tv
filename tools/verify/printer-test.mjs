@@ -30,6 +30,9 @@ check('kitchen notes stand out (bold, white on black) with !!', /\x1dB\x01!! No 
 check('cash: the runner sees the amount to collect', txt.includes('COLLECT Rp200.860 - Cash'));
 check('charge to room: no "collect"', ticketBytes({ ...sample, payment: 'bill' }, { when }).toString('latin1').includes('Charge to room - Rp200.860') && !ticketBytes({ ...sample, payment: 'bill' }, { when }).toString('latin1').includes('COLLECT'));
 check('a reprint says so', ticketBytes(sample, { when, reprint: true }).toString('latin1').includes('ROOM SERVICE (REPRINT)'));
+const via = src => ticketBytes({ ...sample, source: src }, { when }).toString('latin1');
+check('an order typed in by staff says how the guest ordered (phone, WhatsApp, desk); a TV order says nothing', via('phone').includes('ROOM SERVICE\nORDER BY PHONE\n') && via('whatsapp').includes('ORDER BY WHATSAPP')
+  && via('desk').includes('ORDERED AT THE DESK') && !/ORDER(ED)? (BY|AT)/.test(via('tv') + txt), via('phone').slice(0, 80));
 check('58 mm paper: 32 columns when asked', ticketBytes(sample, { when, cols: 32 }).toString('latin1').split('\n').map(l => l.replace(/[\x00-\x1f]./g, '')).every(l => l.length <= 32));
 check('printer address: host, host:port, port 9100 by default; junk refused', parseAddr('192.168.1.50')?.port === 9100 && parseAddr('printer.local:9101')?.port === 9101 && parseAddr('a b') === null && parseAddr('1.2.3.4:99999') === null && parseAddr('') === null);
 
@@ -136,6 +139,16 @@ await set(o3.id, { status: 'preparing' });
 check('a plain START without a time still works (older boards), and sends no time', !(await call('GET', '/my', { token: TOK })).j.orders.find(o => o.id === o3.id).due);
 t0 = Date.now(); await set(o3.id, { status: 'preparing', later: 10 });
 check('+10 with no time yet counts from now', Math.abs(Date.parse((await call('GET', '/my', { token: TOK })).j.orders.find(o => o.id === o3.id).due) - (t0 + 10 * 60e3)) < 5000);
+
+console.log('--- orders typed in on the order page (/staff/orders)');
+const SA = 'Basic ' + Buffer.from(`staff:${STAFF}`).toString('base64');
+r = await call('POST', '/staff/api/orders/new', { auth: SA, body: { id: 'p' + id(), room: '0516', source: 'whatsapp', payment: 'bill', items: [{ name: 'Fries', qty: 2 }], eta: 30 } });
+const isWa = x => x.toString('latin1').includes('ORDER BY WHATSAPP');
+check('an order typed in from a WhatsApp message prints in the kitchen too, saying so', r.s === 200 && await wait(() => printed.some(isWa)) && printed.find(isWa).toString('latin1').includes('2 x Fries')
+  && printed.find(isWa).toString('latin1').includes('Charge to room'), r.t);
+let pst = '';
+for (let i = 0; i < 60 && pst !== 'printed'; i++) { pst = (await board()).orders.find(o => o.id === r.j?.id)?.print; if (pst !== 'printed') await new Promise(x => setTimeout(x, 50)); }
+check('...and the board shows it printed', pst === 'printed', pst);
 
 srv.kill(); fake.close();
 console.log('--- without a printer');

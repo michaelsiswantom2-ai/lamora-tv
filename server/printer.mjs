@@ -8,6 +8,7 @@ const ESC = 0x1b, GS = 0x1d;
 // The printer's built-in character set is plain ASCII here: accents are dropped (é -> e) and anything else becomes '?'.
 const ascii = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '?');
 const rp = n => 'Rp' + Number(n || 0).toLocaleString('id-ID').replace(/[^\d.]/g, '.');
+const SRC = { phone: 'ORDER BY PHONE', whatsapp: 'ORDER BY WHATSAPP', desk: 'ORDERED AT THE DESK' };
 const PAYN = { cash: 'Cash', credit: 'Credit card', debit: 'Debit card', bill: 'Charge to room', qris: 'QRIS', ovo: 'OVO', shopeepay: 'ShopeePay', gopay: 'GoPay', dana: 'DANA' };
 
 // Wraps a line to the paper width; a continuation line is indented by `ind` spaces.
@@ -33,6 +34,7 @@ export function ticketBytes(o, { cols = 42, when = iso => iso, reprint = false }
   raw(ESC, 0x61, 1);                               // centre
   raw(GS, 0x21, 0x11); text('ROOM ' + o.room);     // double width and height
   raw(GS, 0x21, 0x00); text('ROOM SERVICE' + (reprint ? ' (REPRINT)' : ''));
+  if (SRC[o.source]) text(SRC[o.source]);           // typed in on /staff/orders: how the guest ordered
   text(when(o.at) + '   #' + String(o.id).slice(-4).toUpperCase());
   raw(ESC, 0x61, 0);                               // left
   rule();

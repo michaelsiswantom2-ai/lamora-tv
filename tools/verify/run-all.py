@@ -70,6 +70,8 @@ step("kitchen board in a browser against the real server (verify_kitchen.py)", [
 step("promised times and the kitchen ticket printer, with a stand-in network printer (printer-test.mjs)", ["node", os.path.join(V, "printer-test.mjs"), ROOT])
 step("menu editor server: logins, edits, pictures, undo history, what the TVs get, pricing (menu-test.mjs)", ["node", os.path.join(V, "menu-test.mjs"), ROOT])
 step("menu editor in a browser (desktop + phone) and the TV reading the menu and photos from it (verify_menu.py)", [sys.executable, os.path.join(V, "verify_menu.py"), ROOT, PAGE, SHOTS])
+step("room-service order taking server: phone, WhatsApp and desk orders, confirm with a time, decline with a reason, delivery and payment, roles (orders-test.mjs)", ["node", os.path.join(V, "orders-test.mjs"), ROOT])
+step("order-taking page in a browser (desk, tablet, phone): phone and WhatsApp orders, confirming, declining, the runner's list, Indonesian, five screen sizes (verify_orders.py)", [sys.executable, os.path.join(V, "verify_orders.py"), ROOT, SHOTS])
 
 step("hotel content server: staff-only, start, save, conflicts, checks, logo, history/restore, what the TVs get, transfer prices billed, TV count (content-test.mjs)", ["node", os.path.join(V, "content-test.mjs"), ROOT])
 step("hotel content editor in a browser (desktop + phone, English + Indonesian) and the TV reading name, logo, Wi-Fi, promotions, info, hours, transfers from it (verify_content.py)", [sys.executable, os.path.join(V, "verify_content.py"), ROOT, PAGE, SHOTS])

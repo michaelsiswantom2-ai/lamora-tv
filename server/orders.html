@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Room service orders · Lamora TV</title>
+<style>
+:root{--bg:#10151b;--card:#1b232c;--card2:#222c36;--line:#2d3945;--tx:#f2f5f8;--mu:#a7b6c4;--ok:#3ec46d;--warn:#f0b429;--bad:#ff6b6f;--ac:#2dd4bf}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:16px/1.4 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:.5em;flex-wrap:wrap;padding:.5em .8em;background:#0b0f14;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:1.05em;flex:1 1 14em}
+nav{display:flex;gap:.4em;flex-wrap:wrap}
+nav .one{font-weight:800;color:var(--ac);padding:.3em 0}
+.hb{display:flex;gap:.4em;align-items:center;flex-wrap:wrap}
+#clock{font-variant-numeric:tabular-nums;font-weight:700;min-width:3em;text-align:right}
+button,input,textarea{font:inherit;color:var(--tx)}
+button{background:var(--card);border:1px solid var(--line);border-radius:.6em;padding:.45em .8em;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.on{outline:3px solid var(--warn);outline-offset:-3px;font-weight:700}
+button.p{background:var(--ac);color:#04221d;border-color:var(--ac);font-weight:800}
+button.g{background:var(--ok);color:#04210f;border-color:var(--ok);font-weight:800}
+button.x{border-color:var(--bad);color:var(--bad)}
+nav button.on{background:var(--ac);color:#04221d;border-color:var(--ac);outline:none;font-weight:800}
+.badge{display:inline-block;min-width:1.5em;padding:0 .4em;margin-left:.35em;border-radius:1em;background:var(--bad);color:#fff;font-weight:800;font-size:.85em;text-align:center}
+.badge:empty{display:none}
+input,textarea{background:#0d1217;border:1px solid var(--line);border-radius:.5em;padding:.55em .7em;min-height:44px;width:100%;font-size:16px}
+textarea{min-height:7.5em;resize:vertical}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+#net{display:none;background:var(--bad);color:#fff;font-weight:800;text-align:center;padding:.5em}
+main{display:grid;gap:.8em;padding:.8em;align-items:start}
+.panel{display:none;min-width:0}
+main[data-tab=take] #take,main[data-tab=inc] #inc,main[data-tab=del] #del{display:block}
+@media (min-width:1200px){main[data-tab=take],main[data-tab=inc]{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}main[data-tab=take] #inc,main[data-tab=inc] #take{display:block}}
+.box{background:#0d1217;border:1px solid var(--line);border-radius:.8em;padding:.8em;margin-bottom:.8em}
+h2{font-size:1.1em;margin:0 0 .5em;display:flex;align-items:center;gap:.5em;flex-wrap:wrap}
+h2 .small{margin-left:auto}
+h3{font-size:.85em;margin:.9em 0 .4em;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.chips{display:flex;flex-wrap:wrap;gap:.4em}
+.mu{color:var(--mu)}
+.warn{color:var(--warn);font-weight:700}.bad{color:var(--bad);font-weight:700}.okt{color:var(--ok);font-weight:700}
+.info{margin:.35em 0}
+#guestrow{margin-top:.4em}
+.wa{margin-bottom:.4em}.wa button{margin:.4em 0}
+.dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5em,1fr));gap:.45em;max-height:24em;overflow:auto;padding:.15em;margin-top:.5em}
+.dish{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.1em;min-height:4em}
+.dish .mu{font-size:.85em}
+.line{display:flex;align-items:center;gap:.45em;padding:.3em 0;border-bottom:1px solid var(--line)}
+.line .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.line .qty{min-width:1.6em;text-align:center}
+.line .pr{white-space:nowrap;font-variant-numeric:tabular-nums}
+.qb{min-width:44px;padding:.3em .5em;font-weight:800}
+.badl{background:#3a1416}
+.sum{display:grid;grid-template-columns:1fr auto;gap:.15em .8em;margin:.7em 0;font-variant-numeric:tabular-nums}
+.sum .t{font-weight:800;font-size:1.15em}
+.send{width:100%;font-size:1.1em;margin-top:.5em}
+.result{border:2px solid var(--ok);background:#0f2a1a}.result.dup{border-color:var(--warn);background:#2a230f}
+.result p{margin:.3em 0}
+.card{background:var(--card);border:2px solid var(--line);border-left-width:.5em;border-radius:.7em;padding:.6em .75em;margin-bottom:.6em}
+.card.new{border-color:var(--warn)}.card.late{border-color:var(--bad)}.card.ok{border-color:var(--ok)}
+.top{display:flex;align-items:baseline;gap:.5em;flex-wrap:wrap}
+.room{font-size:1.9em;font-weight:900;line-height:1}.room small{font-size:.45em;font-weight:600;color:var(--mu);margin-right:.2em}
+.huge{font-size:2.7em;font-weight:900;line-height:1}
+.src{font-size:.75em;font-weight:800;padding:.15em .55em;border-radius:1em;background:var(--card2);border:1px solid var(--line);text-transform:uppercase;letter-spacing:.04em}
+.when{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
+.it{font-weight:700;margin:.15em 0;font-size:1.05em}.it i{font-style:normal;color:var(--ac);display:inline-block;min-width:2em}
+.note{margin:.35em 0;padding:.3em .55em;border-radius:.4em;background:#5b1316;border:1px solid var(--bad);font-weight:800}
+.pay{margin:.35em 0}.pay.big{font-size:1.25em;font-weight:800}
+.row{display:flex;gap:.4em;flex-wrap:wrap;margin-top:.5em;align-items:center}
+.grow{flex:1}
+.lbl{font-weight:700;margin-right:.2em}
+.dec{margin-top:.5em;padding-top:.5em;border-top:1px dashed var(--line)}.dec input{margin-top:.4em}
+.fin{display:flex;gap:.3em .8em;flex-wrap:wrap;padding:.4em 0;border-bottom:1px solid var(--line)}
+.empty{color:var(--mu);margin:.3em 0 .6em}
+footer{display:flex;gap:1.2em;flex-wrap:wrap;padding:.5em 1em 1.5em}footer a{color:var(--mu)}
+#toast{position:fixed;left:50%;bottom:1em;transform:translateX(-50%);background:#0b0f14;border:2px solid var(--ac);border-radius:.7em;padding:.6em 1em;font-weight:700;display:none;z-index:9;max-width:94vw}
+@media (max-width:640px){header h1{flex-basis:100%}nav{width:100%}nav button{flex:1;padding:.45em .4em}.hb{width:100%}.hb button{flex:1}main{padding:.5em}.box{padding:.65em}.dishes{grid-template-columns:repeat(auto-fill,minmax(8.5em,1fr))}}
+</style></head><body>
+<header><h1 id="ttl">Room service orders</h1><nav id="tabs"></nav><span class="hb"><button id="snd" type="button"></button><button id="lng" type="button"></button><span id="clock"></span></span></header>
+<div id="net" role="alert"></div>
+<main id="main" data-tab="take"><section class="panel" id="take"><p class="mu">Loading…</p></section><section class="panel" id="inc"></section><section class="panel" id="del"></section></main>
+<footer id="foot"></footer>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+/* Room-service order taking (served at /staff/orders):
+   Take an order  - orders a guest gives by phone, WhatsApp (paste the message) or at the desk, priced from the server's menu
+   Orders         - every order waiting to be confirmed: confirm it with a waiting time (the guest's TV shows it) or decline it with a reason
+   Delivery       - for runners: orders ready to take up, what to collect at the door, mark delivered with the payment
+   The staff and F&B logins see all three; the kitchen login sees Delivery only, without guest names. */
+const store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+
+/* ---------- words: English → Bahasa Indonesia ---------- */
+const ID={
+ 'Room service orders':'Pesanan layanan kamar','Take an order':'Catat pesanan','Orders':'Pesanan','Delivery':'Pengantaran','Sound on':'Suara nyala','Sound off':'Suara mati',
+ 'How did the guest order?':'Tamu memesan lewat apa?','Phone':'Telepon','WhatsApp':'WhatsApp','At the desk':'Datang langsung','TV':'TV',
+ "Paste the guest's WhatsApp message here":'Tempel pesan WhatsApp dari tamu di sini','Fill in from the message':'Isi dari pesan','Paste a message first.':'Tempel pesannya dulu.',
+ 'Filled in':'Terisi','dishes':'menu','Check them, then send.':'Periksa, lalu kirim.','This message has no room number.':'Pesan ini tidak berisi nomor kamar.',
+ 'No dishes found in the message.':'Tidak ada menu dalam pesan ini.','left out':'tidak dimasukkan','The guest asked to pay with':'Tamu ingin membayar dengan',
+ 'send the payment link yourself, or choose another payment.':'kirim tautan pembayaran sendiri, atau pilih cara bayar lain.',
+ 'Airport transfers are not taken on this page yet.':'Antar-jemput bandara belum bisa dicatat di halaman ini.',
+ 'Room':'Kamar','Room number':'Nomor kamar','Guest name (optional)':'Nama tamu (boleh kosong)','No guest checked in.':'Tidak ada tamu yang check-in.',
+ 'Do Not Disturb is on':'Jangan Ganggu sedang aktif','speaks Bahasa Indonesia':'berbahasa Indonesia','speaks English':'berbahasa Inggris',
+ 'No TV is set up for this room. Check the number.':'Belum ada TV untuk kamar ini. Periksa nomornya.',
+ 'Dishes':'Menu','Search the menu, then press Enter':'Cari menu, lalu tekan Enter','All':'Semua','Sold out':'Habis','No dishes match.':'Tidak ada menu yang cocok.',
+ 'There is no menu on the server yet. Start one in the menu editor.':'Belum ada menu di server. Buat dulu di editor menu.',
+ 'Order':'Pesanan','Clear':'Kosongkan','No dishes yet.':'Belum ada menu yang dipilih.','One less':'Kurangi satu','One more':'Tambah satu','Not on the menu':'Tidak ada di menu',
+ 'Notes for the kitchen':'Catatan untuk dapur','No spice':'Tanpa pedas','No onion':'Tanpa bawang','No nuts':'Tanpa kacang','Allergy: call me':'Alergi: hubungi saya',
+ 'Other note for the kitchen':'Catatan lain untuk dapur','Payment':'Pembayaran','Cash':'Tunai','Credit card':'Kartu kredit','Debit card':'Kartu debit',
+ 'Charge to room':'Tagih ke kamar','QRIS at the door':'QRIS di pintu kamar','QRIS':'QRIS','Card machine':'Mesin kartu',
+ 'Tell the guest it arrives in about':'Sampaikan ke tamu, pesanan tiba sekitar','min':'menit',
+ 'Subtotal':'Subtotal','Service charge':'Biaya layanan','Tax':'Pajak','Total':'Total','Send to the kitchen':'Kirim ke dapur','Sending…':'Mengirim…',
+ 'Enter the room number.':'Isi nomor kamar.','Add at least one dish.':'Tambahkan minimal satu menu.',
+ 'Remove the dishes that are sold out or no longer on the menu':'Hapus menu yang habis atau sudah tidak ada','Remove it from the order.':'Hapus dari pesanan.',
+ 'Not sent: no connection to the server. Try again.':'Belum terkirim: tidak ada koneksi ke server. Coba lagi.',
+ 'Sent to the kitchen':'Terkirim ke dapur','Tell the guest: arriving around':'Sampaikan ke tamu: tiba sekitar pukul','Reference':'Referensi','Ref':'Ref','OK':'OK',
+ 'Already entered':'Sudah pernah dicatat','Not added again.':'Tidak ditambahkan lagi.',"sent from the guest's TV":'dikirim dari TV tamu','OVO':'OVO','ShopeePay':'ShopeePay','GoPay':'GoPay','DANA':'DANA','at':'pukul','by':'oleh','staff':'staf','kitchen':'dapur',
+ 'Needs confirming':'Perlu dikonfirmasi','In progress':'Sedang diproses','Finished in the last 3 hours':'Selesai dalam 3 jam terakhir',
+ 'Nothing waiting.':'Tidak ada yang menunggu.','Nothing in progress.':'Tidak ada yang sedang diproses.','Nothing yet.':'Belum ada.',
+ 'Confirm, arrives in':'Konfirmasi, tiba dalam','Decline…':'Tolak…','Cancel…':'Batalkan…','Change time':'Ubah waktu',
+ 'Why? The guest sees this on the TV.':'Alasannya? Tamu melihat ini di TV.','The kitchen is closed':'Dapur sudah tutup','An item is sold out':'Ada menu yang habis',
+ 'We could not reach the guest':'Tamu tidak dapat dihubungi','Duplicate order':'Pesanan ganda','Other reason':'Alasan lain','Decline order':'Tolak pesanan','Keep the order':'Jangan ditolak',
+ 'Not started yet':'Belum dimulai','Delivered':'Sudah diantar','Cancelled':'Dibatalkan',
+ 'Arriving around':'Tiba sekitar pukul','late by':'terlambat','just now':'baru saja','min ago':'menit lalu',
+ 'Ready to take up':'Siap diantar ke kamar','Nothing ready yet.':'Belum ada yang siap.','Being prepared':'Sedang disiapkan','Nothing in the kitchen.':'Tidak ada pesanan di dapur.',
+ 'Delivered in the last 3 hours':'Diantar dalam 3 jam terakhir','Collect':'Tagih','Paid online':'Sudah dibayar online',
+ 'Online payment not received yet: ask the guest':'Pembayaran online belum diterima: tanyakan ke tamu',
+ 'Charge to room: the guest signs, nothing to collect':'Tagih ke kamar: tamu tanda tangan, tidak ada yang ditagih',
+ 'How did the guest pay?':'Tamu membayar dengan apa?','Confirm delivered':'Konfirmasi sudah diantar','Back':'Kembali','Paid':'Dibayar',
+ 'Confirmed':'Dikonfirmasi','Declined':'Ditolak','Marked delivered':'Ditandai sudah diantar','Something went wrong. Try again.':'Terjadi kesalahan. Coba lagi.',
+ 'No connection to the server: orders may be missing. Call reception if this stays.':'Tidak ada koneksi ke server: pesanan bisa terlewat. Hubungi resepsionis jika berlanjut.',
+ 'Kitchen board':'Papan dapur','Menu editor':'Editor menu','Staff page':'Halaman staf','Rooms':'Kamar',
+ 'Say how the guest ordered: phone, WhatsApp or at the desk.':'Pilih tamu memesan lewat apa: telepon, WhatsApp, atau datang langsung.',
+ 'Choose how the guest pays.':'Pilih cara tamu membayar.','The waiting time must be 5 to 240 minutes.':'Waktu tunggu harus 5 sampai 240 menit.',
+ 'This order no longer exists.':'Pesanan ini sudah tidak ada.','This order is already cancelled.':'Pesanan ini sudah dibatalkan.','This order is already delivered.':'Pesanan ini sudah diantar.',
+ 'This order was cancelled.':'Pesanan ini sudah dibatalkan.','Give a reason: the guest sees it on the TV.':'Beri alasan: tamu melihatnya di TV.',
+ 'the kitchen login can only mark orders delivered':'login dapur hanya bisa menandai pesanan sudah diantar'
+};
+let LANG=load('lang');
+if(LANG!=='id'&&LANG!=='en')LANG=/^id/i.test(navigator.language||'')?'id':'en';
+const T=s=>(LANG==='id'&&ID[s])||(window.__i18n&&LANG==='id'&&window.__i18n.push(s),s);   /* window.__i18n: a test hook that collects untranslated words */
+
+/* ---------- small helpers ---------- */
+const $=s=>document.querySelector(s);
+function el(tag,cls,...kids){const e=document.createElement(tag);if(cls)e.className=cls;for(const k of kids)if(k!==null&&k!==undefined&&k!==false&&k!=='')e.append(k instanceof Node?k:String(k));return e}
+function btn(label,fn,cls,key){const b=el('button',cls||'',label);b.type='button';b.onclick=fn;if(key!==undefined)b.dataset.k=String(key);return b}
+const rp=n=>'Rp '+new Intl.NumberFormat('id-ID').format(n||0);
+const HM=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Jakarta'});
+const hm=iso=>HM.format(new Date(iso));
+const minsAgo=iso=>Math.max(0,Math.round((Date.now()-Date.parse(iso))/60000));
+const agoTxt=iso=>{const m=minsAgo(iso);return hm(iso)+' · '+(m<1?T('just now'):m+' '+T('min ago'))};
+let toastT=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>{t.style.display='none'},4000)}
+const focusKey=c=>{const a=document.activeElement;return a&&c.contains(a)&&a.dataset&&a.dataset.k?a.dataset.k:null};
+const restoreFocus=(c,k)=>{if(!k)return;const b=[...c.querySelectorAll('[data-k]')].find(x=>x.dataset.k===k);if(b)b.focus()};
+const busyInput=c=>{const a=document.activeElement;return a&&c.contains(a)&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')};
+
+/* ---------- fixed lists ---------- */
+const PAYS=[['cash','Cash'],['credit','Credit card'],['debit','Debit card'],['bill','Charge to room'],['qris','QRIS at the door']];
+const PAYN={cash:'Cash',credit:'Credit card',debit:'Debit card',bill:'Charge to room',qris:'QRIS',ovo:'OVO',shopeepay:'ShopeePay',gopay:'GoPay',dana:'DANA'};
+const SRC={tv:'TV',phone:'Phone',whatsapp:'WhatsApp',desk:'At the desk'};
+const ST={new:'Not started yet',preparing:'Being prepared',ready:'Ready to take up',delivered:'Delivered',cancelled:'Cancelled'};   /* where the kitchen is with it */
+const NOTES=['No spice','No onion','No nuts','Allergy: call me'];   /* the same notes the guest can pick on the TV */
+const ETAS=[20,30,45,60];
+/* [what the order taker sees, what is stored and shown to the guest on the TV (the TV translates these)] */
+const REASONS=[['The kitchen is closed','The kitchen is closed'],['An item is sold out','An item is sold out'],['We could not reach the guest','We could not reach you'],['Duplicate order','Duplicate order']];
+const reasonTxt=r=>{const x=REASONS.find(y=>y[1]===r);return x?T(x[0]):r};
+const who=r=>({staff:T('staff'),fnb:'F&B',kitchen:T('kitchen')}[r]||r||'TV');
+
+/* ---------- state ---------- */
+let S={role:'',orders:[],menu:null,rooms:[],soldout:[]},ready=false,fails=0,TAB=load('tab')||'take';
+const F={source:'phone',room:'',guest:'',cart:{},notes:{},note:'',pay:'cash',eta:ETAS.includes(+load('eta'))?+load('eta'):30,cat:'All',q:'',
+ wa:'',waMsg:null,ref:'',id:'',unsure:false,busy:false,bad:[],err:'',result:null};
+const UI={dec:{},why:{},other:{},chg:{},dlv:{}};   /* per order: decline panel open, chosen reason, typed reason, change-time open, delivery step */
+const open=o=>['new','preparing','ready'].includes(o.status);
+const needsOk=o=>open(o)&&!o.due;   /* nobody has told the guest a time yet: not this page, not the kitchen board's START */
+const dish=n=>S.menu?S.menu.items.find(i=>i.name===n):null;
+const isOut=n=>S.soldout.includes(n);
+function normRoom(v){v=String(v||'').trim();if(!v)return'';if(S.rooms.some(r=>r.room===v))return v;
+ const z=v.replace(/^0+/,''),m=z&&S.rooms.find(r=>r.room.replace(/^0+/,'')===z);return m?m.room:v}   /* "516" is room 0516 */
+function totals(){const sub=Object.entries(F.cart).reduce((a,[n,q])=>a+q*((dish(n)||{}).price||0),0);let run=sub;
+ const ch=((S.menu&&S.menu.charges)||[]).map(c=>{const a=Math.round((c[2]?run:sub)*c[1]);run+=a;return[c[0],a]});return{sub,ch,total:run}}   /* the server's rule: service on the price, tax on price + service */
+const newId=src=>({phone:'p',whatsapp:'w',desk:'d'}[src]||'p')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- the server ---------- */
+async function getState(){const r=await fetch('/staff/api/orders',{cache:'no-store'});if(!r.ok)throw new Error(String(r.status));return r.json()}
+async function post(path,body){let r;try{r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Staff':'1'},body:JSON.stringify(body)})}catch(e){return{net:true,s:0,j:{}}}
+ let j={};try{j=await r.json()}catch(e){}return{s:r.status,j:j||{}}}
+const errTxt=e=>T(e||'Something went wrong. Try again.');
+let seenNew=null,seenReady=null,lastBeep=0;
+async function refresh(){
+ let st;try{st=await getState()}catch(e){fails++;if(fails>=2){$('#net').textContent=T('No connection to the server: orders may be missing. Call reception if this stays.');$('#net').style.display='block'}return}
+ fails=0;$('#net').style.display='none';
+ const first=!ready;S=Object.assign({orders:[],menu:null,rooms:[],soldout:[]},st);ready=true;
+ const nw=S.orders.filter(needsOk).map(o=>o.id),rd=S.orders.filter(o=>o.status==='ready').map(o=>o.id);
+ if(seenNew&&S.role!=='kitchen'&&nw.some(i=>!seenNew.has(i)))beep();                       /* a new order to confirm */
+ else if(seenReady&&(TAB==='del'||S.role==='kitchen')&&rd.some(i=>!seenReady.has(i)))beep();   /* a new order to take up */
+ seenNew=new Set(nw);seenReady=new Set(rd);
+ if(first){$('#take').textContent='';if(S.role!=='kitchen')buildTake()}
+ draw()}
+
+/* ---------- sound (browsers allow it only after a tap) ---------- */
+let AC=null,sound=load('snd')==='1';
+function wakeAudio(){if(!sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}}
+function tone(f,t,d){const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.35,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d+.05)}
+function beep(){lastBeep=Date.now();window.__alerts=(window.__alerts||0)+1;if(!sound)return;try{wakeAudio();tone(880,0,.18);tone(1175,.22,.25)}catch(e){}}
+
+/* ---------- drawing ---------- */
+let pressing=false,pending=false,sigTake='',sigInc='',sigDel='';
+addEventListener('pointerdown',()=>{pressing=true;wakeAudio()},true);   /* never replace a button while it is being pressed */
+addEventListener('pointerup',()=>setTimeout(()=>{pressing=false;if(pending){pending=false;draw()}},0),true);
+addEventListener('pointercancel',()=>{pressing=false},true);
+function draw(){
+ if(!ready)return;if(pressing){pending=true;return}
+ document.documentElement.lang=LANG;document.title=T('Room service orders')+' · Lamora TV';
+ $('#ttl').textContent=T('Room service orders')+' · Lamora Sagan';
+ $('#lng').textContent=LANG==='id'?'English':'Bahasa Indonesia';
+ $('#snd').textContent=(sound?'🔔 ':'🔕 ')+T(sound?'Sound on':'Sound off');
+ drawTabs();drawFoot();
+ if(S.role!=='kitchen'){const g=JSON.stringify([LANG,S.menu&&S.menu.rev,S.menu&&S.menu.items.length,S.soldout,S.rooms]);if(g!==sigTake){sigTake=g;drawTake()}drawInc()}
+ drawDel()}
+const tabsFor=()=>S.role==='kitchen'?['del']:['take','inc','del'];
+function drawTabs(){
+ const t=tabsFor();if(!t.includes(TAB))TAB=t[0];$('#main').dataset.tab=TAB;
+ const nav=$('#tabs');nav.textContent='';
+ if(t.length<2){nav.append(el('span','one',T('Delivery')));return}   /* runners: one list, no tabs */
+ const n={take:0,inc:S.orders.filter(needsOk).length,del:S.orders.filter(o=>o.status==='ready').length};
+ for(const k of t){const b=btn(T({take:'Take an order',inc:'Orders',del:'Delivery'}[k]),()=>{TAB=k;store('tab',k);sigInc='';sigDel='';draw();scrollTo(0,0)},TAB===k?'on':'');
+  b.dataset.tab=k;b.append(el('span','badge',n[k]?String(n[k]):null));nav.append(b)}}
+function drawFoot(){const f=$('#foot');f.textContent='';
+ const L=[['/staff/kitchen','Kitchen board'],...(S.role!=='kitchen'?[['/staff/menu','Menu editor']]:[]),...(S.role==='staff'?[['/staff','Staff page'],['/staff/rooms','Rooms']]:[])];
+ for(const[h,l]of L){const a=el('a','',T(l));a.href=h;f.append(a)}}
+
+/* ---------- Take an order ---------- */
+const box=(...k)=>el('div','box',...k);
+const withId=(e,id)=>{e.id=id;return e};
+function buildTake(){
+ const p=$('#take');p.textContent='';if(S.role==='kitchen')return;
+ const res=withId(el('div','box result'),'result');res.hidden=true;
+ const ta=withId(el('textarea'),'watext');ta.placeholder=T("Paste the guest's WhatsApp message here");ta.value=F.wa;ta.oninput=()=>{F.wa=ta.value};
+ const wa=withId(el('div','wa',ta,btn(T('Fill in from the message'),fillWa),withId(el('div',''),'wares')),'wa');
+ const room=withId(el('input'),'room');room.setAttribute('list','roomlist');room.autocomplete='off';room.placeholder=T('Room number');room.value=F.room;
+ room.oninput=()=>{F.room=room.value;F.err='';drawRoomInfo();drawSum()};
+ room.onblur=()=>{const n=normRoom(room.value);if(n!==room.value){room.value=n;F.room=n;drawRoomInfo()}};
+ const guest=withId(el('input'),'guest');guest.placeholder=T('Guest name (optional)');guest.maxLength=60;guest.value=F.guest;guest.oninput=()=>{F.guest=guest.value};
+ const q=withId(el('input'),'q');q.type='search';q.autocomplete='off';q.placeholder=T('Search the menu, then press Enter');q.value=F.q;
+ q.oninput=()=>{F.q=q.value;drawDishes()};
+ q.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const d=visibleDishes().find(x=>!isOut(x.name));if(d){add(d.name);F.q='';q.value='';drawDishes()}};
+ const note=withId(el('input'),'note');note.maxLength=120;note.placeholder=T('Other note for the kitchen');note.value=F.note;note.oninput=()=>{F.note=note.value};
+ const send=withId(btn('',sendOrder,'p send'),'send');
+ p.append(res,
+  box(el('h2','',T('Take an order')),el('h3','',T('How did the guest order?')),withId(el('div','chips'),'srcs'),wa,
+   el('h3','',T('Room')),room,withId(el('datalist'),'roomlist'),withId(el('div','info'),'roominfo'),withId(el('div','',guest),'guestrow'),
+   el('h3','',T('Dishes')),q,withId(el('div','chips'),'cats'),withId(el('div','dishes'),'dishes')),
+  box(el('h2','',T('Order'),withId(el('span','mu'),'refline'),btn(T('Clear'),()=>{clearForm();drawTake()},'small')),withId(el('div',''),'cart'),
+   el('h3','',T('Notes for the kitchen')),withId(el('div','chips'),'notes'),note,
+   el('h3','',T('Payment')),withId(el('div','chips'),'pays'),
+   el('h3','',T('Tell the guest it arrives in about')),withId(el('div','chips'),'etas'),
+   withId(el('div','sum'),'sum'),withId(el('div','bad'),'err'),send))}
+function chips(sel,list,fn){const c=$(sel);if(!c)return;const had=focusKey(c);c.textContent='';
+ for(const[k,l,on]of list)c.append(btn(l,()=>fn(k),on?'on':'',k));restoreFocus(c,had)}
+function drawTake(){
+ if(S.role==='kitchen')return;if(!$('#srcs'))buildTake();
+ chips('#srcs',[['phone',T('Phone'),F.source==='phone'],['whatsapp',T('WhatsApp'),F.source==='whatsapp'],['desk',T('At the desk'),F.source==='desk']],k=>{
+  if(F.source!==k){F.source=k;F.ref='';F.id='';F.unsure=false;F.waMsg=null}drawTake();if(k==='whatsapp')$('#watext').focus()});
+ $('#wa').hidden=F.source!=='whatsapp';drawWaRes();
+ const dl=$('#roomlist');dl.textContent='';for(const r of S.rooms){const o=el('option');o.value=r.room;if(r.guest)o.label=r.room+' · '+r.guest;dl.append(o)}
+ drawRoomInfo();drawCats();drawDishes();drawCart();
+ chips('#notes',NOTES.map(n=>[n,T(n),!!F.notes[n]]),k=>{F.notes[k]=!F.notes[k];drawTake()});
+ chips('#pays',PAYS.map(([k,l])=>[k,T(l),F.pay===k]),k=>{F.pay=k;drawTake()});
+ chips('#etas',ETAS.map(n=>[n,n+' '+T('min'),F.eta===n]),k=>{F.eta=+k;store('eta',String(k));drawTake()});
+ drawSum();drawResult()}
+function drawRoomInfo(){const b=$('#roominfo'),gr=$('#guestrow');if(!b)return;b.textContent='';b.className='info';
+ const v=F.room.trim(),n=normRoom(v),r=S.rooms.find(x=>x.room===n);
+ if(!v){gr.hidden=true;return}
+ if(n!==v)b.append(el('div','mu',T('Room')+' '+n));
+ if(!r){b.append(el('div','warn',T('No TV is set up for this room. Check the number.')));gr.hidden=false;return}
+ if(r.guest){b.append(el('b','',(r.sal?r.sal+' ':'')+r.guest),r.lang?' · '+T(r.lang==='id'?'speaks Bahasa Indonesia':'speaks English'):null);gr.hidden=true}
+ else{b.append(el('span','mu',T('No guest checked in.')));gr.hidden=false}
+ if(r.dnd)b.append(el('div','warn',T('Do Not Disturb is on')))}
+function drawCats(){const cats=S.menu?S.menu.cats:[];if(F.cat!=='All'&&!cats.some(c=>c.n===F.cat))F.cat='All';
+ chips('#cats',[['All',T('All'),F.cat==='All'],...cats.map(c=>[c.n,LANG==='id'&&c.i?c.i:c.n,F.cat===c.n])],k=>{F.cat=k;drawCats();drawDishes()})}
+function visibleDishes(){if(!S.menu)return[];const q=F.q.trim().toLowerCase();   /* a search looks through the whole menu */
+ return S.menu.items.filter(i=>q?(i.name.toLowerCase().includes(q)||(i.nameId||'').toLowerCase().includes(q)):(F.cat==='All'||i.cat===F.cat))}
+function drawDishes(){const d=$('#dishes');if(!d)return;const had=focusKey(d);d.textContent='';
+ if(!S.menu){d.append(el('p','empty',T('There is no menu on the server yet. Start one in the menu editor.')));return}
+ const list=visibleDishes();if(!list.length){d.append(el('p','empty',T('No dishes match.')));return}
+ for(const i of list){const out=isOut(i.name),id=LANG==='id'&&i.nameId;
+  const b=btn('',()=>add(i.name),'dish',i.name);b.disabled=out;
+  const other=id?i.name:i.nameId;b.append(el('b','',(i.icon?i.icon+' ':'')+(id?i.nameId:i.name)),el('span','mu',other||''),el('span',out?'bad':'mu',out?T('Sold out'):rp(i.price)));d.append(b)}
+ restoreFocus(d,had)}
+function add(n){F.cart[n]=Math.min(50,(F.cart[n]||0)+1);F.err='';drawCart();drawSum()}
+function drawCart(){const c=$('#cart');if(!c)return;const had=focusKey(c);c.textContent='';
+ $('#refline').textContent=F.ref?T('Reference')+' '+F.ref.toUpperCase():'';
+ const e=Object.entries(F.cart);if(!e.length){c.append(el('p','empty',T('No dishes yet.')));return}
+ for(const[n,q]of e){const d=dish(n),bad=!d||isOut(n)||F.bad.includes(n);
+  const less=btn('−',()=>{if(--F.cart[n]<=0)delete F.cart[n];drawCart();drawSum()},'qb',n+'|-'),more=btn('+',()=>add(n),'qb',n+'|+');
+  less.setAttribute('aria-label',T('One less'));more.setAttribute('aria-label',T('One more'));
+  c.append(el('div','line'+(bad?' badl':''),less,el('b','qty',String(q)),more,el('span','nm',n,bad?el('span','bad',' · '+T(!d?'Not on the menu':'Sold out')):null),el('span','pr',d?rp(q*d.price):'')))}
+ restoreFocus(c,had)}
+function drawSum(){const s=$('#sum');if(!s)return;const t=totals(),has=Object.keys(F.cart).length;s.textContent='';
+ if(has){s.append(el('span','',T('Subtotal')),el('span','',rp(t.sub)));for(const[l,a]of t.ch)s.append(el('span','mu',T(l)),el('span','mu',rp(a)));s.append(el('span','t',T('Total')),el('span','t',rp(t.total)))}
+ $('#err').textContent=F.err;
+ const b=$('#send');b.textContent=F.busy?T('Sending…'):T('Send to the kitchen')+(has?' · '+rp(t.total):'');b.disabled=F.busy}
+function clearForm(){Object.assign(F,{room:'',guest:'',cart:{},notes:{},note:'',pay:'cash',q:'',wa:'',waMsg:null,ref:'',id:'',unsure:false,bad:[],err:''});
+ for(const k of['room','guest','note','watext','q']){const i=$('#'+k);if(i)i.value=''}}
+async function sendOrder(){
+ if(F.busy)return;F.err='';
+ const room=normRoom(F.room);if(room!==F.room){F.room=room;$('#room').value=room}
+ const items=Object.entries(F.cart).map(([name,qty])=>({name,qty}));
+ if(!room){F.err=T('Enter the room number.');drawSum();$('#room').focus();return}
+ if(!items.length){F.err=T('Add at least one dish.');drawSum();$('#q').focus();return}
+ const gone=items.filter(i=>!dish(i.name)||isOut(i.name)).map(i=>i.name);
+ if(gone.length){F.bad=gone;F.err=T('Remove the dishes that are sold out or no longer on the menu')+': '+gone.join(', ');drawCart();drawSum();return}
+ if(!F.id)F.id=F.source==='whatsapp'&&F.ref?F.ref:newId(F.source);   /* a WhatsApp order keeps the reference the guest's TV wrote in the message */
+ F.busy=true;drawSum();
+ const r=await post('/staff/api/orders/new',{id:F.id,room,source:F.source,payment:F.pay,items,notes:NOTES.filter(n=>F.notes[n]),note:F.note.trim(),guest:F.guest.trim(),eta:F.eta});
+ F.busy=false;
+ if(r.net){F.unsure=true;F.err=T('Not sent: no connection to the server. Try again.');drawSum();return}   /* it may have arrived: the next try sends the same reference */
+ if(r.s===200&&r.j.duplicate&&!F.unsure){F.result={dup:true,...r.j};drawResult();drawSum();$('#result').scrollIntoView({block:'nearest'});return}   /* entered before (the TV, or the same WhatsApp message twice): keep the form */
+ if(r.s===200){const t=totals();F.result={ref:F.id.toUpperCase(),room,guest:r.j.guest||'',due:r.j.due||'',total:r.j.total??t.total,pay:F.pay};
+  clearForm();drawTake();refresh();$('#result').scrollIntoView({block:'nearest'});return}
+ if(Array.isArray(r.j.soldOut)){F.bad=r.j.soldOut;F.err=T(r.j.error==='sold out'?'Sold out':'Not on the menu')+': '+r.j.soldOut.join(', ')+'. '+T('Remove it from the order.');drawCart();drawSum();refresh();return}
+ F.err=errTxt(r.j.error);drawSum()}
+function drawResult(){const b=$('#result');if(!b)return;const r=F.result;b.hidden=!r;b.textContent='';if(!r)return;
+ b.className='box result'+(r.dup?' dup':'');
+ if(r.dup)b.append(el('h2','','⚠ '+T('Already entered')),
+  el('p','',T('Reference')+' '+String(r.id||'').toUpperCase()+' · '+T('Room')+' '+r.room+' · '+T('at')+' '+hm(r.at)+' · '+(r.source==='tv'?T("sent from the guest's TV"):T('by')+' '+who(r.by)+' ('+T(SRC[r.source]||r.source)+')')),
+  el('p','',T('Not added again.')));
+ else b.append(el('h2','','✓ '+T('Sent to the kitchen')),el('p','pay big',T('Tell the guest: arriving around')+' '+(r.due?hm(r.due):'—')),
+  el('p','',T('Reference')+' '+r.ref+' · '+T('Room')+' '+r.room+(r.guest?' · '+r.guest:'')),el('p','',T('Total')+' '+rp(r.total)+' · '+T(PAYN[r.pay]||r.pay)));
+ b.append(btn(T('OK'),()=>{F.result=null;drawResult()}))}
+
+/* the message the guest's TV writes for WhatsApp:  Room service, Room 0516 (Name) / 2x Tofu Salad / Notes: No spice / Total … / Pay: Cash on delivery / Ref O… */
+const findDish=n=>{const x=n.toLowerCase();return S.menu?S.menu.items.find(i=>i.name.toLowerCase()===x||(i.nameId&&i.nameId.toLowerCase()===x)):null};
+function parseWa(txt){
+ const o={room:'',guest:'',items:[],unknown:[],notes:[],note:'',pay:'',payWarn:'',ref:'',transfer:false};
+ for(const l of String(txt||'').replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean)){let m;
+  if(!o.room&&(m=/\bRoom\s+(?=[A-Za-z._-]*\d)([A-Za-z0-9._-]{1,20})(?:\s*\(([^)]{1,60})\))?/i.exec(l))){   /* a room number has a digit: skips the "Room service" of "Room service, Room 0516" */o.room=m[1];if(m[2])o.guest=m[2].trim();if(/transfer/i.test(l))o.transfer=true;continue}
+  if((m=/^(\d{1,2})\s*[x×]\s*(.+)$/i.exec(l))){const q=+m[1],d=findDish(m[2].trim());if(d&&q>0)o.items.push([d.name,Math.min(50,q)]);else o.unknown.push(m[2].trim());continue}
+  if((m=/^Notes?\s*:\s*(.+)$/i.exec(l))){for(const part of m[1].split(/,\s*/)){const p=part.trim(),k=NOTES.find(n=>n.toLowerCase()===p.toLowerCase());if(k)o.notes.push(k);else if(p)o.note=(o.note?o.note+', ':'')+p}continue}
+  if((m=/^Pay\s*:\s*(.+)$/i.exec(l))){const v=m[1].toLowerCase();o.pay=/charge to room/.test(v)?'bill':/^cash/.test(v)?'cash':/^credit/.test(v)?'credit':/^debit/.test(v)?'debit':/^qris/.test(v)?'qris':'';
+   if(!o.pay)o.payWarn=m[1].replace(/\s*\(please send the payment link\)/i,'').trim();continue}
+  if((m=/\bRef\s+([A-Za-z0-9]{6,40})\b/i.exec(l))){o.ref=m[1].toLowerCase();continue}
+  if(/transfer/i.test(l))o.transfer=true}
+ return o}
+function fillWa(){const t=$('#watext').value;F.wa=t;
+ if(!t.trim()){F.waMsg={warn:[T('Paste a message first.')]};drawWaRes();return}
+ const m=parseWa(t),warn=[];
+ if(m.transfer&&!m.items.length){F.waMsg={warn:[T('Airport transfers are not taken on this page yet.')]};drawWaRes();return}
+ F.room=m.room?normRoom(m.room):'';$('#room').value=F.room;if(!m.room)warn.push(T('This message has no room number.'));   /* a new message replaces the form completely: */
+ F.guest=m.guest;$('#guest').value=m.guest;                                                                                   /* nothing of the previous one may stay behind */
+ F.cart={};for(const[n,q]of m.items)F.cart[n]=Math.min(50,(F.cart[n]||0)+q);if(!m.items.length)warn.push(T('No dishes found in the message.'));
+ if(m.unknown.length)warn.push(T('Not on the menu')+': '+m.unknown.join(', ')+' ('+T('left out')+')');
+ F.notes={};for(const n of m.notes)F.notes[n]=true;F.note=m.note;$('#note').value=m.note;
+ F.pay=m.pay||'cash';if(!m.pay&&m.payWarn)warn.push(T('The guest asked to pay with')+' '+m.payWarn+': '+T('send the payment link yourself, or choose another payment.'));
+ F.ref=m.ref;F.id=m.ref;F.unsure=false;F.bad=[];F.err='';
+ const n=m.items.reduce((a,x)=>a+x[1],0);
+ F.waMsg={ok:n?T('Filled in')+': '+T('Room')+' '+(F.room||'?')+' · '+n+' '+T('dishes')+(m.ref?' · '+T('Reference')+' '+m.ref.toUpperCase():'')+'. '+T('Check them, then send.'):'',warn};
+ drawTake()}
+function drawWaRes(){const o=$('#wares');if(!o)return;o.textContent='';const m=F.waMsg;if(!m)return;
+ if(m.ok)o.append(el('div','okt',m.ok));for(const w of m.warn||[])o.append(el('div','warn',w))}
+
+/* ---------- Orders: confirm or decline ---------- */
+const byAt=(a,b)=>a.at<b.at?-1:1,byDue=(a,b)=>(a.due||a.at)<(b.due||b.at)?-1:1,byNew=(a,b)=>a.updated<b.updated?1:-1;
+const redrawInc=()=>{sigInc='';drawInc()},redrawDel=()=>{sigDel='';drawDel()};
+function drawInc(){const p=$('#inc');if(!p||busyInput(p))return;   /* never redraw under someone typing a reason */
+ const sig=JSON.stringify([LANG,Math.floor(Date.now()/30000),S.orders,UI]);if(sig===sigInc)return;sigInc=sig;
+ const had=focusKey(p);p.textContent='';
+ const wait=S.orders.filter(needsOk).sort(byAt),prog=S.orders.filter(o=>open(o)&&o.due).sort(byDue),fin=S.orders.filter(o=>!open(o)).sort(byNew);
+ const b1=box(el('h2','',T('Needs confirming'),el('span','badge',wait.length?String(wait.length):null)));if(!wait.length)b1.append(el('p','empty',T('Nothing waiting.')));for(const o of wait)b1.append(card(o,true));
+ const b2=box(el('h2','',T('In progress')));if(!prog.length)b2.append(el('p','empty',T('Nothing in progress.')));for(const o of prog)b2.append(card(o,false));
+ const b3=box(el('h2','',T('Finished in the last 3 hours')));if(!fin.length)b3.append(el('p','empty',T('Nothing yet.')));for(const o of fin)b3.append(finRow(o));
+ p.append(b1,b2,b3);restoreFocus(p,had)}
+function lateBy(o){return o.due&&open(o)&&Date.now()>Date.parse(o.due)?Math.round((Date.now()-Date.parse(o.due))/60000):0}
+function head(o,big){return el('div','top',big?el('span','huge',o.room):el('span','room',el('small','',T('Room')+' '),o.room),o.guest?el('b','',o.guest):null,el('span','src',T(SRC[o.source]||o.source)),el('span','when',agoTxt(o.at)))}
+function body(c,o){for(const i of o.items)c.append(el('div','it',el('i','',i.qty+'×'),i.name));if(o.notes&&o.notes.length)c.append(el('div','note','⚠ '+o.notes.map(n=>T(n)).join(' · ')))}
+function card(o,confirm){const late=lateBy(o),c=el('div','card '+(confirm?'new':late?'late':'ok'));c.dataset.id=o.id;
+ c.append(head(o));body(c,o);
+ c.append(el('div','pay mu',T(PAYN[o.payment]||o.payment)+' · '+rp(o.total)+' · '+T('Ref')+' '+o.id.toUpperCase()));
+ c.append(el('div','',el('b','',T(ST[o.status]||o.status)),o.due?' · '+T('Arriving around')+' '+hm(o.due):null,late?el('b','bad',' · '+T('late by')+' '+late+' '+T('min')):null));
+ if(confirm){const r=el('div','row',el('span','lbl',T('Confirm, arrives in')));for(const n of ETAS)r.append(btn(n+' '+T('min'),()=>accept(o.id,n),'g',o.id+'|eta'+n));
+  r.append(btn(T('Decline…'),()=>{UI.dec[o.id]=!UI.dec[o.id];redrawInc()},'x',o.id+'|dec'));c.append(r)}
+ else{c.append(el('div','row',btn(T('Change time'),()=>{UI.chg[o.id]=!UI.chg[o.id];redrawInc()},'',o.id+'|chg'),btn(T('Cancel…'),()=>{UI.dec[o.id]=!UI.dec[o.id];redrawInc()},'x',o.id+'|dec')));
+  if(UI.chg[o.id]){const r=el('div','row');for(const n of ETAS)r.append(btn(n+' '+T('min'),()=>{UI.chg[o.id]=false;accept(o.id,n)},'g',o.id+'|chg'+n));c.append(r)}}
+ if(UI.dec[o.id])c.append(declinePanel(o));
+ return c}
+function declinePanel(o){const d=el('div','dec',el('p','mu',T('Why? The guest sees this on the TV.')));
+ const ch=el('div','chips');for(const[l,stored]of REASONS)ch.append(btn(T(l),()=>{UI.why[o.id]=UI.why[o.id]===stored?'':stored;UI.other[o.id]='';redrawInc()},UI.why[o.id]===stored?'on':'',o.id+'|r'+stored));
+ const go=btn(T('Decline order'),()=>decline(o.id,(UI.other[o.id]||'').trim()||UI.why[o.id]),'x',o.id+'|go');
+ const inp=el('input');inp.placeholder=T('Other reason');inp.maxLength=120;inp.value=UI.other[o.id]||'';
+ inp.oninput=()=>{UI.other[o.id]=inp.value;if(inp.value.trim())UI.why[o.id]='';go.disabled=!(UI.why[o.id]||inp.value.trim())};
+ go.disabled=!(UI.why[o.id]||(UI.other[o.id]||'').trim());
+ d.append(ch,inp,el('div','row',go,btn(T('Keep the order'),()=>{UI.dec[o.id]=false;redrawInc()},'',o.id+'|keep')));return d}
+function finRow(o){return el('div','fin',el('b','',T('Room')+' '+o.room),el('span','',o.items.map(i=>i.qty+'× '+i.name).join(', ')),
+ el('span',o.status==='cancelled'?'bad':'okt',T(ST[o.status]||o.status)+(o.reason?': '+reasonTxt(o.reason):'')),
+ o.collected?el('span','mu',T('Paid')+': '+T(PAYN[o.collected.method]||o.collected.method)):null,el('span','mu',rp(o.total)+' · '+hm(o.updated)))}
+async function act(id,what,body,ok){const r=await post('/staff/api/orders/'+id+'/'+what,body);
+ if(r.net){toast(T('Not sent: no connection to the server. Try again.'));return false}
+ if(r.s!==200){toast(errTxt(r.j.error));refresh();return false}
+ toast(ok);await refresh();return true}
+const accept=(id,n)=>act(id,'accept',{eta:n},T('Confirmed')+' · '+n+' '+T('min'));
+async function decline(id,reason){if(!reason)return;if(await act(id,'decline',{reason},T('Declined'))){delete UI.dec[id];delete UI.why[id];delete UI.other[id];redrawInc()}}
+
+/* ---------- Delivery (runners) ---------- */
+function collectTxt(o){
+ if(o.online)return o.paymentStatus==='paid'?[T('Paid online')+' · '+rp(o.total),'pay okt']:[T('Online payment not received yet: ask the guest')+' · '+rp(o.total),'pay warn'];
+ if(o.payment==='bill')return[T('Charge to room: the guest signs, nothing to collect'),'pay mu'];
+ return[T('Collect')+' '+rp(o.total)+' · '+T(o.payment==='cash'?'Cash':o.payment==='qris'?'QRIS':'Card machine'),'pay big']}
+function drawDel(){const p=$('#del');if(!p||busyInput(p))return;
+ const sig=JSON.stringify([LANG,Math.floor(Date.now()/30000),S.orders,UI.dlv,S.role]);if(sig===sigDel)return;sigDel=sig;
+ const had=focusKey(p);p.textContent='';
+ const rd=S.orders.filter(o=>o.status==='ready').sort(byAt),up=S.orders.filter(o=>o.status==='new'||o.status==='preparing').sort(byDue),dn=S.orders.filter(o=>o.status==='delivered').sort(byNew);
+ const b1=box(el('h2','',T('Ready to take up'),el('span','badge',rd.length?String(rd.length):null)));if(!rd.length)b1.append(el('p','empty',T('Nothing ready yet.')));for(const o of rd)b1.append(dcard(o));
+ const b2=box(el('h2','',T('Being prepared')));if(!up.length)b2.append(el('p','empty',T('Nothing in the kitchen.')));
+ for(const o of up)b2.append(el('div','fin',el('b','',T('Room')+' '+o.room),el('span','',o.items.map(i=>i.qty+'× '+i.name).join(', ')),el('span','mu',T(ST[o.status])+(o.due?' · '+T('Arriving around')+' '+hm(o.due):''))));
+ const b3=box(el('h2','',T('Delivered in the last 3 hours')));if(!dn.length)b3.append(el('p','empty',T('Nothing yet.')));for(const o of dn)b3.append(finRow(o));
+ p.append(b1,b2,b3);restoreFocus(p,had)}
+function dcard(o){const late=lateBy(o),c=el('div','card '+(late?'late':'ok'));c.dataset.id=o.id;
+ c.append(head(o,true));body(c,o);
+ const[t,cl]=collectTxt(o);c.append(el('div',cl,t));
+ if(o.due)c.append(el('div','mu',T('Arriving around')+' '+hm(o.due)+(late?' · '+T('late by')+' '+late+' '+T('min'):'')));
+ const m=UI.dlv[o.id];
+ if(m===undefined)c.append(el('div','row',btn('✓ '+T('Delivered'),()=>{
+   if(o.payment==='bill')return delivered(o.id,'bill');              /* nothing to collect */
+   if(o.online&&o.paymentStatus==='paid')return delivered(o.id,'');
+   UI.dlv[o.id]=PAYS.some(p=>p[0]===o.payment)?o.payment:'cash';redrawDel()},'g grow big',o.id+'|dl')));
+ else{const ch=el('div','chips');for(const[k,l]of PAYS)ch.append(btn(T(l),()=>{UI.dlv[o.id]=k;redrawDel()},m===k?'on':'',o.id+'|m'+k));
+  c.append(el('p','lbl',T('How did the guest pay?')),ch,el('div','row',btn(T('Confirm delivered'),()=>delivered(o.id,UI.dlv[o.id]),'g grow',o.id+'|ok'),btn(T('Back'),()=>{delete UI.dlv[o.id];redrawDel()},'',o.id+'|back')))}
+ return c}
+async function delivered(id,m){if(await act(id,'delivered',{collected:m||''},T('Marked delivered'))){delete UI.dlv[id];redrawDel()}}
+
+/* ---------- start ---------- */
+$('#snd').onclick=()=>{sound=!sound;store('snd',sound?'1':'0');if(sound)beep();draw()};
+$('#lng').onclick=()=>{LANG=LANG==='id'?'en':'id';store('lang',LANG);sigTake='';sigInc='';sigDel='';if(ready&&S.role!=='kitchen')buildTake();draw()};
+for(const id of['inc','del'])$('#'+id).addEventListener('click',e=>{const a=document.activeElement;   /* a button pressed: the typing is over, so the list may redraw again */
+ if(e.target.closest('button')&&a&&a.matches&&a.matches('input,textarea')&&e.currentTarget.contains(a))a.blur()},true);
+const tick=()=>{$('#clock').textContent=HM.format(new Date())};tick();setInterval(tick,10000);
+setInterval(()=>{if(ready&&S.role!=='kitchen'&&S.orders.some(needsOk)&&Date.now()-lastBeep>30000)beep()},5000);   /* remind every 30 s while an order waits */
+refresh();setInterval(refresh,5000);
+</script>
+</body></html>

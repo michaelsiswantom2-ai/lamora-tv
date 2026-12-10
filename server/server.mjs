@@ -284,7 +284,9 @@ async function tvRoute(req, res, url) {
     if (db.staysOn && !sid) return send(200, { orders: [], requests: [] });
     const mine = x => x.room === room && (sid ? x.stay === sid : Date.parse(x.at) >= since);
     const orders = db.orders.filter(mine).slice(-8).reverse().map(o => ({ id: o.id, at: o.at, type: o.type, status: o.status, total: o.total, pay: o.paymentStatus,
-      ...(o.type === 'food' ? { items: o.items.map(i => ({ name: i.name, qty: i.qty })), ...(o.due && ['new', 'preparing', 'ready'].includes(o.status) ? { due: o.due } : {}) } : { dest: o.dest, date: o.date, time: o.time, pax: o.pax }) }));
+      ...(due(o) && ['new', 'preparing', 'ready'].includes(o.status) ? { due: due(o) } : {}),   // the time the guest was promised (the kitchen's, else the order taker's)
+      ...(o.status === 'cancelled' && o.reason ? { reason: o.reason } : {}),
+      ...(o.type === 'food' ? { items: o.items.map(i => ({ name: i.name, qty: i.qty })) } : { dest: o.dest, date: o.date, time: o.time, pax: o.pax }) }));
     const requests = db.requests.filter(mine).slice(-8).reverse().map(q => ({ id: q.id, at: q.at, title: q.title, text: q.text, status: q.status }));
     return send(200, { orders, requests });
   }
@@ -337,7 +339,8 @@ function setStatus(r, status) {
 function kitchenState() {
   const t = Date.now(), day = hotelDay(now());
   const food = db.orders.filter(o => o.type === 'food');
-  const view = o => ({ id: o.id, at: o.at, room: o.room, items: o.items, notes: o.notes || [], status: o.status, payment: o.payment, paymentStatus: o.paymentStatus, total: o.total, times: o.times || {}, due: o.due || null, print: o.print ? o.print.status : null });
+  const view = o => ({ id: o.id, at: o.at, room: o.room, items: o.items, notes: o.notes || [], status: o.status, payment: o.payment, paymentStatus: o.paymentStatus, total: o.total, times: o.times || {},
+    source: o.source || 'tv', due: due(o) || null, print: o.print ? o.print.status : null });
   const active = food.filter(o => ['new', 'preparing', 'ready'].includes(o.status));
   const recent = food.filter(o => ['delivered', 'cancelled'].includes(o.status) && t - Date.parse(o.updated || o.at) < 3 * 3600e3).slice(-30);
   const today = food.filter(o => hotelDay(o.at) === day);
@@ -351,6 +354,64 @@ function kitchenState() {
 }
 
 const knownRooms = () => new Set([...tokens.values(), ...Object.keys(db.rooms), ...Object.keys(db.tvs)]);
+
+// ---------- room-service order taking (/staff/orders) ----------
+// Orders a guest gives by phone, WhatsApp or at the desk are typed in by the order taker and become ordinary orders: priced from the
+// server's menu with the same service charge and tax, shown on the kitchen board, the room charges and the report, and in the guest's
+// "My orders" on the TV (stamped with the stay). The order taker confirms each order with a waiting time (the TV shows "arriving around
+// 13:25") or declines it with a reason (shown on the TV). Runners mark it delivered and record the payment collected at the door.
+const STAFF_PAY = new Set(['cash', 'credit', 'debit', 'bill', 'qris']);      // paid at the room or on the bill (QRIS: the runner brings the QR stand)
+const SOURCES = new Set(['phone', 'whatsapp', 'desk']);
+// The time the guest was promised. The kitchen's (START with a time, +10 min: o.due) when it set one, else the order taker's confirmation
+// (o.ack). Confirming again on /staff/orders replaces the kitchen's time; the kitchen moving a ticket back to NEW brings the order taker's back.
+const due = o => o.due || (o.ack ? new Date(Date.parse(o.ack.at) + o.ack.eta * 60000).toISOString() : '');
+function takingState(role) {
+  const t = Date.now(), names = role !== 'kitchen';                         // the kitchen login (runners) sees room numbers, never guest names
+  const food = db.orders.filter(o => o.type === 'food');
+  const open = food.filter(o => ['new', 'preparing', 'ready'].includes(o.status));
+  const done = food.filter(o => ['delivered', 'cancelled'].includes(o.status) && t - Date.parse(o.updated || o.at) < 3 * 3600e3).slice(-40);
+  const stayGuest = o => { const st = (db.rooms[o.room] || {}).stay; return st && o.stay && st.id === o.stay ? st.guest : ''; };   // a TV that did not know the name
+  const view = o => ({ id: o.id, at: o.at, room: o.room, ...(names ? { guest: o.guest || stayGuest(o) } : {}), source: o.source || 'tv', by: o.by || '', items: o.items, notes: o.notes || [],
+    status: o.status, payment: o.payment, paymentStatus: o.paymentStatus, online: !!o.online, sub: o.sub, charges: o.charges || [], total: o.total, times: o.times || {},
+    ack: o.ack || null, due: due(o), reason: o.reason || '', collected: o.collected || null, updated: o.updated || o.at });
+  const st = { role, now: now(), orders: open.concat(done).map(view) };
+  if (!names) return st;
+  const menu = menuStore.current();
+  return { ...st, soldout: db.soldout, staysOn: !!db.staysOn,
+    menu: menu ? { rev: menu.rev, cats: menu.cats.filter(c => menu.items.some(i => i.cat === c.n && !i.hidden)), charges: menu.charges,
+      items: menu.items.filter(i => !i.hidden).map(i => ({ name: i.name, nameId: i.nameId, cat: i.cat, price: i.price, icon: i.icon })) } : null,
+    rooms: [...knownRooms()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(room => {
+      const r = db.rooms[room] || {}; return { room, guest: r.stay ? r.stay.guest : '', sal: r.stay ? r.stay.sal || '' : '', lang: r.stay ? r.stay.lang || '' : '', dnd: !!r.dnd };
+    }) };
+}
+// an order typed in by the order taker; answers [http code, body]
+function staffOrder(o, role) {
+  if (!validId(o.id)) return [400, { error: 'bad id' }];
+  const old = db.orders.find(x => x.id === o.id);                           // a retry, or the same WhatsApp message entered twice (its reference is the id)
+  if (old) return [200, { id: old.id, duplicate: true, at: old.at, by: old.by || 'TV', source: old.source || 'tv', room: old.room, guest: old.guest || '', status: old.status, total: old.total, due: due(old) }];
+  const room = str(o.room, 20);
+  if (!/^[A-Za-z0-9._-]{1,20}$/.test(room)) return [400, { error: 'Enter the room number.' }];
+  if (!SOURCES.has(o.source)) return [400, { error: 'Say how the guest ordered: phone, WhatsApp or at the desk.' }];
+  const pay = str(o.payment, 20);
+  if (!STAFF_PAY.has(pay)) return [400, { error: 'Choose how the guest pays.' }];
+  if (!menuStore.current()) return [409, { error: 'There is no menu on the server yet. Start one in the menu editor.' }];
+  const items = Array.isArray(o.items) ? o.items.map(i => ({ name: i && i.name, qty: i && i.qty })) : [];
+  const pr = priceFood({ items });
+  if (pr.error) return [pr.status || 400, pr.soldOut ? { error: 'not on the menu', soldOut: pr.soldOut } : { error: pr.error === 'no items' ? 'Add at least one dish.' : pr.error }];
+  const out = pr.items.filter(i => db.soldout.includes(i.name)).map(i => i.name);
+  if (out.length) return [409, { error: 'sold out', soldOut: out }];
+  let eta = null;
+  if (o.eta !== undefined && o.eta !== null) { eta = int(o.eta, 5, 240); if (eta === null) return [400, { error: 'The waiting time must be 5 to 240 minutes.' }]; }
+  const stay = (db.rooms[room] || {}).stay || null;
+  const notes = (Array.isArray(o.notes) ? o.notes : []).slice(0, 6).map(x => str(x, 40)).filter(Boolean);
+  const note = str(o.note, 120); if (note) notes.push(note);
+  const at = now();
+  const rec = { id: o.id, at, room, stay: stay ? stay.id : '', guest: stay ? stay.guest : str(o.guest, 60), type: 'food', payment: pay, online: false, status: 'new', paymentStatus: 'n/a',
+    source: o.source, by: role, items: pr.items, notes, sub: pr.sub, charges: pr.charges, total: pr.total, ...(eta ? { ack: { at, by: role, eta } } : {}) };
+  db.orders.push(rec); save();
+  printOrder(rec);                                   // the kitchen printer, as for a TV order (not awaited)
+  return [200, { id: rec.id, status: rec.status, items: rec.items, sub: rec.sub, charges: rec.charges, total: rec.total, due: due(rec), guest: rec.guest }];
+}
 const audit = (by, what) => { db.audit.push({ at: now(), by, what: str(what, 200) }); if (db.audit.length > 500) db.audit = db.audit.slice(-500); };
 function roomsView() {
   const t = Date.now(), openO = {}, openR = {};
@@ -385,14 +446,14 @@ async function staffRoute(req, res, url) {
       const r = db.orders.find(x => x.id === m[1] && x.type === 'food'); if (!r) return json(res, 404, { error: 'not found' });
       if (!STATUSES.includes(o.status)) return json(res, 400, { error: 'bad status' });
       // The cook promises a time when they start (readyIn, minutes from now) and can push it back (later, minutes added);
-      // the guest's TV shows it as "arriving about 19:40". Back to NEW forgets the promise.
+      // the guest's TV shows it as "arriving about 19:40". Back to NEW forgets the kitchen's time (an order taker's confirmed time, if any, stands again).
       const readyIn = o.readyIn === undefined ? null : int(o.readyIn, 5, 120), later = o.later === undefined ? null : int(o.later, 5, 60);
       if ((o.readyIn !== undefined && readyIn === null) || (o.later !== undefined && later === null)) return json(res, 400, { error: 'bad time' });
       if ((readyIn || later) && o.status !== 'preparing') return json(res, 400, { error: 'a time goes with preparing' });
       if (r.status !== o.status) setStatus(r, o.status);
       if (o.status === 'new') delete r.due;
       if (readyIn) r.due = new Date(Date.now() + readyIn * 60000).toISOString();
-      if (later) r.due = new Date(Math.max(Date.now(), Date.parse(r.due || 0) || 0) + later * 60000).toISOString();
+      if (later) r.due = new Date(Math.max(Date.now(), Date.parse(due(r) || 0) || 0) + later * 60000).toISOString();
       save(); await pmsPost(r);
       return json(res, 200, { ok: true });
     }
@@ -434,6 +495,43 @@ async function staffRoute(req, res, url) {
       return json(res, 200, { ...state(), ...(r.unchanged ? { unchanged: true } : {}) });
     }
     return json(res, 404, { error: 'not found' });
+  }
+  // ----- room-service order taking: staff and F&B take, confirm and decline orders; the kitchen login opens the delivery list only -----
+  if (p === '/staff/orders' || p === '/staff/orders/' || p === '/staff/api/orders' || p === '/staff/api/orders/new' || /^\/staff\/api\/orders\/[a-z0-9]{6,40}\/(accept|decline|delivered)$/.test(p)) {
+    const taker = role === 'staff' || role === 'fnb';
+    if (req.method === 'GET' && (p === '/staff/orders' || p === '/staff/orders/')) { res.writeHead(200, PAGE_HEADERS); return res.end(fs.readFileSync(path.join(HERE, 'orders.html'))); }
+    if (req.method === 'GET' && p === '/staff/api/orders') return json(res, 200, takingState(role));
+    if (req.method !== 'POST') return json(res, 404, { error: 'not found' });
+    if (req.headers['x-staff'] !== '1' || !/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 400, { error: 'bad request' });
+    const o = await body(req);
+    if (p === '/staff/api/orders/new') {
+      if (!taker) return json(res, 403, { error: 'the kitchen login can only mark orders delivered' });
+      const [code, b] = staffOrder(o, role); return json(res, code, b);
+    }
+    const [, id, act] = /^\/staff\/api\/orders\/([a-z0-9]{6,40})\/(accept|decline|delivered)$/.exec(p);
+    const r = db.orders.find(x => x.id === id && x.type === 'food'); if (!r) return json(res, 404, { error: 'This order no longer exists.' });
+    if (act !== 'delivered' && !taker) return json(res, 403, { error: 'the kitchen login can only mark orders delivered' });
+    if (act === 'accept') {
+      if (r.status === 'cancelled' || r.status === 'delivered') return json(res, 409, { error: 'This order is already ' + r.status + '.' });
+      const eta = int(o.eta, 5, 240); if (eta === null) return json(res, 400, { error: 'The waiting time must be 5 to 240 minutes.' });
+      r.ack = { at: now(), by: role, eta }; delete r.due; r.updated = now(); save();
+      return json(res, 200, { ok: true, due: due(r) });
+    }
+    if (act === 'decline') {
+      if (r.status === 'cancelled' || r.status === 'delivered') return json(res, 409, { error: 'This order is already ' + r.status + '.' });
+      const reason = str(o.reason, 120); if (!reason) return json(res, 400, { error: 'Give a reason: the guest sees it on the TV.' });
+      setStatus(r, 'cancelled'); r.reason = reason; r.declinedBy = role; save();
+      return json(res, 200, { ok: true });
+    }
+    if (r.status === 'cancelled') return json(res, 409, { error: 'This order was cancelled.' });   // delivered: runners, the kitchen login included
+    const m = o.collected === undefined || o.collected === null || o.collected === '' ? '' : str(o.collected, 20);
+    if (m && !STAFF_PAY.has(m)) return json(res, 400, { error: 'bad payment method' });
+    if (r.status !== 'delivered') {
+      setStatus(r, 'delivered');
+      if (m) { r.collected = { at: now(), by: role, method: m }; if (m !== 'bill') r.paymentStatus = 'paid'; }
+      save(); await pmsPost(r);
+    }
+    return json(res, 200, { ok: true });
   }
   if (role !== 'staff') return json(res, 403, { error: 'the kitchen login only opens the kitchen board' });
 
@@ -586,7 +684,7 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 15000;
 server.listen(PORT, HOST, () => {
   housekeeping();
-  console.log(`Lamora TV server on http://${HOST}:${PORT}  (staff page: /staff, rooms: /staff/rooms, kitchen board: /staff/kitchen, menu editor: /staff/menu, hotel content: /staff/content, data in ${DATA})`);
+  console.log(`Lamora TV server on http://${HOST}:${PORT}  (staff page: /staff, room-service orders: /staff/orders, rooms: /staff/rooms, kitchen board: /staff/kitchen, menu editor: /staff/menu, hotel content: /staff/content, data in ${DATA})`);
   console.log('  ' + (KITCHEN_PASSWORD ? "kitchen login: user 'kitchen' (board only)" : 'kitchen login: off (set KITCHEN_PASSWORD for a separate kitchen password)') + ' · ' + (pms ? 'PMS posting: data/pms.mjs' : 'PMS posting: off (charge-to-room list in /staff/api/charges.csv)') + ' · ' + (printer ? 'kitchen printer: ' + printer.state.addr : 'kitchen printer: off (set KITCHEN_PRINTER to print each order)'));
   console.log('  ' + (FNB_PASSWORD ? "F&B login: user 'fnb' (menu editor at /staff/menu + kitchen board)" : 'F&B login: off (set FNB_PASSWORD so the F&B team can edit the menu without the staff password)') + ' · menu: ' + (menuStore.hasMenu() ? 'data/menu.json (rev ' + menuStore.current().rev + ')' : 'none yet (start one at /staff/menu)'));
   for (const l of feeds.summary()) console.log('  ' + l);

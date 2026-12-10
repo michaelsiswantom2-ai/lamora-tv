@@ -150,6 +150,15 @@ from a phone, tablet or PC. Nobody edits `CONFIG` or rebuilds the app for a pric
 - Pictures are public files (`/menu-img/<name>.jpg`, named from their content, cached for a year): an `<img>` cannot send the TV's token. Do not put anything private in a dish photo.
 - Not covered by the menu editor: the service charge and tax rates. Kitchen hours, the hotel facts and the airport-transfer prices are on the hotel content page below.
 
+## Room-service orders by phone, WhatsApp or at the desk, and the runners' list
+`https://<your server>/staff/orders` is the page for whoever answers the room-service phone and WhatsApp, on a desk computer, a tablet or a phone (English or Bahasa Indonesia).
+- **Take an order:** room number, dishes from the server's menu, kitchen notes, payment and the waiting time to tell the guest. It reaches the kitchen board, the room charges, the report and the guest's TV like a TV order.
+- **WhatsApp:** when a TV cannot reach the server it hands the guest a WhatsApp message with a reference. Paste it and the page fills in the order with the same reference, so it can never be entered twice.
+- **Orders:** orders placed on the TVs wait to be confirmed: **Confirm** with a waiting time (the guest's TV says when it will arrive) or **Decline** with a reason (the guest sees it).
+  The kitchen board's START keeps that time or sets a new one, and the guest's TV always shows the latest; an order the kitchen already started with a time no longer waits here.
+- **Delivery:** the runners' list on their phones (login `kitchen`, no guest names): what is ready, what to collect at the door, and "Delivered" with how the guest paid.
+- Logins: `staff` or `fnb` for taking and confirming orders. Details and the API: `server/README.md`.
+
 ## Hotel content: name, logo, Wi-Fi, promotions, Hotel Info, transfer prices (no coding)
 `https://<your server>/staff/content`, staff login. The hotel name, logo, contacts, Wi-Fi details, welcome message, breakfast and kitchen hours, the **promotions** on the home screen
 the **Hotel Info** tabs and the **airport and station transfer prices** (which the server then bills) are edited here, in English and (optionally) Indonesian, and reach every TV within
@@ -231,9 +240,9 @@ server cannot be reached, the TV falls back to the bundled page.
 GitHub runs the same suite on every pull request and every push to `main`, and builds a test APK (`.github/workflows/ci.yml`; TESTING.md, part A).
 It builds, checks the placeholder guard, and then runs, in a headless browser at 1366×768 and 1024×576@1.334 (D-pad only, English and Indonesian): layout and focus, orders and payments, the WhatsApp route and the WhatsApp **fallback** when the server is unreachable,
 transfers, requests, **wake-up call**, **My orders** and its status messages, language, Do Not Disturb, rating, Wi-Fi and the idle screens. It also tests, against the real server code: the weather / flights / trains feeds, the kitchen board,
-the **menu editor** (server rules, photo upload, undo, the page on a desktop and a phone, the TV reading the menu and photos and keeping the last menu), **guest stays** (check-in/out, PMS in-house import, what each TV is told, privacy of `/my`, `REQUIRE_STAY`,
+the **menu editor** (server rules, photo upload, undo, the page on a desktop and a phone, the TV reading the menu and photos and keeping the last menu), **room-service order taking** (phone, WhatsApp and desk orders, confirming and declining, the runners' list, the page at five screen sizes from a phone to a desk computer, with the TV's own WhatsApp message), **guest stays** (check-in/out, PMS in-house import, what each TV is told, privacy of `/my`, `REQUIRE_STAY`,
 audit trail, restart, daily backups), the Rooms page in a browser with a TV greeting, forgetting and reloading by itself, the check-out sign-out chain (server → `signout-worker.sh` → `checkout.sh` → a stand-in `adb`), and the laptop demo (`npm run demo`). It finishes by compiling the Java shell.
-Last full run (2026-12-03, from a fresh copy with only `npm ci`, and on GitHub): 24 steps, all green, about 930 checks. GitHub also installs and
+Last full run (2026-12-04, and on GitHub): 26 steps, all green, about 1,070 checks. GitHub also installs and
 opens the debug and release APKs on Android TV 11 and 14 emulators (`verify_tv_emulator.py`).
 
 What it **cannot** do: measure speed or memory on the real TV (use `tools/check-tv.sh` and PILOT.md); prove the `adb` sign-out of Netflix / YouTube / Spotify / Prime on a real A32

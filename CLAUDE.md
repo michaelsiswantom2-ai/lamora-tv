@@ -1,6 +1,6 @@
 # CLAUDE.md: Lamora TV (hotel Google TV launcher)
 
-Handoff for engineers and Claude Code. Read this first; details live in the docs listed at the end. State as of **2026-12-03, version 1.4**.
+Handoff for engineers and Claude Code. Read this first; details live in the docs listed at the end. State as of **2026-12-04, version 1.4** (with room-service order taking).
 
 ## What this is
 A guest-room TV system for **Lamora Sagan Yogyakarta** (a hotel in Yogyakarta, Indonesia; owner: Michael). It replaces a paid
@@ -11,7 +11,7 @@ Three parts in one repo:
 1. **TV app** (`app/`): a small Java Android TV app. It is a full-screen WebView that can be the TV's Home screen, with a `window.Android` bridge.
 2. **TV page** (`web/index.html`): one HTML file (UI, logic, CONFIG, translations). The build inlines it into the APK.
 3. **Reference server** (`server/`): Node with **no dependencies**. It handles orders, requests, the staff page, kitchen board, menu editor,
-   hotel content editor, front desk (guest stays), feeds (weather, flights, trains) and messages to rooms.
+   hotel content editor, front desk (guest stays), room-service order taking (phone, WhatsApp, desk, and the runners' list), feeds (weather, flights, trains) and messages to rooms.
 
 **Target hardware (hard constraint):** Xiaomi A32 Google TVs with 1–1.5 GB RAM and 8 GB flash, **1366×768**, **D-pad remote only**
 (no mouse, no touch, no keyboard). Everything is judged against that budget: one small page, no frameworks, no web fonts, no DOM storage,
@@ -25,7 +25,7 @@ sizes everything in `vw`, and `verify.py` checks layout at 1366×768, 1024×576@
 npm install                     # esbuild (the page build); package-lock.json is committed
 npm run build:dev               # web/index.html -> app/src/main/assets/index.html, placeholders allowed (test build)
 npm run build                   # same, but REFUSES while placeholder/sample content remains (release guard)
-npm test                        # python3 tools/verify/run-all.py: 27 steps, ~1,010 checks, ~5 min (needs python: playwright opencv-python-headless numpy)
+npm test                        # python3 tools/verify/run-all.py: 29 steps, ~1,260 checks, ~6 min (needs python: playwright opencv-python-headless numpy)
 npm run demo [-- --reset|--lan] # whole system on one laptop: server + demo logins + sample data + TV page (tools/demo.mjs)
 npm run tv -- <tv-ip>           # install newest APK on a TV, adb reverse to the demo, open as room 0516 (tools/tv.mjs; --help)
 ./gradlew assembleDebug         # test APK (debuggable, chrome://inspect works)   Windows: gradlew.bat
@@ -53,7 +53,7 @@ server/content.example.json  what 'Start' loads = the page's built-in text (veri
 server/stays.mjs          guest stays: check-in/out, PMS in-house CSV import, what each TV is told, /my scoping
 server/ops.mjs            daily backups, pruning
 server/printer.mjs        kitchen ticket printer: ESC/POS over TCP 9100 (KITCHEN_PRINTER), one ticket at a time
-server/{staff,kitchen,menu,rooms,content}.html   staff pages (plain HTML/JS, served by the server)
+server/{staff,kitchen,menu,rooms,content,orders}.html   staff pages (plain HTML/JS, served by the server); orders = order taking + runners
 server/deploy/            Caddyfile (https, staff network range), systemd units, server.env.example, install notes
 server/pms.example.mjs    PowerPro posting hook example (no real adapter yet)
 tools/build.mjs           page build + placeholder guard + build stamp
@@ -93,6 +93,8 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
   **WhatsApp** (no server: a wa.me QR the guest scans), **demo** (nothing configured).
 - Offline: if the server is unreachable or answers 5xx, an order or request is offered on WhatsApp **with the same reference**.
   A 4xx (sold out, kitchen closed, bad token) never switches channel.
+- My orders and its status toasts show `due`, the one promised time ("Your order is confirmed. Arriving about 14:10.", "…will take a little longer…", tracked in `S.due`;
+  a time the guest already saw is not repeated) and a decline `reason`.
 - Timers: feeds 3 s after start, then every 30 min; guest sync and messages every 60 s; heartbeat at start, then every 5 min;
   hotel content at start, then every 2 min (`?rev=` makes an unchanged answer tiny); the menu every 60 s while Room Service is open; My orders every 45 s while an order is active (15 s with the list open).
 - `ERR` counts page errors (sent with the heartbeat and shown on Diagnostics). Diagnostics = on Home, Up Up Down Down Left Right.
@@ -101,12 +103,17 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
   Live TV packages) is what lets Android 11+ see the other apps. In a plain browser the tiles say they only open on the TV.
 
 ### Server
-- Logins (HTTP Basic, env passwords; each must be 8+ characters and different from the others): `staff` (everything), `kitchen` (kitchen board only;
-  sees no names), `fnb` (menu editor + kitchen board). TV tokens map to one room; **only SHA-256 hashes are stored** (`tokens.json`).
+- Logins (HTTP Basic, env passwords; each must be 8+ characters and different from the others): `staff` (everything), `kitchen` (kitchen board and the
+  runners' Delivery list on `/staff/orders`; sees no names), `fnb` (menu editor, kitchen board, order taking). TV tokens map to one room; **only SHA-256 hashes are stored** (`tokens.json`).
 - TV endpoints (Bearer token): `POST /orders /requests /feedback /heartbeat`, `GET /menu /content /soldout /weather /flights /trains /guest /my /ping`.
-  Staff: `/staff`, `/staff/kitchen`, `/staff/menu`, `/staff/rooms`, `/staff/content` + `/staff/api/*` (state, kitchen, menu, rooms, rooms/import, messages,
-  signouts, report, charges.csv). Staff writes need the `X-Staff: 1` header. CORS `*` (token-auth only).
+  Staff: `/staff`, `/staff/kitchen`, `/staff/menu`, `/staff/rooms`, `/staff/content`, `/staff/orders` + `/staff/api/*` (state, kitchen, menu, rooms, rooms/import, messages,
+  signouts, report, charges.csv, orders). Staff writes need the `X-Staff: 1` header. CORS `*` (token-auth only).
 - Orders are idempotent by `id`; **prices are recomputed on the server** from `data/menu.json` / `data/transfer.json`; sold-out returns 409.
+- Order taking (`/staff/orders`, `server/orders.html`): `POST /staff/api/orders/new` makes a normal food order with `source` (phone|whatsapp|desk) and `by` (login);
+  `accept {eta}` sets `ack {at,by,eta}` and drops a kitchen time (the TV gets `due`, see below), `decline {reason}` cancels with a reason the TV shows, `delivered {collected}` records
+  the payment at the door (`collected {at,by,method}`). The kitchen login may only call `delivered` and never receives guest names.
+- **One promised time per order:** `due(o)` = `o.due` (the kitchen's START `readyIn` / `later`) else `ack.at + ack.eta`; it goes to `/my`, the kitchen board and `/staff/orders`.
+  The kitchen moving a ticket back to NEW deletes `o.due`, so the order taker's time stands again. Orders typed in on `/staff/orders` print on `KITCHEN_PRINTER` too.
 - Data in `DATA_DIR` (default `server/data/`, gitignored): JSON files, menu photos `/menu-img/<hash>.jpg` and the logo `/content-img/<hash>.png|jpg` (public, immutable), `content-history/` (40),
   `menu-history/` (40 versions), `backups/YYYY-MM-DD/` (`BACKUP_DAYS`, 14), audit trail (500).
 - Env: `PORT HOST DATA_DIR STAFF_PASSWORD KITCHEN_PASSWORD FNB_PASSWORD KITCHEN_PRINTER KITCHEN_PRINTER_COLS TZ_OFFSET_MIN REQUIRE_STAY RATE_PER_MIN BACKUP_DAYS MET_UA HOTEL_LAT HOTEL_LON
@@ -138,6 +145,9 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - **Signing:** the TEST key for every build unless `keystore.properties` or `LAMORA_KEYSTORE*` env vars give the hotel key. A TV moving from
   the test key to the hotel key needs one `adb uninstall`. The hotel key must be backed up twice; losing it means reinstalling on every TV.
 - Diagnostics opens with a service code, not a visible tile. On the Room Service header the chips are ordered [View order][My orders].
+- **Order taking** (`/staff/orders`): orders typed in by staff are confirmed when entered (20/30/45/60 min); TV orders wait under "Needs confirming" until
+  someone confirms them with a time or declines them **with a reason the guest sees**. A pasted WhatsApp message keeps the TV's reference as the order id,
+  so it cannot be entered twice. The kitchen's START keeps that time ("START · keep 14:10") or sets a new one; an order started with a time no longer needs confirming. Payments there: cash, credit/debit card, charge to room, QRIS at the door (no e-wallet gateway). Transfers stay on the staff page.
 
 ## Conventions
 - **Edit `web/index.html` and `server/*`**. Run `npm run build:dev` (or `npm test`, which builds) before trying the APK.
@@ -156,9 +166,10 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 
 ## Tests (`tools/verify/`, run by `run-all.py` in this order)
 Build guard steps (dev build; strict build refuses; real-values builds; real-values page smoke) → `verify.py` (139: layout at three screen sizes, D-pad, orders, payments)
-→ `verify_wa.py` (WhatsApp) → `verify_star.py` (241 checks: home, tiles, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
+→ `verify_wa.py` (WhatsApp) → `verify_star.py` (249 checks: home, tiles, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
 → `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` + `printer-test.mjs` → `menu-test.mjs` + `verify_menu.py`
-→ `content-test.mjs` + `verify_content.py` → `stay-test.mjs` + `verify_stay.py` → `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
+→ `orders-test.mjs` + `verify_orders.py` (order taking: desk, tablet, phone; the TV's real WhatsApp message) → `content-test.mjs` + `verify_content.py` → `stay-test.mjs` + `verify_stay.py`
+→ `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
 `perf.py` measures page memory and timing (see the hardware notes in README). `verify_tv_emulator.py` runs on GitHub only (real adb, Android TV
 emulator): `npm run tv` installs the debug APK, launcher resolution, the WebView page via DevTools, the D-pad, an order to the demo kitchen,
 the Home tiles (a tile only for an installed app; each tile starts its package, using stand-in apps from `make_stub_apps.py` with the real
@@ -171,6 +182,8 @@ the TV app list with its heartbeat version read through the bridge. 37 checks pe
   TV app list, the page reads the laptop demo through `adb reverse`, the D-pad moves focus, and an order reaches the kitchen board. The R8
   release build starts from the app list and reports its version through the bridge. Each Home tile starts its app (37/37 checks on each emulator). Emulator WebViews:
   90 (Android 11), 113 (Android 14). A cold start of the release build took 3–9 s to its first frame on the emulators; measure it on the A32.
+- **Room-service order taking** (`/staff/orders`, 2026-12-04): tested in a browser against the real server at five screen sizes (desk 1366×768 to a
+  360×740 phone), in English and Indonesian, with the TV's own WhatsApp message; not yet used by real staff (PILOT.md, Day 2).
 - **Not yet run on a real Xiaomi A32.** Unverified there: memory, focus feel, the Live TV route, the Prime Video and YouTube package names,
   and the adb sign-out of streaming apps. Also unverified: https and the certificate on the hotel LAN, a real kitchen tablet, a phone camera
   for menu photos, and PowerPro.
@@ -182,6 +195,7 @@ the TV app list with its heartbeat version read through the bridge. 37 checks pe
 ## Open items
 - Hotel content editor (`/staff/content`) is built (staff login): name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices. Still in `CONFIG` only:
   the app tiles, request types, payment methods. The staff pages other than the menu and content editors are English only.
+- Airport transfers on `/staff/orders` (a pasted transfer message is refused there for now).
 - Reasons for ratings of 3 stars or less; wake-up calls pushed into the PBX; a QRIS/e-wallet gateway; a PowerPro posting adapter (only the hook exists).
 - targetSdk 34 (fine for sideloading, outdated for Play); there is no lint gate in CI yet.
 - **Needs the hotel:** real WhatsApp numbers and extensions, the logo file, review URL, facility hours, transfer prices, the real menu with
