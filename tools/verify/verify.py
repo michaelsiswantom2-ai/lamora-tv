@@ -48,6 +48,9 @@ STATES = {
  "transfer": "transferDlg()",
  "wake-up": "wakeDlg()",
  "rate": "rateDlg()",
+ "rate-order": "ordRateDlg({id:'o1abc',at:new Date().toISOString(),items:[{qty:2,name:'Tofu Salad'},{qty:1,name:'Beef Soup'},{qty:1,name:'Fries'},{qty:2,name:'Iced Tea'}]},1)",
+ "rate-why-order": "whyDlg('o',()=>{});document.querySelector('[data-why=cold]').click();document.querySelector('#whyn').value='The soup was cold and the fries were soft'",
+ "rate-why-stay": "whyDlg('s',()=>{})",
  "payment-qr": "payDlg({id:'o1abc',payment:'qris',total:131000},'00020101021226QRIS-TEST-o1abc')",
 }
 RESET = "if(S.modal)closeM();S.cart={};S.nq={};S.tr=null;S.rqAt={};S.busy=0;S.oid=0;S.pay=C.pay[0][0];setDND(false,true);show('home')"

@@ -67,6 +67,10 @@ The hotel's own text on the TVs, changed on a web page with no coding, rebuild o
 ## What it does
 - **Orders** (food and airport transfers): stored, deduplicated by `id` (a TV retry never makes a second order), tied to the TV's own room (a TV cannot order for another room).
 - **Requests, feedback, heartbeat, Do Not Disturb**: stored; the staff page shows them. TVs that have not reported for 30 h are shown in red.
+- **Guest ratings** (`ratings.mjs`): `POST /orders/<id>/rating {stars, reasons?, note?}` rates a delivered food order of this room (and stay); `stars: 0` is "Not now".
+  A rating is set once (409 after); 1-3 stars may add reasons and a note in a second call with the same stars, once. `POST /feedback` (Rate your stay) takes `reasons`/`note` too.
+  Reason codes: `REASONS.order` (slow, cold, wrong, taste, portion, price, delivery) and `REASONS.stay` (clean, noise, comfort, bath, wifi, staff, food, price).
+  The kitchen board gets `ratings` (today and the last 7 days, no guest names) and flags a new low rating; the staff page lists both kinds with the guest's name.
 - **Messages**: staff write to one room or `*` (all rooms); the TV shows them under Notifications with an unread badge.
 - **Staff page** (`/staff`): live list of orders (Preparing / Delivered / Cancel / Mark paid), requests (Working on it / Done), rooms in Do Not Disturb, feedback, a message box and today's totals. Optional sound on a new order.
 - **Daily report** `GET /staff/api/report?date=YYYY-MM-DD`: orders, transfers, revenue, revenue by payment method, ratings.
