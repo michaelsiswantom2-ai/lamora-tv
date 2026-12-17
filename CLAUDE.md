@@ -11,7 +11,7 @@ Three parts in one repo:
 1. **TV app** (`app/`): a small Java Android TV app. It is a full-screen WebView that can be the TV's Home screen, with a `window.Android` bridge.
 2. **TV page** (`web/index.html`): one HTML file (UI, logic, CONFIG, translations). The build inlines it into the APK.
 3. **Reference server** (`server/`): Node with **no dependencies**. It handles orders, requests, the staff page, kitchen board, menu editor,
-   hotel content editor, front desk (guest stays), room-service order taking (phone, WhatsApp, desk, and the runners' list), feeds (weather, flights, trains) and messages to rooms.
+   hotel content editor, front desk (guest stays), room-service order taking (phone, WhatsApp, desk, and the runners' list), a sales report, feeds (weather, flights, trains) and messages to rooms.
 
 **Target hardware (hard constraint):** Xiaomi A32 Google TVs with 1–1.5 GB RAM and 8 GB flash, **1366×768**, **D-pad remote only**
 (no mouse, no touch, no keyboard). Everything is judged against that budget: one small page, no frameworks, no web fonts, no DOM storage,
@@ -53,7 +53,8 @@ server/content.example.json  what 'Start' loads = the page's built-in text (veri
 server/stays.mjs          guest stays: check-in/out, PMS in-house CSV import, what each TV is told, /my scoping
 server/ops.mjs            daily backups, pruning
 server/printer.mjs        kitchen ticket printer: ESC/POS over TCP 9100 (KITCHEN_PRINTER), one ticket at a time
-server/{staff,kitchen,menu,rooms,content,orders}.html   staff pages (plain HTML/JS, served by the server); orders = order taking + runners
+server/report.mjs         sales report: room service + transfers over a period, by day/month, dish, room, destination, payment, how it came in; CSV
+server/{staff,kitchen,menu,rooms,content,orders,report}.html   staff pages (plain HTML/JS, served by the server); orders = order taking + runners; report = sales
 server/deploy/            Caddyfile (https, staff network range), systemd units, server.env.example, install notes
 server/pms.example.mjs    PowerPro posting hook example (no real adapter yet)
 tools/build.mjs           page build + placeholder guard + build stamp
@@ -106,14 +107,17 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - Logins (HTTP Basic, env passwords; each must be 8+ characters and different from the others): `staff` (everything), `kitchen` (kitchen board and the
   runners' Delivery list on `/staff/orders`; sees no names), `fnb` (menu editor, kitchen board, order taking). TV tokens map to one room; **only SHA-256 hashes are stored** (`tokens.json`).
 - TV endpoints (Bearer token): `POST /orders /requests /feedback /heartbeat`, `GET /menu /content /soldout /weather /flights /trains /guest /my /ping`.
-  Staff: `/staff`, `/staff/kitchen`, `/staff/menu`, `/staff/rooms`, `/staff/content`, `/staff/orders` + `/staff/api/*` (state, kitchen, menu, rooms, rooms/import, messages,
-  signouts, report, charges.csv, orders). Staff writes need the `X-Staff: 1` header. CORS `*` (token-auth only).
+  Staff: `/staff`, `/staff/kitchen`, `/staff/menu`, `/staff/rooms`, `/staff/content`, `/staff/orders`, `/staff/report` + `/staff/api/*` (state, kitchen, menu, rooms, rooms/import, messages,
+  signouts, report, report.csv, charges.csv, orders). Staff writes need the `X-Staff: 1` header. CORS `*` (token-auth only).
 - Orders are idempotent by `id`; **prices are recomputed on the server** from `data/menu.json` / `data/transfer.json`; sold-out returns 409.
 - Order taking (`/staff/orders`, `server/orders.html`): `POST /staff/api/orders/new` makes a normal food order with `source` (phone|whatsapp|desk) and `by` (login);
   `accept {eta}` sets `ack {at,by,eta}` and drops a kitchen time (the TV gets `due`, see below), `decline {reason}` cancels with a reason the TV shows, `delivered {collected}` records
   the payment at the door (`collected {at,by,method}`). The kitchen login may only call `delivered` and never receives guest names.
 - **One promised time per order:** `due(o)` = `o.due` (the kitchen's START `readyIn` / `later`) else `ack.at + ack.eta`; it goes to `/my`, the kitchen board and `/staff/orders`.
   The kitchen moving a ticket back to NEW deletes `o.due`, so the order taker's time stands again. Orders typed in on `/staff/orders` print on `KITCHEN_PRINTER` too.
+- **Sales report** (`/staff/report`, staff only, `report.mjs`): `GET /staff/api/report?from=&to=` (or `?date=`, `?last=N`; none = today; ≤ 366 days). Counted = every order not cancelled,
+  on the hotel day it was placed (a transfer on the day it was booked); not-delivered ones are counted and named. "Ordered on the TVs" = no `source`, or a WhatsApp order whose id is the
+  TV's reference (starts with `o`; the order page's own start with p/w/d). "Paid with" = `collected.method`, else `payment`. The answer keeps the old daily fields `/staff`'s header reads.
 - Data in `DATA_DIR` (default `server/data/`, gitignored): JSON files, menu photos `/menu-img/<hash>.jpg` and the logo `/content-img/<hash>.png|jpg` (public, immutable), `content-history/` (40),
   `menu-history/` (40 versions), `backups/YYYY-MM-DD/` (`BACKUP_DAYS`, 14), audit trail (500).
 - Env: `PORT HOST DATA_DIR STAFF_PASSWORD KITCHEN_PASSWORD FNB_PASSWORD KITCHEN_PRINTER KITCHEN_PRINTER_COLS TZ_OFFSET_MIN REQUIRE_STAY RATE_PER_MIN BACKUP_DAYS MET_UA HOTEL_LAT HOTEL_LON
@@ -169,7 +173,7 @@ Build guard steps (dev build; strict build refuses; real-values builds; real-val
 → `verify_wa.py` (WhatsApp) → `verify_star.py` (249 checks: home, tiles, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
 → `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` + `printer-test.mjs` → `menu-test.mjs` + `verify_menu.py`
 → `orders-test.mjs` + `verify_orders.py` (order taking: desk, tablet, phone; the TV's real WhatsApp message) → `content-test.mjs` + `verify_content.py` → `stay-test.mjs` + `verify_stay.py`
-→ `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
+→ `report-test.mjs` + `verify_report.py` (sales report on fixed days, `report-fixture.json`; five screen sizes, Indonesian) → `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
 `perf.py` measures page memory and timing (see the hardware notes in README). `verify_tv_emulator.py` runs on GitHub only (real adb, Android TV
 emulator): `npm run tv` installs the debug APK, launcher resolution, the WebView page via DevTools, the D-pad, an order to the demo kitchen,
 the Home tiles (a tile only for an installed app; each tile starts its package, using stand-in apps from `make_stub_apps.py` with the real
@@ -184,6 +188,7 @@ the TV app list with its heartbeat version read through the bridge. 37 checks pe
   90 (Android 11), 113 (Android 14). A cold start of the release build took 3–9 s to its first frame on the emulators; measure it on the A32.
 - **Room-service order taking** (`/staff/orders`, 2026-12-04): tested in a browser against the real server at five screen sizes (desk 1366×768 to a
   360×740 phone), in English and Indonesian, with the TV's own WhatsApp message; not yet used by real staff (PILOT.md, Day 2).
+- **Sales report** (`/staff/report`, 2026-12-17): tested on fixed sample days and in a browser at five screen sizes, English and Indonesian; not yet checked against a real week of orders (PILOT.md, Day 4-7).
 - **Not yet run on a real Xiaomi A32.** Unverified there: memory, focus feel, the Live TV route, the Prime Video and YouTube package names,
   and the adb sign-out of streaming apps. Also unverified: https and the certificate on the hotel LAN, a real kitchen tablet, a phone camera
   for menu photos, and PowerPro.

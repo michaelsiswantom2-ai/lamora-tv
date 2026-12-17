@@ -146,6 +146,7 @@ ${line}
    Room service orders         ${srv}/staff/orders   fnb        (same)    phone and WhatsApp orders, confirming, delivery
      ...for runners            ${srv}/staff/orders   kitchen    (as the kitchen board: the delivery list only)
    Hotel content (admin)       ${srv}/staff/content  staff      (same as staff)
+   Sales report (owner)        ${srv}/staff/report   staff      (same as staff)
 
  Data folder: ${DATA}
  Room tokens: ${csvFile}${LAN ? `
