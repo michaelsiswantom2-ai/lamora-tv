@@ -58,8 +58,8 @@ check('pngInfo refuses a cut-off PNG, a JPEG-looking start and text', !pngInfo(p
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'content-lists-'));
   const c = createContent({ dataDir: d, samplePath: path.join(proj, 'server/content.example.json') });
   const s = c.sample();
-  check('the starting content has the page\'s 6 request groups and 13 requests, 5 app tiles and 9 payment methods', s.requests.groups.length === 6 && s.requests.items.length === 13 && s.apps.length === 5 && s.payments.length === 9 && s.requests.items.every(r => s.requests.groups.some(g => g.id === r.group)), JSON.stringify([s.requests.groups.length, s.requests.items.length, s.apps.length, s.payments.length]));
-  check('... the wake-up call and the transfer open their own screens, and nothing has a price yet', s.requests.items.find(r => r.title === 'Wake-up call').kind === '@wake' && s.requests.items.find(r => r.title === 'Airport & station transfer').kind === '@transfer' && s.requests.items.every(r => r.price === null));
+  check('the starting content has the page\'s 6 request groups and 14 requests, 5 app tiles and 9 payment methods', s.requests.groups.length === 6 && s.requests.items.length === 14 && s.apps.length === 5 && s.payments.length === 9 && s.requests.items.every(r => s.requests.groups.some(g => g.id === r.group)), JSON.stringify([s.requests.groups.length, s.requests.items.length, s.apps.length, s.payments.length]));
+  check('... the wake-up call, the transfer, late check-out and room upgrade open their own screens, and nothing has a price yet', s.requests.items.find(r => r.title === 'Wake-up call').kind === '@wake' && s.requests.items.find(r => r.title === 'Airport & station transfer').kind === '@transfer' && s.requests.items.find(r => r.title === 'Late check-out').kind === '@late' && s.requests.items.find(r => r.title === 'Room upgrade').kind === '@upgrade' && s.requests.items.every(r => r.price === null));
   const base = { hotel: { name: 'H' }, tabs: [{ name: 'T', items: [{ title: 'i' }] }] };
   const g = [{ id: 'aaaaaaaa', name: 'Room' }, { id: 'bbbbbbbb', name: 'Extras', nameId: 'Tambahan' }];
   const rq = c.normalize({ ...base, requests: { groups: [...g, { name: 'All' }, { name: 'room' }, { name: '' }], items: [
@@ -187,7 +187,7 @@ check('two tabs that list the trains are refused', (await edit({ op: 'save', bas
 // ----- Request Service tiles, app tiles, payment methods -----
 t = await tv();
 check('the TV gets the request groups and tiles by name (no editor ids, no hidden flags), the app tiles (Live TV as @live) and the payment methods with their group',
-  t.j.requests.groups.length === 6 && t.j.requests.groups[0].join() === 'Room,Kamar' && t.j.requests.items.length === 13 && t.j.requests.items[0].group === 'Room' && t.j.requests.items.every(x => !('id' in x) && !('hidden' in x) && !('price' in x))
+  t.j.requests.groups.length === 6 && t.j.requests.groups[0].join() === 'Room,Kamar' && t.j.requests.items.length === 14 && t.j.requests.items[0].group === 'Room' && t.j.requests.items.every(x => !('id' in x) && !('hidden' in x) && !('price' in x))
   && t.j.apps.map(a => a.label + ':' + a.input).join() === 'Live TV:@live,Spotify:,Prime Video:,Netflix:,YouTube:' && t.j.payments.length === 9 && t.j.payments.find(m => m.method === 'ovo').group === 'online' && t.j.payments[0].group === 'room', JSON.stringify(t.j.requests.groups));
 cur = (await state()).content;
 const RQ = JSON.parse(JSON.stringify(cur.requests)), room = RQ.groups.find(x => x.name === 'Room');
@@ -199,15 +199,16 @@ cur = r.j.content;
 const RQ2 = JSON.parse(JSON.stringify(cur.requests));
 RQ2.items.push({ group: extras.id, icon: '🛏️', title: 'Extra bed', titleId: 'Tempat tidur tambahan', text: 'A rollaway bed for one more guest, per night.', textId: 'Tempat tidur lipat untuk satu tamu lagi, per malam.', dept: 'Housekeeping', kind: '', price: 200000, hidden: false });
 RQ2.items.find(x => x.title === 'Weak Wi-Fi').hidden = true;
-RQ2.items.find(x => x.title === 'Late check-out').price = 150000;
+RQ2.items.find(x => x.title === 'City shuttle').price = 50000;
+RQ2.items.find(x => x.title === 'Late check-out').price = 150000;   // a tile that opens the late check-out offer has no price of its own (the offer has them)
 const AP = JSON.parse(JSON.stringify(cur.apps)); AP.unshift({ label: 'Vidio', open: 'app', pkg: 'com.vidio.android.tv', input: '', hidden: false }); AP.find(a => a.label === 'Prime Video').hidden = true;
 const PY = JSON.parse(JSON.stringify(cur.payments)); PY.find(m => m.method === 'ovo').hidden = true; PY.find(m => m.method === 'bill').label = 'Room bill';
 r = await edit({ op: 'save', base: cur.rev, content: { ...cur, requests: RQ2, apps: AP, payments: PY } });
-check('saving new tiles, prices and payment names: the history names each part and each request price', r.s === 200 && /^Changed Request Service, app tiles, payment methods \(Late check-out free → Rp 150\.000, new request Extra bed Rp 200\.000\)$/.test(r.j.history[0].summary), r.j.history && r.j.history[0].summary);
+check('saving new tiles, prices and payment names: the history names each part and each request price', r.s === 200 && /^Changed Request Service, app tiles, payment methods \(City shuttle free → Rp 50\.000, new request Extra bed Rp 200\.000\)$/.test(r.j.history[0].summary), r.j.history && r.j.history[0].summary);
 t = await tv();
 check('the TV gets them: the new group and priced request, the hidden ones left out, the new app first, OVO not offered, the new name',
   t.j.requests.groups.map(x => x[0]).join() === 'Room,Repairs,Food & drink,Front desk,Transport,Safety,Extras' && t.j.requests.items.some(x => x.title === 'Extra bed' && x.group === 'Extras' && x.price === 200000 && x.titleId === 'Tempat tidur tambahan')
-  && !t.j.requests.items.some(x => x.title === 'Weak Wi-Fi') && t.j.requests.items.find(x => x.title === 'Late check-out').price === 150000
+  && !t.j.requests.items.some(x => x.title === 'Weak Wi-Fi') && t.j.requests.items.find(x => x.title === 'City shuttle').price === 50000 && !('price' in t.j.requests.items.find(x => x.title === 'Late check-out'))
   && t.j.apps.map(a => a.label).join() === 'Vidio,Live TV,Spotify,Netflix,YouTube' && !t.j.payments.some(m => m.method === 'ovo') && t.j.payments.find(m => m.method === 'bill').label === 'Room bill', JSON.stringify(t.j.apps));
 const food = pay => call('POST', '/orders', { token: TOK, body: { id: 'pm' + (++ordN) + 'abcdef', type: 'transfer', room: '0516', dest: 'YIA Airport', date: '2026-12-01', time: '10:30', pax: 1, price: 1, total: 1, payment: pay } });
 const ovo = await food('ovo'), cash = await food('cash');
@@ -280,14 +281,14 @@ fs.writeFileSync(path.join(DATA, 'content.json'), JSON.stringify(f2));
 st = await state(); t = await tv();
 check('older content: transfers are not kept here, the TV gets none (it keeps its own), the editor is offered the prices billed today', st.content.transfers === null && !('transfers' in t.j) && JSON.stringify(st.transferStart.map(d => [d.dest, d.price])) === '[["YIA Airport",360000]]', JSON.stringify(st.transferStart));
 check('older content: the request tiles, app tiles and payment methods are not kept here, the TV gets none of them, the editor is offered the page\'s lists to start from',
-  st.content.requests === null && st.content.apps === null && st.content.payments === null && !('requests' in t.j) && !('apps' in t.j) && !('payments' in t.j) && st.starts.requests.items.length === 13 && st.starts.apps.length === 5 && st.starts.payments.length === 9, JSON.stringify(st.starts && Object.keys(st.starts)));
+  st.content.requests === null && st.content.apps === null && st.content.payments === null && !('requests' in t.j) && !('apps' in t.j) && !('payments' in t.j) && st.starts.requests.items.length === 14 && st.starts.apps.length === 5 && st.starts.payments.length === 9, JSON.stringify(st.starts && Object.keys(st.starts)));
 check('older content: every known payment method is taken, as before', (await food('ovo')).s === 200);
 const b4 = await book('YIA Airport', 1);
 check('older content: transfers are billed from transfer.json as before', b4.s === 200 && await billed(b4.j.id) === 360000);
 r = await edit({ op: 'save', base: st.content.rev, content: { ...st.content, transfers: st.transferStart } });
 check('taking the prices over: the history says so and the TV gets them', r.s === 200 && /transfer prices now kept here/.test(r.j.history[0].summary) && (await tv()).j.transfers[0].price === 360000 && (await state()).transferStart === null);
 r = await edit({ op: 'save', base: r.j.content.rev, content: { ...r.j.content, requests: st.starts.requests, apps: st.starts.apps, payments: st.starts.payments } });
-check('taking the three lists over: the history says so, the TV gets them, nothing is left to start from', r.s === 200 && /request types now kept here, app tiles now kept here, payment methods now kept here/.test(r.j.history[0].summary) && (await tv()).j.requests.items.length === 13 && (await state()).starts === null, r.j.history && r.j.history[0].summary);
+check('taking the three lists over: the history says so, the TV gets them, nothing is left to start from', r.s === 200 && /request types now kept here, app tiles now kept here, payment methods now kept here/.test(r.j.history[0].summary) && (await tv()).j.requests.items.length === 14 && (await state()).starts === null, r.j.history && r.j.history[0].summary);
 srv2.kill();
 
 console.log(`\n${pass} checks passed${fail ? ', ' + fail + ' FAILED' : ''}`);

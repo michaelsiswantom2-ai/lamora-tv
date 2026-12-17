@@ -82,6 +82,9 @@ step("front-desk Rooms page in a browser, and the TV greeting, forgetting and re
 step("sales report numbers: period rules, by day/dish/room/destination/payment/how it came in, the CSV, staff-only, a TV order arriving (report-test.mjs)", ["node", os.path.join(V, "report-test.mjs"), ROOT])
 step("sales report page in a browser: figures, chart, tables, periods, empty and wrong periods, Indonesian, five screen sizes (verify_report.py)", [sys.executable, os.path.join(V, "verify_report.py"), ROOT, SHOTS])
 
+step("late check-out and room upgrades: offers, the guest's ask, confirm / decline / take back, the room bill, the PMS hook, the report (upsell-test.mjs)", ["node", os.path.join(V, "upsell-test.mjs"), ROOT])
+step("late check-out and room upgrades in browsers: the content editor, the TV with the remote at three screen sizes, the Rooms page, the report, Indonesian (verify_upsell.py)", [sys.executable, os.path.join(V, "verify_upsell.py"), ROOT, PAGE, SHOTS])
+
 step("check-out sign-out chain: server -> signout-worker.sh -> checkout.sh -> stub adb -> confirmation (verify_signout.py)", [sys.executable, os.path.join(V, "verify_signout.py"), ROOT])
 step("laptop demo (npm run demo): logins, sample data, the TV page ordering to the kitchen, restart, --lan (verify_demo.py)", [sys.executable, os.path.join(V, "verify_demo.py"), ROOT, SHOTS])
 step("npm run tv against a stand-in adb: install, link to the demo, open as a room, and its error messages (verify_tv_helper.py)", [sys.executable, os.path.join(V, "verify_tv_helper.py"), ROOT])

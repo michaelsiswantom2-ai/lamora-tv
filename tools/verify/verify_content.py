@@ -134,8 +134,8 @@ with sync_playwright() as p:
     pg.fill("[data-k='transfers.2.dest']", "Prambanan Temple"); pg.fill("[data-k='transfers.2.destId']", "Candi Prambanan"); pg.fill("[data-k='transfers.2.price']", "450000")
     check("E11e the new destination's heading follows its name and price while typing", pg.locator("#trs .it").nth(2).locator(".ith b").inner_text() == "Prambanan Temple · Rp 450.000")
     # --- Request Service tiles: groups, a priced request, a hidden one ---
-    check("E22 Request Service, app tiles and payments are on the page: 6 group rows, 13 requests on one line each, 5 app tiles, 9 payment methods in two groups",
-          pg.locator("#rqs .r1").count() == 6 and pg.locator("#rqs .it").count() == 13 and pg.locator("#rqs .it input").count() == 0 and pg.locator("#aps .it").count() == 5
+    check("E22 Request Service, app tiles and payments are on the page: 6 group rows, 14 requests on one line each, 5 app tiles, 9 payment methods in two groups",
+          pg.locator("#rqs .r1").count() == 6 and pg.locator("#rqs .it").count() == 14 and pg.locator("#rqs .it input").count() == 0 and pg.locator("#aps .it").count() == 5
           and pg.locator("#pys .r1").count() == 9 and pg.locator("#pys h3").all_inner_texts() == ["Paid at the room or on the bill", "Paid online with the phone"])
     pg.fill("[data-k='requests.groups.0.name']", "Room care")
     check("E23 renaming a group renames it on its requests' lines as you type", pg.locator("#rqs .it").nth(0).locator(".ith b").inner_text() == "🧺 Change linen · Room care", pg.locator("#rqs .it").nth(0).locator(".ith b").inner_text())
@@ -145,12 +145,12 @@ with sync_playwright() as p:
     check("E25 Add a group puts the cursor in its name", pg.evaluate("document.activeElement.dataset.k") == "requests.groups.6.name")
     pg.fill("[data-k='requests.groups.6.name']", "Extras"); pg.fill("[data-k='requests.groups.6.nameId']", "Tambahan")
     pg.click("#addreq"); pg.wait_for_timeout(100)
-    k = "requests.items.13"
+    k = "requests.items.14"
     check("E26 Add a request opens it with the cursor in its title, in the last group", pg.evaluate("document.activeElement.dataset.k") == k + ".title" and pg.input_value(f"[data-k='{k}.group']") == pg.evaluate("D.requests.groups[6].id"))
     pg.fill(f"[data-k='{k}.icon']", "🛏️"); pg.fill(f"[data-k='{k}.title']", "Extra bed"); pg.fill(f"[data-k='{k}.titleId']", "Tempat tidur tambahan")
     pg.fill(f"[data-k='{k}.text']", "A rollaway bed, per night."); pg.fill(f"[data-k='{k}.textId']", "Tempat tidur lipat, per malam.")
     pg.select_option(f"[data-k='{k}.dept']", "Housekeeping"); pg.fill(f"[data-k='{k}.price']", "200.000")
-    check("E27 the request's line follows its icon, title, group and price while typing", pg.locator("#rqs .it").nth(13).locator(".ith b").inner_text() == "🛏️ Extra bed · Extras · Rp 200.000" and pg.evaluate("D.requests.items[13].price") == 200000, pg.locator("#rqs .it").nth(13).locator(".ith b").inner_text())
+    check("E27 the request's line follows its icon, title, group and price while typing", pg.locator("#rqs .it").nth(14).locator(".ith b").inner_text() == "🛏️ Extra bed · Extras · Rp 200.000" and pg.evaluate("D.requests.items[14].price") == 200000, pg.locator("#rqs .it").nth(14).locator(".ith b").inner_text())
     pg.locator("[data-ed='5']").click(); pg.wait_for_timeout(100)
     pg.check("[data-k='requests.items.5.hidden']"); pg.wait_for_timeout(100)
     check("E28 Edit opens a request; hiding it greys its line and says so", "hidden" in pg.locator("#rqs .it").nth(5).inner_text() and "dim" in pg.locator("#rqs .it").nth(5).get_attribute("class"))
@@ -176,7 +176,7 @@ with sync_playwright() as p:
     check("E12 Save sends it all: version 2, the toast says when the TVs show it, Save turns off again", st["content"]["rev"] == 2 and "within 2 minutes" in pg.inner_text("#toast") and pg.is_disabled("#save") and "Version 2" in pg.inner_text("#h-sub"), pg.inner_text("#toast"))
     check("E13 the history on the page says what changed", "hotel details" in pg.inner_text("#hist") and "new logo" in pg.inner_text("#hist") and pg.locator("[data-restore='1']").count() == 1)
     check("E13c ... and the Request Service, app tiles and payment methods, with the new request's price", "Request Service, app tiles, payment methods" in pg.inner_text("#hist") and "new request Extra bed Rp 200.000" in pg.inner_text("#hist"), pg.inner_text("#hist")[:300])
-    check("E13d after saving, every request is on one line again", pg.locator("#rqs .it input").count() == 0 and pg.locator("#rqs .it").count() == 14)
+    check("E13d after saving, every request is on one line again", pg.locator("#rqs .it input").count() == 0 and pg.locator("#rqs .it").count() == 15)
     check("E13b ... including each transfer price change", "transfer prices" in pg.inner_text("#hist") and "YIA Airport Rp 375.000 → Rp 400.000" in pg.inner_text("#hist") and "new destination Prambanan Temple Rp 450.000" in pg.inner_text("#hist"), pg.inner_text("#hist")[:300])
 
     # --- a mistake is explained and nothing is lost ---

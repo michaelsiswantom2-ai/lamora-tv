@@ -13,20 +13,25 @@
 //   promos: [{ id, title, text, titleId, textId, dept, ask, when: 'always'|'eve', hidden }],
 //   tabs:   [{ id, name, nameId, trains, items: [{ title, text, titleId, textId, map }] }],
 //   transfers: null | [{ id, dest, destId, price, hidden }],
-//   requests: null | { groups: [{ id, name, nameId }], items: [{ id, group, icon, title, titleId, text, textId, dept, kind: ''|'@wake'|'@transfer', price, hidden }] },
+//   requests: null | { groups: [{ id, name, nameId }], items: [{ id, group, icon, title, titleId, text, textId, dept, kind: ''|'@wake'|'@transfer'|'@late'|'@upgrade', price, hidden }] },
 //   apps:     null | [{ id, label, open: 'app'|'live'|'input', pkg, input, hidden }],
-//   payments: null | [{ method, label, labelId, hidden }] }
+//   payments: null | [{ method, label, labelId, hidden }],
+//   upsells:  null | { checkout, late: [{ id, until, price, hidden }], upgrades: [{ id, name, nameId, text, textId, price, hidden }] } }
 //   - a tab with trains:true also lists the next trains on the TV (only one may). Older files without the flag: the tab called "Getting Around".
 //   - transfers null = the airport/station transfer prices are not kept here (the TVs keep theirs, the server bills transfer.json).
 //     As a list, they are the destinations the TVs offer and the prices the server bills; hidden ones are neither offered nor billed.
 //   - logo is the file name of a PNG or JPEG in data/content-img/ (the page has already resized it); served at /content-img/<name>.
-//   - a promotion's ask is the title of the request the guest's "Book" sends to dept, or '@transfer' (opens the transfer booking).
+//   - a promotion's ask is the title of the request the guest's "Book" sends to dept, or '@transfer' (opens the transfer booking), '@late' or '@upgrade'.
 //   - requests, apps, payments null = not kept here: the TVs keep the lists built into the page (CONFIG req/rcat, apps, pay). As lists, they
 //     replace them on every TV. requests: the Request Service tiles and their groups (the chips across the top); an item's group is a group id;
-//     kind '@wake' opens the wake-up call, '@transfer' the transfer booking; price (rupiah, or null) is shown on the tile, confirmed by the
+//     kind '@wake' opens the wake-up call, '@transfer' the transfer booking, '@late' / '@upgrade' the offers below; price (rupiah, or null) is shown on the tile, confirmed by the
 //     guest and written on the request for staff (it is not billed: a request is not an order). apps: the Home tiles; open 'app' starts the
 //     first installed package of pkg, 'live' the TV's own Live TV, 'input' an HDMI input by its TV input id. payments: which of the ways of
 //     paying the server knows (PAY_METHODS) the TVs offer, in what order and under what name; hidden ones are neither offered nor accepted.
+//   - upsells null = the TVs offer no late check-out or upgrade (their tiles send a plain request). checkout: the usual check-out time;
+//     late: the times a guest can ask to stay until and their prices, sorted by time; upgrades: the better rooms and their price per night.
+//     A price is what goes on the room's bill (no service charge or tax is added). The guest asks on the TV, the front desk confirms
+//     (upsells.mjs); a request tile of kind '@late' / '@upgrade', or a promotion whose ask is '@late' / '@upgrade', opens the offer.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -36,7 +41,7 @@ const BAD_NAME = /^(__proto__|constructor|prototype)$/i;   // would clash with t
 const IMG_RE = /^[0-9a-f]{16}\.(png|jpg)$/;
 const ID_RE = /^[0-9a-f]{8}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const MAX_IMG = 200 * 1024, KEEP = 40, ORPHAN_MS = 3600e3, MAX_PROMOS = 12, MAX_TABS = 10, MAX_ITEMS = 16, MAX_TRANSFERS = 12, MAX_GROUPS = 10, MAX_REQS = 30, MAX_APPS = 12;
+const MAX_IMG = 200 * 1024, KEEP = 40, ORPHAN_MS = 3600e3, MAX_PROMOS = 12, MAX_TABS = 10, MAX_ITEMS = 16, MAX_TRANSFERS = 12, MAX_GROUPS = 10, MAX_REQS = 30, MAX_APPS = 12, MAX_LATE = 6, MAX_UPGRADES = 8;
 // the ways of paying the hotel system knows: [method, group, name]. 'room' = paid at the room or on the bill, 'online' = paid with the phone
 // (no payment gateway yet: staff send a link). The server accepts no other method; staff choose which of these the TVs offer.
 export const PAY_METHODS = [['cash', 'room', 'Cash'], ['credit', 'room', 'Credit card'], ['debit', 'room', 'Debit card'], ['bill', 'room', 'Charge to room'],
@@ -49,7 +54,9 @@ const HOTEL = { name: 40, city: 40, addr: 140, web: 80, ig: 40, tel: 30, ext: 10
 const WIFI = { ssid: 32, pass: 63, user: 40, portalPass: 40 };
 const T = { title: 60, text: 200, dept: 40, ask: 60, name: 40 };
 // what each part of the page is called in the history ("Changed: promotions, Wi-Fi")
-const PART = { hotel: 'hotel details', wifi: 'Wi-Fi', welcome: 'welcome message', hours: 'hours', promos: 'promotions', tabs: 'Hotel Info', transfers: 'transfer prices', requests: 'Request Service', apps: 'app tiles', payments: 'payment methods' };
+const PART = { hotel: 'hotel details', wifi: 'Wi-Fi', welcome: 'welcome message', hours: 'hours', promos: 'promotions', tabs: 'Hotel Info', transfers: 'transfer prices', requests: 'Request Service', apps: 'app tiles', payments: 'payment methods', upsells: 'late check-out and upgrades' };
+export const REQ_KINDS = ['@wake', '@transfer', '@late', '@upgrade'];   // what a request tile can open instead of sending a request
+const okPrice = v => Number.isInteger(v) && v >= 1000 && v <= 1e7;
 const rp = n => 'Rp ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 const err = (status, error) => ({ ok: false, status, error });
@@ -143,7 +150,7 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
       }
       for (const x of (Array.isArray(raw.requests.items) ? raw.requests.items : []).slice(0, MAX_REQS)) {
         if (!x || typeof x !== 'object') continue;
-        const kind = x.kind === '@wake' || x.kind === '@transfer' ? x.kind : '';
+        const kind = REQ_KINDS.includes(x.kind) ? x.kind : '';
         const r = { id: uid(x.id), group: typeof x.group === 'string' ? x.group : '', icon: clean(x.icon, 16), title: clean(x.title, T.title), titleId: clean(x.titleId, T.title),
           text: clean(x.text, 100), textId: clean(x.textId, 100), dept: clean(x.dept, T.dept), kind, price: null, hidden: !!x.hidden };
         if (!r.title) { if (strict) problems.push('Every request needs a title.'); continue; }
@@ -189,8 +196,33 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
       payments = payments.filter(k => PAY_GROUP[k.method] === 'room').concat(payments.filter(k => PAY_GROUP[k.method] === 'online'));   // the TV shows the two groups apart
       if (strict && !payments.some(k => !k.hidden)) problems.push('Keep at least one way to pay.');
     }
+    // ---- late check-out and room upgrades: the offers and their prices (the front desk confirms each one a guest asks for) ----
+    let upsells = null;
+    if (raw.upsells && typeof raw.upsells === 'object' && !Array.isArray(raw.upsells)) {
+      const u = raw.upsells, checkout = TIME_RE.test(u.checkout) ? u.checkout : '12:00', late = [], upgrades = [];
+      if (strict && u.checkout && !TIME_RE.test(u.checkout)) problems.push('Write the usual check-out time like 12:00.');
+      for (const x of (Array.isArray(u.late) ? u.late : []).slice(0, MAX_LATE)) {
+        if (!x || typeof x !== 'object') continue;
+        const l = { id: uid(x.id), until: typeof x.until === 'string' ? x.until : '', price: x.price, hidden: !!x.hidden };
+        if (!TIME_RE.test(l.until)) { if (strict) problems.push('Write each late check-out time like 14:00.'); continue; }
+        if (l.until <= checkout) { if (strict) problems.push(`Late check-out until ${l.until} is not later than the usual check-out time (${checkout}).`); continue; }
+        if (late.some(k => k.until === l.until)) { if (strict) problems.push(`Late check-out until ${l.until} is listed twice.`); continue; }
+        if (!okPrice(l.price)) { if (strict) problems.push(`Late check-out until ${l.until}: the price must be a whole number of rupiah, from 1.000 to 10.000.000.`); continue; }
+        late.push(l);
+      }
+      late.sort((a, b) => (a.until < b.until ? -1 : 1));
+      for (const x of (Array.isArray(u.upgrades) ? u.upgrades : []).slice(0, MAX_UPGRADES)) {
+        if (!x || typeof x !== 'object') continue;
+        const r = { id: uid(x.id), name: clean(x.name, 40), nameId: clean(x.nameId, 40), text: clean(x.text, 100), textId: clean(x.textId, 100), price: x.price, hidden: !!x.hidden };
+        if (!r.name) { if (strict) problems.push('Every room upgrade needs the name of the room.'); continue; }
+        if (upgrades.some(k => k.name.toLowerCase() === r.name.toLowerCase())) { if (strict) problems.push(`There are two room upgrades called "${r.name}".`); continue; }
+        if (!okPrice(r.price)) { if (strict) problems.push(`"${r.name}": the price per night must be a whole number of rupiah, from 1.000 to 10.000.000.`); continue; }
+        upgrades.push(r); words.push(r.name, r.text);
+      }
+      upsells = { checkout, late, upgrades };
+    }
     if (words.concat(welcome.en).some(s => BAD_NAME.test(s))) problems.push('Please choose other words (that text is reserved).');
-    const doc = { rev: Number.isInteger(raw.rev) && raw.rev >= 0 ? raw.rev : 0, updated: typeof raw.updated === 'string' ? raw.updated : '', hotel, wifi, welcome, hours, promos, tabs, transfers, requests, apps, payments };
+    const doc = { rev: Number.isInteger(raw.rev) && raw.rev >= 0 ? raw.rev : 0, updated: typeof raw.updated === 'string' ? raw.updated : '', hotel, wifi, welcome, hours, promos, tabs, transfers, requests, apps, payments, upsells };
     return { doc, problems: [...new Set(problems)] };
   }
   function current() { try { const r = normalize(JSON.parse(fs.readFileSync(file, 'utf8'))); return r.doc && r.doc.hotel.name ? r.doc : null; } catch { return null; } }
@@ -268,6 +300,11 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
       for (const [k, what] of [['requests', 'request types'], ['apps', 'app tiles'], ['payments', 'payment methods']]) if (doc[k] && !c[k]) extra.push(what + ' now kept here');
       if (doc.requests && c.requests) for (const r of doc.requests.items) { const o = c.requests.items.find(x => x.id === r.id), pr = v => (v ? rp(v) : 'free');
         if (o && o.price !== r.price) extra.push(`${r.title} ${pr(o.price)} → ${pr(r.price)}`); else if (!o && r.price) extra.push(`new request ${r.title} ${rp(r.price)}`); }
+      if (doc.upsells && !c.upsells) extra.push('late check-out and upgrades now offered');
+      else if (doc.upsells && c.upsells) {
+        for (const l of doc.upsells.late) { const o = c.upsells.late.find(x => x.id === l.id); if (o && o.price !== l.price) extra.push(`late check-out ${l.until} ${rp(o.price)} → ${rp(l.price)}`); else if (!o) extra.push(`new late check-out ${l.until} ${rp(l.price)}`); }
+        for (const r of doc.upsells.upgrades) { const o = c.upsells.upgrades.find(x => x.id === r.id); if (o && o.price !== r.price) extra.push(`${r.name} ${rp(o.price)} → ${rp(r.price)} a night`); else if (!o) extra.push(`new upgrade ${r.name} ${rp(r.price)} a night`); }
+      }
       return { ok: true, content: commit(doc, 'Changed ' + parts.map(k => PART[k]).join(', ') + (extra.length ? ' (' + extra.join(', ') + ')' : ''), by) };
     }
     if (op.op === 'restore') {
@@ -296,7 +333,14 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
       ...(c.transfers ? { transfers: c.transfers.filter(d => !d.hidden).map(({ id, hidden, ...d }) => d) } : {}),
       ...(requests ? { requests } : {}),
       ...(c.apps ? { apps: c.apps.filter(a => !a.hidden).map(a => ({ label: a.label, pkg: a.pkg, input: a.open === 'live' ? '@live' : a.input })) } : {}),
-      ...(c.payments ? { payments: c.payments.filter(m => !m.hidden).map(({ hidden, ...m }) => ({ ...m, group: PAY_GROUP[m.method] })) } : {}) };
+      ...(c.payments ? { payments: c.payments.filter(m => !m.hidden).map(({ hidden, ...m }) => ({ ...m, group: PAY_GROUP[m.method] })) } : {}),
+      ...((u => (u ? { upsells: { checkout: u.checkout, late: u.late.map(({ until, price }) => ({ until, price })), upgrades: u.upgrades.map(({ id, hidden, ...r }) => r) } } : {}))(upsellOffers(c))) };
+  }
+  // the late check-out times and room upgrades the TVs offer (the hidden ones left out), or null when none is offered
+  function upsellOffers(c = current()) {
+    const u = c && c.upsells; if (!u) return null;
+    const late = u.late.filter(x => !x.hidden), upgrades = u.upgrades.filter(x => !x.hidden);
+    return late.length || upgrades.length ? { checkout: u.checkout, late, upgrades } : null;
   }
   // the parts a hotel that started before they existed does not keep here yet: what the editor offers to start them from (the page's built-in lists)
   function starts() {
@@ -317,5 +361,5 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
     const c = current(); if (!c || !c.transfers) return null;
     return Object.fromEntries(c.transfers.filter(d => !d.hidden).map(d => [d.dest, d.price]));
   }
-  return { current, apply, saveLogo, imgFile, history, tvView, normalize, hasContent: () => !!current(), sample, transferStart, transferPrices, starts, payMethods, requestPrice };
+  return { current, apply, saveLogo, imgFile, history, tvView, normalize, hasContent: () => !!current(), sample, transferStart, transferPrices, starts, payMethods, requestPrice, upsellOffers };
 }

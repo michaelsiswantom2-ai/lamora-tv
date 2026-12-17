@@ -12,6 +12,9 @@
 //   5. Credentials, test environment, IP allow-list, rate limits.
 //
 // order = { id, room, type: 'food' | 'transfer', at, items: [{name, qty, price}], charges: [{label, amount}], sub, total, dest, pax, date, time }
+//   or, for a late check-out or room upgrade the front desk confirmed (posted once, when confirmed):
+//         { id, room, type: 'upsell', kind: 'late' | 'upgrade', at, description, items: [{name: description, qty: 1, price: total}], charges: [], sub, total }
+//   (its price already includes service and tax; ask PowerPro which item code a late check-out and an upgrade go to)
 // Return { ref: '<posting id>' } on success. Throw an Error (its message is shown to staff) on failure; staff can retry from the staff page.
 
 export async function postCharge(order) {

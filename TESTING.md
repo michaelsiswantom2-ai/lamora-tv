@@ -119,7 +119,7 @@ Guest TVs get an APK built with the hotel's own key (README, "Signing key").
     python3 -m playwright install chromium
     npm test
 
-29 steps, about 1,300 checks, in a headless browser and against the real server code. Set `ANDROID_JAR=<Android SDK>/platforms/android-35/android.jar`
+32 steps, about 1,460 checks, in a headless browser and against the real server code. Set `ANDROID_JAR=<Android SDK>/platforms/android-35/android.jar`
 to also compile the Java shell. Screenshots go to your temp folder (`lamora-shots`). `npm test` rebuilds the test copy of the page, so git may
 show `app/src/main/assets/index.html` as changed afterwards; that is expected.
 

@@ -1,6 +1,6 @@
 // Reference order server for the Lamora TV launcher. No dependencies (Node 18+).
 //   STAFF_PASSWORD=... node server/server.mjs
-// It receives room-service orders, airport-transfer bookings, service requests, feedback, Do-Not-Disturb and
+// It receives room-service orders, airport-transfer bookings, service requests, late check-out and upgrade requests, feedback, Do-Not-Disturb and
 // heartbeats from the TVs, gives staff a page to work them (/staff), and sends the TV its messages.
 // It is a starting point for a small hotel, NOT a payment system: see README.md ("Payments").
 import http from 'node:http';
@@ -15,6 +15,7 @@ import { createBackups, pruneDb } from './ops.mjs';
 import { makePrinter, parseAddr } from './printer.mjs';
 import { ROOM_RE, parseStay, parseList, applyList, checkIn, checkOut, stayForTv, messageCut } from './stays.mjs';
 import { parseRange, buildReport, reportCsv } from './report.mjs';
+import * as Up from './upsells.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 8787;
@@ -49,7 +50,7 @@ fs.mkdirSync(DATA, { recursive: true });
 
 // ---------- storage: one JSON file, written atomically ----------
 const DB_FILE = path.join(DATA, 'db.json');
-let db = { seq: 0, orders: [], requests: [], feedback: [], messages: [], rooms: {}, tvs: {}, soldout: [], staysOn: false, audit: [] };
+let db = { seq: 0, orders: [], requests: [], upsells: [], feedback: [], messages: [], rooms: {}, tvs: {}, soldout: [], staysOn: false, audit: [] };
 try { db = { ...db, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch { /* first run */ }
 let dirty = false, timer = null, tvDirty = false;
 function save() {
@@ -272,6 +273,19 @@ async function tvRoute(req, res, url) {
     }
     return send(200, { id: o.id });
   }
+  if (req.method === 'POST' && p === '/upsells') {         // a late check-out or a room upgrade the guest asks for; priced here from /staff/content, confirmed by the front desk
+    const o = await body(req);
+    if (!validId(o.id)) return send(400, { error: 'bad id' });
+    const old = db.upsells.find(x => x.id === o.id);
+    if (old) return send(old.room === room ? 200 : 409, old.room === room ? Up.tvView(old) : { error: 'bad id' });   // idempotent retry
+    if (str(o.room, 20) !== room) return send(403, { error: 'room does not match this TV' });
+    const stay = (db.rooms[room] || {}).stay || null;
+    if (db.staysOn && !stay) return send(403, { error: 'this room has no guest checked in', code: 'nostay' });   // a late check-out or upgrade belongs to a stay
+    const r = Up.makeUpsell(db, { id: o.id, kind: o.kind, until: str(o.until, 5), name: str(o.name, 40) }, { room, stay, guest: str(o.guest, 60), offers: contentStore.upsellOffers(), today: hotelDay(now()), nowHm: hotelTime(now()), nowIso: now() });
+    if (!r.rec) return send(r.status, { error: r.error, code: r.code, ...(r.upsell ? { upsell: Up.tvView(r.upsell) } : {}) });
+    db.upsells.push(r.rec); if (db.upsells.length > 2000) db.upsells = db.upsells.slice(-2000); save();
+    return send(200, Up.tvView(r.rec));
+  }
   if (req.method === 'POST' && p === '/feedback') {
     const o = await body(req), rating = int(o.rating, 1, 5);
     if (!validId(o.id) || rating === null) return send(400, { error: 'bad feedback' });
@@ -283,14 +297,15 @@ async function tvRoute(req, res, url) {
     // With stays in use, a room that has no guest checked in shows nothing (the previous guest's orders are not for the next person to see).
     // Without stays there is no check-out signal, so only the last 12 hours are shown: this screen is for following an order, not for history.
     const r = db.rooms[room] || {}, sid = r.stay ? r.stay.id : '', since = Date.now() - 12 * 3600e3;
-    if (db.staysOn && !sid) return send(200, { orders: [], requests: [] });
+    if (db.staysOn && !sid) return send(200, { orders: [], requests: [], upsells: [] });
     const mine = x => x.room === room && (sid ? x.stay === sid : Date.parse(x.at) >= since);
     const orders = db.orders.filter(mine).slice(-8).reverse().map(o => ({ id: o.id, at: o.at, type: o.type, status: o.status, total: o.total, pay: o.paymentStatus,
       ...(due(o) && ['new', 'preparing', 'ready'].includes(o.status) ? { due: due(o) } : {}),   // the time the guest was promised (the kitchen's, else the order taker's)
       ...(o.status === 'cancelled' && o.reason ? { reason: o.reason } : {}),
       ...(o.type === 'food' ? { items: o.items.map(i => ({ name: i.name, qty: i.qty })) } : { dest: o.dest, date: o.date, time: o.time, pax: o.pax }) }));
     const requests = db.requests.filter(mine).slice(-8).reverse().map(q => ({ id: q.id, at: q.at, title: q.title, text: q.text, status: q.status, ...(q.price ? { price: q.price } : {}) }));
-    return send(200, { orders, requests });
+    const upsells = db.upsells.filter(u => Up.sameStay(u, room, sid, Date.now())).slice(-6).reverse().map(Up.tvView);   // late check-out and upgrades: waiting, confirmed or declined
+    return send(200, { orders, requests, upsells });
   }
   if (req.method === 'GET' && p === '/guest') {            // who is in this room: the TV shows the name, language, welcome text and departure-day offers, and forgets the guest at check-out
     const r = db.rooms[room] || {};
@@ -320,6 +335,7 @@ async function tvRoute(req, res, url) {
 
 // ---------- staff and kitchen ----------
 const hotelDay = iso => new Date(Date.parse(iso) + TZ_OFFSET_MIN * 60000).toISOString().slice(0, 10);
+const hotelTime = iso => new Date(Date.parse(iso) + TZ_OFFSET_MIN * 60000).toISOString().slice(11, 16);
 const STATUSES = ['new', 'preparing', 'ready', 'delivered', 'cancelled'];
 const PAGE_HEADERS = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'" };
 const csvCell = v => { let x = String(v ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };   // a spreadsheet must not run a guest's note as a formula
@@ -328,7 +344,14 @@ const csvCell = v => { let x = String(v ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = 
 // the list is in /staff/api/charges.csv for the front desk. The order id is the external reference, so a retry must not double-post.
 async function pmsPost(rec) {
   if (!pms || typeof pms.postCharge !== 'function' || rec.payment !== 'bill' || rec.status !== 'delivered' || rec.pms?.status === 'posted') return;
-  const charge = { id: rec.id, room: rec.room, type: rec.type, at: rec.at, items: rec.items, charges: rec.charges, sub: rec.sub, total: rec.total, dest: rec.dest, pax: rec.pax, date: rec.date, time: rec.time };
+  return pmsSend(rec, { id: rec.id, room: rec.room, type: rec.type, at: rec.at, items: rec.items, charges: rec.charges, sub: rec.sub, total: rec.total, dest: rec.dest, pax: rec.pax, date: rec.date, time: rec.time });
+}
+// a late check-out or upgrade the front desk confirmed goes on the folio the same way (one line; its id is the external reference)
+async function pmsPostUpsell(u) {
+  if (!pms || typeof pms.postCharge !== 'function' || u.status !== 'confirmed' || u.pms?.status === 'posted') return;
+  return pmsSend(u, Up.pmsCharge(u));
+}
+async function pmsSend(rec, charge) {
   try {
     const r = await Promise.race([pms.postCharge(structuredClone(charge)), new Promise((_, no) => setTimeout(() => no(new Error('PMS did not answer in 10 s')), 10000))]);
     rec.pms = { status: 'posted', ref: str(r && r.ref, 60), at: now() };
@@ -419,11 +442,21 @@ function roomsView() {
   const t = Date.now(), openO = {}, openR = {};
   for (const o of db.orders) if (['new', 'preparing', 'ready'].includes(o.status)) openO[o.room] = (openO[o.room] || 0) + 1;
   for (const r of db.requests) if (['new', 'doing'].includes(r.status)) openR[r.room] = (openR[r.room] || 0) + 1;
+  const ups = {}; for (const u of db.upsells) if (u.status !== 'declined' && Up.sameStay(u, u.room, (db.rooms[u.room] || {}).stay?.id || '', t)) (ups[u.room] ||= []).push({ id: u.id, kind: u.kind, status: u.status, until: u.until || '', name: u.name || '', label: u.label });
   return [...knownRooms()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(room => {
     const r = db.rooms[room] || {}, tv = db.tvs[room] || null;
-    return { room, stay: r.stay || null, info: r.info || {}, dnd: !!r.dnd, outAt: r.outAt || '', outDay: r.outAt ? hotelDay(r.outAt) : '', signout: !!r.signout, openOrders: openO[room] || 0, openRequests: openR[room] || 0,
+    return { room, stay: r.stay || null, info: r.info || {}, dnd: !!r.dnd, outAt: r.outAt || '', outDay: r.outAt ? hotelDay(r.outAt) : '', signout: !!r.signout, openOrders: openO[room] || 0, openRequests: openR[room] || 0, upsells: ups[room] || [],
       tv: tv ? { ...tv, ageSec: Math.max(0, Math.round((t - Date.parse(tv.lastSeen)) / 1000)) } : null };
   });
+}
+
+// late check-out and upgrades on the Rooms page: what waits for the front desk, and what was answered, for the guests in the rooms now
+// (a request from a stay that has ended is dropped from the page: that guest has gone)
+function upsellDesk() {
+  const t = Date.now(), cur = u => Up.sameStay(u, u.room, (db.rooms[u.room] || {}).stay?.id || '', t);
+  const view = u => ({ id: u.id, at: u.at, room: u.room, guest: u.guest, kind: u.kind, label: u.label, amount: u.amount, status: u.status, answered: u.answered, reason: u.reason, note: u.note,
+    until: u.until || '', date: u.date || '', name: u.name || '', nights: u.nights || 0, per: u.per || 0, pms: u.pms ? u.pms.status : null });
+  return { waiting: db.upsells.filter(u => u.status === 'new' && cur(u)).map(view), answered: db.upsells.filter(u => u.status !== 'new' && cur(u)).slice(-30).reverse().map(view) };
 }
 
 async function staffRoute(req, res, url) {
@@ -574,7 +607,10 @@ async function staffRoute(req, res, url) {
       const desc = o.type === 'food' ? o.items.map(i => i.qty + 'x ' + i.name).join('; ') : 'Transfer to ' + o.dest + ' ' + o.date + ' ' + o.time;
       const t = new Date(Date.parse(o.at) + TZ_OFFSET_MIN * 60000).toISOString();
       return [t.slice(0, 10), t.slice(11, 16), o.room, o.id.toUpperCase(), o.type, desc, o.sub ?? o.total, svc ? svc.amount : 0, tax ? tax.amount : 0, o.total, o.status, o.pms ? o.pms.status : 'not posted', o.pms ? o.pms.ref || '' : ''];
-    });
+    }).concat(Up.confirmedIn(db, day, day, TZ_OFFSET_MIN).map(u => {   // late check-out and upgrades the front desk confirmed that day (the price already includes service and tax)
+      const t = new Date(Date.parse(u.answered.at) + TZ_OFFSET_MIN * 60000).toISOString();
+      return [t.slice(0, 10), t.slice(11, 16), u.room, u.id.toUpperCase(), u.kind === 'late' ? 'late check-out' : 'room upgrade', u.label, u.amount, 0, 0, u.amount, 'confirmed', u.pms ? u.pms.status : 'not posted', u.pms ? u.pms.ref || '' : ''];
+    }));
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="room-charges-${day}.csv"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     return res.end([head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n');
   }
@@ -598,7 +634,7 @@ async function staffRoute(req, res, url) {
     res.writeHead(200, PAGE_HEADERS);
     return res.end(fs.readFileSync(path.join(HERE, 'rooms.html')));
   }
-  if (req.method === 'GET' && p === '/staff/api/rooms') return json(res, 200, { now: now(), today: hotelDay(now()), staysOn: !!db.staysOn, rooms: roomsView(), backup: backups.last(), audit: db.audit.slice(-30).reverse() });
+  if (req.method === 'GET' && p === '/staff/api/rooms') return json(res, 200, { now: now(), today: hotelDay(now()), staysOn: !!db.staysOn, rooms: roomsView(), upsells: upsellDesk(), offers: !!contentStore.upsellOffers(), pms: !!pms, backup: backups.last(), audit: db.audit.slice(-30).reverse() });
   if (req.method === 'GET' && p === '/staff/api/signouts') return json(res, 200, { rooms: Object.entries(db.rooms).filter(([, r]) => r.signout).map(([room, r]) => ({ room, at: r.signout.at, occupied: !!r.stay })) });
   // everything below changes data: needs JSON and a custom header, which a web page on another site cannot send
   if (req.method !== 'POST') return json(res, 404, { error: 'not found' });
@@ -618,6 +654,18 @@ async function staffRoute(req, res, url) {
     if (o.payment !== undefined) { if (!['pending', 'paid', 'failed', 'expired'].includes(o.payment)) return json(res, 400, { error: 'bad payment status' }); r.paymentStatus = o.payment; }
     if (o.pms === 'retry' && r.pms?.status === 'failed') delete r.pms;
     r.updated = now(); save(); await pmsPost(r); return json(res, 200, { ok: true, pms: r.pms || null });
+  }
+  if ((m = /^\/staff\/api\/upsells\/([a-z0-9]{6,40})\/(confirm|decline)$/.exec(p))) {   // the front desk answers a late check-out or upgrade; the guest's TV is told
+    const u = db.upsells.find(x => x.id === m[1]), act = m[2];
+    const st = u ? (db.rooms[u.room] || {}).stay : null, live = !!u && Up.sameStay(u, u.room, st ? st.id : '', Date.now());
+    // The guest has checked out (a page left open): nothing new goes on a closed bill, and the room's next guest is never told about it.
+    if (u && !live && act === 'confirm' && u.status === 'new') return json(res, 409, { error: 'This guest has checked out. Decline it to close it.' });
+    const r = Up.answer(u, act, { by: role, reason: o.reason, note: o.note, nowIso: now() });
+    if (!r.ok) return json(res, r.status, { error: r.error });
+    if (live) db.messages.push({ id: ++db.seq, room: u.room, text: str(Up.guestMessage(u, st && st.id === u.stay ? st.lang : '', r.tookBack), 400), at: now() });
+    audit(role, `${act === 'confirm' ? 'confirmed' : r.tookBack ? 'took back' : 'declined'} room ${u.room}: ${u.label}${act === 'confirm' ? ', ' + Up.rp(u.amount) + ' on the room bill' : ''}`);
+    save(); if (act === 'confirm') await pmsPostUpsell(u);
+    return json(res, 200, { ok: true, upsells: upsellDesk(), pms: u.pms || null, ...(r.tookBack && u.pms?.status === 'posted' ? { warn: 'It was already posted to the PMS: take it off the guest folio there too.' } : {}) });
   }
   if ((m = /^\/staff\/api\/requests\/([a-z0-9]{6,40})$/.exec(p))) {
     const r = db.requests.find(x => x.id === m[1]); if (!r) return json(res, 404, { error: 'not found' });

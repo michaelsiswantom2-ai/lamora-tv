@@ -53,7 +53,7 @@
    "title": "Late check-out",
    "text": "Stay a little longer. Ask for a later check-out.",
    "dept": "Front desk",
-   "ask": "Late check-out",
+   "ask": "@late",
    "when": "eve",
    "titleId": "Check-out lebih lambat",
    "textId": "Menginap lebih lama. Minta check-out lebih lambat."
@@ -437,7 +437,19 @@
     "text": "Ask for a later check-out. Charges may apply.",
     "textId": "Minta check-out lebih lambat. Mungkin dikenakan biaya.",
     "dept": "Front desk",
-    "kind": "",
+    "kind": "@late",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000004",
+    "icon": "🛏️",
+    "title": "Room upgrade",
+    "titleId": "Upgrade kamar",
+    "text": "Ask for a bigger or better room.",
+    "textId": "Minta kamar yang lebih besar atau lebih baik.",
+    "dept": "Front desk",
+    "kind": "@upgrade",
     "price": null,
     "hidden": false
    },

@@ -78,6 +78,9 @@ Xiaomi TV yet.** This checklist is how you find out, on one TV, before you roll 
 - [ ] Staff message from the staff page appears with a badge, and is gone from the badge after it is read.
 - [ ] Do Not Disturb: housekeeping sees it (server mode) or knows it is TV-only (no server).
 - [ ] The day before departure the Home promotions offer Late check-out and Airport transfer.
+- [ ] **Late check-out and room upgrade:** on `/staff/content` set the usual check-out time, two late times with prices and one upgrade (Save). On the TV, Request Service > Late check-out shows those times
+      with prices; pick one. It waits at the top of `/staff/rooms`; press **Confirm**. Within a minute the TV says it is confirmed (Notifications and My orders). Ask for an upgrade the same way and **Decline** it with a reason:
+      the TV shows the reason. `/staff/api/charges.csv` and Today's `/staff/report` show the confirmed late check-out only. Decide with the owner whether the prices include service and tax (now: final amounts).
 - [ ] Rate your stay: the rating arrives; a 4-5 rating shows the review QR.
 - [ ] Indonesian: switch to Bahasa Indonesia; a native speaker reads every screen and corrects the wording (the translations are a first draft).
 - [ ] Check-out also needs the streaming apps signed out: the Rooms page flags the room until it is done. Run `tools/signout-worker.sh` (it follows the page's list; see `server/deploy/README.md`) or

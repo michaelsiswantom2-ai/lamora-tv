@@ -66,6 +66,9 @@ The hotel's own text on the TVs, changed on a web page with no coding, rebuild o
   never the TV's figure) on the request, where `/staff` and the guest's My orders show it. It is **not billed**: a request is not an order, so the front desk charges it as today.
   **Payment methods** are the nine the server knows (`PAY_METHODS` in `content.mjs`: cash, credit, debit, bill, qris, ovo, shopeepay, gopay, dana); staff cannot add a new kind,
   only rename, reorder and hide. `POST /orders` refuses a hidden one (400). Order taking on `/staff/orders` keeps its own list.
+- **Late check-out & room upgrades** (`upsells`, `null` until **Offer late check-out and upgrades** is pressed): the usual check-out time; up to 6 late check-out times, each with its price;
+  up to 8 room upgrades (name and text in both languages, price a night). Prices are whole rupiah from 1.000 to 10.000.000 and are **final amounts** (no service charge or tax added). Hide or delete one to stop offering it.
+  A Request Service tile or a promotion can open them ("opens late check-out" / "opens the room upgrades"); without offers those tiles send a plain request to the front desk as before.
 - **Logo:** the page shrinks the picture to at most 600×300 on the phone or PC (PNG keeps transparency) and uploads it; the server accepts complete PNG or JPEG files of 40×20 to 1200×1200 px, 200 KB at most,
   stored as `data/content-img/<hash>.png|jpg` and served publicly at `/content-img/<name>` (cached for a year). The editor previews it in the TV's light (day) and dark (night) box.
 - **History:** every save is a version (last 40 in `data/content-history/`) with the login and a sentence such as `Changed hotel details, promotions (name "A" → "B")`; **Put back** restores one as a new version. Saves also go to the audit trail.
@@ -79,6 +82,13 @@ The hotel's own text on the TVs, changed on a web page with no coding, rebuild o
 - **Requests, feedback, heartbeat, Do Not Disturb**: stored; the staff page shows them. TVs that have not reported for 30 h are shown in red.
 - **Messages**: staff write to one room or `*` (all rooms); the TV shows them under Notifications with an unread badge.
 - **Staff page** (`/staff`): live list of orders (Preparing / Delivered / Cancel / Mark paid), requests (Working on it / Done), rooms in Do Not Disturb, feedback, a message box and today's totals. Optional sound on a new order.
+- **Late check-out and room upgrades** (`server/upsells.mjs`, `db.upsells`): `POST /upsells` (TV token) `{id:'u…', kind:'late', until:'14:00'}` or `{id, kind:'upgrade', name}`.
+  The server prices it from content: a late check-out is for the stay's departure day if that is today or later, else today, or tomorrow once the usual check-out time has passed;
+  an upgrade costs its price a night × the nights left (1 when the departure date is unknown) and is refused on the departure day (`409 {code:'ends'}`). One of each per stay unless the front desk declined it
+  (`409 {code:'asked'}`); an offer that is hidden or gone is `409 {code:'gone'}`; with stays in use a room without a guest gets `403 {code:'nostay'}`. Idempotent by `id`.
+  `GET /my` adds `upsells` (status `new|confirmed|declined`, the time or room, the price, the note or reason). The front desk answers on `/staff/rooms`:
+  `POST /staff/api/upsells/:id/confirm {note}` / `…/decline {reason}` (staff login, `X-Staff: 1`; a reason is required; declining a confirmed one takes it back). Each answer sends the room a message in the stay's language. One still waiting when the guest checks out leaves the page; a page left open cannot confirm it (409), and the next guest is never told about it.
+  **Only a confirmed one is billed:** a line in `/staff/api/charges.csv` (on the day it was confirmed), `postCharge` in `data/pms.mjs` once (see below), the express check-out bill and the sales report.
 - **Sales report** (`/staff/report`, staff login only; `server/report.mjs`): room service and transfers over a period of hotel days.
   `GET /staff/api/report?from=YYYY-MM-DD&to=YYYY-MM-DD` (or `?date=` for one day, `?last=7` for the 7 days up to today; nothing = today; at most 366 days; a bad period is a 400 with a sentence)
   answers `summary` (total, food with dish sales + each charge, transfers with guests, `tv` = ordered on the TVs, `open` = not delivered yet, `cancelled` = left out), `previous` (the same number of days before),
@@ -145,8 +155,9 @@ For whoever answers the room-service phone and WhatsApp, and for the runners who
 - Tests: `tools/verify/orders-test.mjs` (server) and `verify_orders.py` (the page in a browser at five screen sizes, with the TV's own WhatsApp message).
 
 ## Posting charge-to-room orders to PowerPro
-Without anything installed, the server posts nothing: the front desk takes the day's list from `/staff/api/charges.csv` (date, room, order, items, subtotal, service charge, tax, total) and posts it by hand.
+Without anything installed, the server posts nothing: the front desk takes the day's list from `/staff/api/charges.csv` (date, room, order, items, subtotal, service charge, tax, total) and posts it by hand. Confirmed late check-outs and room upgrades are in the same list (no service charge or tax: the price is final).
 To post automatically, put `data/pms.mjs` next to `menu.json` (template: `pms.example.mjs`). The server calls its `postCharge(order)` **once, when a charge-to-room order is delivered**: never for cash, card or e-wallet, never for cancelled orders, never twice for one order id.
+A confirmed late check-out or room upgrade is posted once too, as `postCharge({id, room, type:'upsell', kind, description, items, sub, total, …})`, shaped like a one-line order (see `pms.example.mjs`); taking a posted one back says that the PMS posting must be reversed by hand.
 If PowerPro does not answer, the order is flagged **failed** with the reason on the staff page, and a **Retry PMS post** button posts it again. Use the order id as the posting's external reference so a retry cannot charge the guest twice.
 The adapter itself cannot be written yet: PowerPro (powerpro.id) has not published an interface and I could not find any public documentation for a "MyPOS" module. Ask PowerPro for the questions listed at the top of `pms.example.mjs`.
 

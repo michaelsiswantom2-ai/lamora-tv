@@ -128,6 +128,10 @@ const ID = {
  'Cash':'Tunai','Credit card':'Kartu kredit','Debit card':'Kartu debit','Charge to room':'Tagih ke kamar','QRIS':'QRIS','OVO':'OVO','ShopeePay':'ShopeePay','GoPay':'GoPay','DANA':'DANA',
  'Guests on the TVs':'Tamu di TV','Service requests sent':'Permintaan layanan terkirim','Guest rating':'Penilaian tamu','No ratings yet':'Belum ada penilaian','from {n} ratings':'dari {n} penilaian','from 1 rating':'dari 1 penilaian',
  'Nothing sold this day.':'Tidak ada penjualan hari ini.',
+ 'Late check-out & upgrades':'Check-out lambat & upgrade','1 late check-out':'1 check-out lambat','{n} late check-outs':'{n} check-out lambat','1 upgrade':'1 upgrade','{n} upgrades':'{n} upgrade',
+ 'Confirmed by the front desk and charged to the room, at the price set on Hotel content.':'Dikonfirmasi resepsionis dan ditagihkan ke kamar, dengan harga yang diatur di Konten hotel.',
+ 'Offer':'Penawaran','Confirmed':'Dikonfirmasi','Nights':'Malam','Late check-out until {t}':'Check-out lambat hingga pukul {t}','Room upgrade: {r}':'Upgrade kamar: {r}',
+ 'A late check-out or upgrade counts on the day the front desk confirmed it.':'Check-out lambat atau upgrade dihitung pada hari resepsionis mengonfirmasinya.',
 };
 let LANG; try { LANG = localStorage.getItem('lang'); } catch (e) {}
 if (LANG !== 'id' && LANG !== 'en') LANG = /^id/i.test(navigator.language || '') ? 'id' : 'en';
@@ -212,7 +216,7 @@ function draw() {
   out.classList.remove('busy'); out.replaceChildren();
   const range = r.from === r.to ? dayLong(r.from) : dayLong(r.from) + ' – ' + dayLong(r.to);
   out.append(h('p', { class: 'period' }, h('b', { id: 'period' }, range), ' · ', TN(r.days, '1 day', '{n} days'), r.to === S.today ? ' · ' + T('Today so far is included.') : '',
-    h('br'), h('span', { class: 'mu' }, T('Hotel days, Yogyakarta time. Each order counts on the day it was placed; a transfer on the day it was booked.'))));
+    h('br'), h('span', { class: 'mu' }, T('Hotel days, Yogyakarta time. Each order counts on the day it was placed; a transfer on the day it was booked.') + (upN(r) ? ' ' + T('A late check-out or upgrade counts on the day the front desk confirmed it.') : ''))));
   const notes = [];
   if (s.open.count) notes.push(T('Includes {n} not delivered yet ({a}).').replace('{n}', TN(s.open.count, '1 order', '{n} orders')).replace('{a}', rp(s.open.total)));
   if (s.cancelled.count) notes.push(T('Cancelled or declined, not counted: {n} ({a}).').replace('{n}', TN(s.cancelled.count, '1 order', '{n} orders')).replace('{a}', rp(s.cancelled.total)));
@@ -223,8 +227,10 @@ function draw() {
     out.append(h('div', { class: 'grid' }, tvCard(r))); return;
   }
   out.append(chartCard(r));
-  out.append(h('div', { class: 'grid' }, dishCard(r), roomCard(r), transferCard(r), channelCard(r), payCard(r), tvCard(r)));
+  out.append(h('div', { class: 'grid' }, dishCard(r), roomCard(r), transferCard(r), upCard(r), channelCard(r), payCard(r), tvCard(r)));
 }
+const upN = r => (r.summary.upsells && r.summary.upsells.count) || 0;   /* confirmed late check-outs and upgrades in the period (an older server sends none) */
+const upT = x => (x.upsells && x.upsells.total) || 0;
 
 function tiles(r) {
   const s = r.summary, p = r.previous, n = r.days;
@@ -240,6 +246,7 @@ function tiles(r) {
     tile('t-total', 'Total sales', rp(s.total), TN(s.count, '1 order', '{n} orders'), delta ? h('br') : null, delta),
     tile('t-food', 'Room service', rp(s.food.total), TN(s.food.count, '1 order', '{n} orders'), s.food.count ? ' · ' + T('average {a}').replace('{a}', rp(s.food.total / s.food.count)) : ''),
     tile('t-tr', 'Airport & station transfers', rp(s.transfers.total), TN(s.transfers.count, '1 booking', '{n} bookings'), s.transfers.count ? ' · ' + TN(s.transfers.pax, '1 guest', '{n} guests') : ''),
+    upN(r) ? tile('t-up', 'Late check-out & upgrades', rp(s.upsells.total), TN(s.upsells.late.count, '1 late check-out', '{n} late check-outs'), ' · ', TN(s.upsells.upgrade.count, '1 upgrade', '{n} upgrades')) : null,
     tile('t-tv', 'Ordered on the TVs', rp(s.tv.total), T('{p} of sales').replace('{p}', pct(s.tv.total, s.total)), ' · ', TN(s.tv.count, '1 order', '{n} orders')));
 }
 
@@ -249,8 +256,9 @@ function chartCard(r) {
   const box = h('div', { class: 'chart', id: 'chart' });
   const label = k => monthly ? monthName(k) : dayLong(k), oneYear = r.from.slice(0, 4) === r.to.slice(0, 4);
   const line = k => monthly ? monthName(k) : oneYear ? fmtD(k, { weekday: 'short', day: 'numeric', month: 'short' }) : dayLong(k);   /* the table leaves out a year the period line already gives */
-  const tb = h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, T(monthly ? 'Month' : 'Day')), h('th', { class: 'n opt' }, T('Orders')), h('th', { class: 'n' }, T('Room service')), h('th', { class: 'n' }, T('Transfers')), h('th', { class: 'n' }, T('Total')))),
-    h('tbody', {}, rows.map(x => h('tr', {}, h('td', {}, line(x.key)), h('td', { class: 'n opt' }, num(x.count)), h('td', { class: 'n' }, rp(x.food.total)), h('td', { class: 'n' }, rp(x.transfers.total)), h('td', { class: 'n' }, rp(x.total))))));
+  const up = upN(r) > 0;   /* a column for late check-out and upgrades only when there are some */
+  const tb = h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, T(monthly ? 'Month' : 'Day')), h('th', { class: 'n opt' }, T('Orders')), h('th', { class: 'n' }, T('Room service')), h('th', { class: 'n' }, T('Transfers')), up ? h('th', { class: 'n' }, T('Late check-out & upgrades')) : null, h('th', { class: 'n' }, T('Total')))),
+    h('tbody', {}, rows.map(x => h('tr', {}, h('td', {}, line(x.key)), h('td', { class: 'n opt' }, num(x.count)), h('td', { class: 'n' }, rp(x.food.total)), h('td', { class: 'n' }, rp(x.transfers.total)), up ? h('td', { class: 'n' }, rp(upT(x))) : null, h('td', { class: 'n' }, rp(x.total))))));
   const card = h('section', { class: 'card', id: 's-days' }, h('h2', {}, T(monthly ? 'Sales per month' : 'Sales per day')), h('p', { class: 'mu' }, T('Everything charged to guests: dishes, service charge, tax and transfers.')), box,
     h('details', { id: 'daytable', open: S.dayOpen ? '' : null, ontoggle: e => { S.dayOpen = e.target.open; } }, h('summary', {}, T('Show as a table')), h('div', { class: 'tw' }, tb)));
   requestAnimationFrame(() => bars(box, rows, monthly, label));
@@ -291,8 +299,9 @@ function bars(box, rows, monthly, label) {
 }
 function tip(el, x, label) {
   const t = $('#tip');
-  t.replaceChildren(h('b', {}, rp(x.total)), h('div', {}, label(x.key)), x.count ? h('div', { class: 'mu' }, T('Room service') + ' ' + rp(x.food.total) + ' · ' + TN(x.food.count, '1 order', '{n} orders')) : h('div', { class: 'mu' }, T('Nothing sold this day.')),
-    x.transfers.count ? h('div', { class: 'mu' }, T('Transfers') + ' ' + rp(x.transfers.total) + ' · ' + TN(x.transfers.count, '1 booking', '{n} bookings')) : null);
+  t.replaceChildren(h('b', {}, rp(x.total)), h('div', {}, label(x.key)), x.food.count ? h('div', { class: 'mu' }, T('Room service') + ' ' + rp(x.food.total) + ' · ' + TN(x.food.count, '1 order', '{n} orders')) : x.count ? null : h('div', { class: 'mu' }, T('Nothing sold this day.')),
+    x.transfers.count ? h('div', { class: 'mu' }, T('Transfers') + ' ' + rp(x.transfers.total) + ' · ' + TN(x.transfers.count, '1 booking', '{n} bookings')) : null,
+    upT(x) ? h('div', { class: 'mu' }, T('Late check-out & upgrades') + ' ' + rp(upT(x))) : null);
   t.hidden = false;
   const b = el.getBoundingClientRect(), w = t.offsetWidth, hh = t.offsetHeight;
   t.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.left + b.width / 2 - w / 2)) + 'px';
@@ -324,13 +333,19 @@ function dishCard(r) {
 function roomCard(r) {
   return card('s-rooms', 'Rooms', 'What each room spent, highest first.',
     table('t-rooms', [{ t: 'Room', v: x => x.room }, { t: 'Orders', n: 1, v: x => num(x.count) }, { t: 'Room service', n: 1, o: 1, v: x => rp(x.food.total) }, { t: 'Transfers', n: 1, o: 1, v: x => rp(x.transfers.total) },
-      { t: 'Total', n: 1, v: x => rp(x.total) }], r.rooms));
+      ...(upN(r) ? [{ t: 'Late check-out & upgrades', n: 1, o: 1, v: x => rp(upT(x)) }] : []), { t: 'Total', n: 1, v: x => rp(x.total) }], r.rooms));
 }
 function transferCard(r) {
   const t = r.summary.transfers;
   return card('s-transfers', 'Airport & station transfers', 'Booked from the TVs. Each booking is one price, whatever the number of guests.',
     t.count ? table('t-transfers', [{ t: 'Destination', v: x => x.dest }, { t: 'Bookings', n: 1, v: x => num(x.count) }, { t: 'Guests', n: 1, o: 1, v: x => num(x.pax) }, { t: 'Sales', n: 1, v: x => rp(x.total) }], r.destinations)
       : h('p', { class: 'mu' }, T('No transfers booked in this period.')));
+}
+function upCard(r) {
+  if (!upN(r)) return null;
+  const what = x => x.kind === 'late' ? T('Late check-out until {t}').replace('{t}', x.until) : T('Room upgrade: {r}').replace('{r}', LANG === 'id' && x.nameId ? x.nameId : x.name);
+  return card('s-upsells', 'Late check-out & upgrades', 'Confirmed by the front desk and charged to the room, at the price set on Hotel content.',
+    table('t-upsells', [{ t: 'Offer', v: what }, { t: 'Confirmed', n: 1, v: x => num(x.count) }, { t: 'Nights', n: 1, o: 1, v: x => x.kind === 'late' ? '' : num(x.nights) }, { t: 'Sales', n: 1, v: x => rp(x.total) }], r.upsells));
 }
 function channelCard(r) {
   return card('s-channels', 'How the orders came in', null,
