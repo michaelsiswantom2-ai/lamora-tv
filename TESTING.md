@@ -9,7 +9,8 @@ Four ways to test, from no effort to a real TV. Start at the top; each one finds
 | C | One test TV (one command, Android Studio, or by hand) | a Xiaomi A32 (or any Android/Google TV 8+), the laptop from B | 1 hour |
 | D | The full automated suite on your own machine | Node, Python 3, a few packages | 10 min to set up, 4 min to run |
 
-The real-TV pilot with real staff and the go / no-go decision is a separate checklist: **PILOT.md**.
+The real-TV pilot with real staff and the go / no-go decision is a separate checklist: **PILOT.md**. The kitchen's receipt printer has its own:
+**KITCHEN-PRINTER.md**.
 
 ## A. GitHub's automatic tests
 Every pull request and every push to `main` runs the whole suite (D) and builds a test APK on GitHub.
@@ -63,7 +64,8 @@ Things to try (each one touches a different part of the system):
       Start the demo again: everything that was there is still there.
 
 Options: `npm run demo -- --reset` starts clean; `npm run demo -- --lan` also opens the staff pages to phones and tablets on the same Wi-Fi
-(with random passwords, printed at start), so you can try the kitchen board on a real tablet.
+(with random passwords, printed at start), so you can try the kitchen board on a real tablet. `npm run demo -- --printer 192.168.1.60` prints each
+new food order on a real kitchen printer on the same network (KITCHEN-PRINTER.md).
 
 The demo uses a sample menu, a sample train timetable and made-up flight departures. Weather stays hidden unless `MET_UA` is set (server/README.md).
 

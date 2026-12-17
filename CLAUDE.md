@@ -28,6 +28,7 @@ npm run build                   # same, but REFUSES while placeholder/sample con
 npm test                        # python3 tools/verify/run-all.py: 29 steps, ~1,260 checks, ~6 min (needs python: playwright opencv-python-headless numpy)
 npm run demo [-- --reset|--lan] # whole system on one laptop: server + demo logins + sample data + TV page (tools/demo.mjs)
 npm run tv -- <tv-ip>           # install newest APK on a TV, adb reverse to the demo, open as room 0516 (tools/tv.mjs; --help)
+npm run test-print -- <ip>      # kitchen printer: connect, paper/cover status, test slip + sample ticket (tools/test-print.mjs; KITCHEN-PRINTER.md)
 ./gradlew assembleDebug         # test APK (debuggable, chrome://inspect works)   Windows: gradlew.bat
 ./gradlew assembleRelease       # release APK (R8-shrunk), signed with the hotel key if configured, else the TEST key
 node server/server.mjs          # the server alone (env vars below); node server/make-tokens.mjs 0516 0517 ... makes TV tokens
@@ -57,11 +58,12 @@ server/{staff,kitchen,menu,rooms,content,orders}.html   staff pages (plain HTML/
 server/deploy/            Caddyfile (https, staff network range), systemd units, server.env.example, install notes
 server/pms.example.mjs    PowerPro posting hook example (no real adapter yet)
 tools/build.mjs           page build + placeholder guard + build stamp
-tools/demo.mjs, tools/tv.mjs    laptop demo; one-command TV install/link/open (cross-platform, Node only)
+tools/demo.mjs, tools/tv.mjs    laptop demo (--printer <ip>: a real kitchen printer); one-command TV install/link/open (cross-platform, Node only)
+tools/test-print.mjs      the IT team's kitchen printer test (same ticket code as the server; --env reads server.env)
 provision.sh, tools/*.sh  provisioning many TVs, check-out sign-out (checkout.sh, signout-worker.sh), check-tv, lockdown, find-live-tv
 tools/verify/             the test suite (run-all.py orchestrates; see "Tests")
 .github/workflows/ci.yml  GitHub Actions: tests, test APK artifact, Android TV emulator checks (API 30 and 34)
-README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICENSES.txt
+README.md  TESTING.md  PILOT.md  KITCHEN-PRINTER.md  server/README.md  server/deploy/README.md  LICENSES.txt
 ```
 
 ## Architecture
@@ -128,7 +130,8 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
   The logo box sits under the top-right "LAMORA SAGAN" text (placeholder until the logo file arrives). Live TV tile = the A32's native Live TV.
 - **Kitchen receives orders on the kitchen board** (`/staff/kitchen`, tablet). The room-service phone number is ON HOLD.
   START = the cook picks a promised time (10/15/20/30/45 min, +10 min later); the TV shows "Arriving about HH:MM". Optional
-  `KITCHEN_PRINTER` prints each new food order on a LAN thermal printer (ESC/POS); the board shows when it stops printing.
+  `KITCHEN_PRINTER` prints each new food order on a LAN thermal printer (ESC/POS); the board shows when it stops printing. First test on the
+  hotel's printer (model unknown): KITCHEN-PRINTER.md. The board only learns of a fault when a ticket fails; failed tickets are reprinted by tapping Print.
 - **Feeds:** weather = MET Norway (needs `MET_UA` with a contact e-mail; credit shown). Flights = AeroDataBox (key) or a staff file.
   **OpenSky and OpenFlights were rejected** (research/non-commercial terms, overnight batch data, static data), as were Open-Meteo
   (non-commercial free tier) and BMKG (needs written permission). Trains (Tugu, Lempuyangan) = a hotel-kept timetable, **never fares**.
@@ -185,8 +188,8 @@ the TV app list with its heartbeat version read through the bridge. 37 checks pe
 - **Room-service order taking** (`/staff/orders`, 2026-12-04): tested in a browser against the real server at five screen sizes (desk 1366×768 to a
   360×740 phone), in English and Indonesian, with the TV's own WhatsApp message; not yet used by real staff (PILOT.md, Day 2).
 - **Not yet run on a real Xiaomi A32.** Unverified there: memory, focus feel, the Live TV route, the Prime Video and YouTube package names,
-  and the adb sign-out of streaming apps. Also unverified: https and the certificate on the hotel LAN, a real kitchen tablet, a phone camera
-  for menu photos, and PowerPro.
+  and the adb sign-out of streaming apps. Also unverified: https and the certificate on the hotel LAN, a real kitchen tablet, a real kitchen printer
+  (KITCHEN-PRINTER.md), a phone camera for menu photos, and PowerPro.
 - **Why 1.4:** the IT team could open the page in a browser but not the app from Android Studio or adb. The manifest had only
   LEANBACK_LAUNCHER, so Android Studio's Run said "Default Activity not found". 1.4 adds LAUNCHER, `npm run tv`, chrome://inspect in test
   builds, and provisioning saved with `commit()` so it survives an immediate force-stop or power-off.
@@ -205,5 +208,5 @@ the TV app list with its heartbeat version read through the bridge. 37 checks pe
 
 ## Docs
 README.md (build, signing, provisioning, staff mode, menu, payments, trade-offs, tests) · TESTING.md (IT team: GitHub checks, laptop demo,
-test TV, full suite, bug reports) · PILOT.md (one real TV, then go/no-go) · server/README.md (server, env, endpoints, feeds, kitchen, menu,
+test TV, full suite, bug reports) · PILOT.md (one real TV, then go/no-go) · KITCHEN-PRINTER.md (IT team: set up and test the kitchen printer) · server/README.md (server, env, endpoints, feeds, kitchen, menu,
 stays) · server/deploy/README.md (install on the hotel server) · LICENSES.txt.

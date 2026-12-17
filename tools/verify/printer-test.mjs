@@ -165,5 +165,77 @@ const rp = await fetch(B2 + `/staff/api/kitchen/print/${o2.id}`, { method: 'POST
 check('server print without a printer: 409, the board falls back to the browser print', rp.status === 409);
 srv2.kill();
 
+console.log('--- the IT team\'s test print (npm run test-print, tools/test-print.mjs)');
+// A stand-in printer that answers the ESC/POS status questions (DLE EOT 1, 2, 4) the way it is told, then records the print job.
+async function standIn(answers) {
+  const got = { jobs: [], asked: [] };
+  const srvP = net.createServer(sk => {
+    let buf = Buffer.alloc(0), asking = true; const parts = [];
+    sk.on('data', d => {
+      if (!asking) return parts.push(d);
+      buf = Buffer.concat([buf, d]);
+      while (buf.length >= 3 && buf[0] === 0x10 && buf[1] === 0x04) { got.asked.push(buf[2]); const v = answers?.[buf[2]]; if (v !== undefined) sk.write(Buffer.from([v])); buf = buf.subarray(3); }
+      if (buf.length && buf[0] !== 0x10) { asking = false; parts.push(buf); }
+    });
+    sk.on('end', () => { got.jobs.push(Buffer.concat(parts)); sk.end(); });
+  });
+  await new Promise(r => srvP.listen(0, '127.0.0.1', r));
+  return { got, port: srvP.address().port, close: () => new Promise(r => srvP.close(r)) };
+}
+const tp = (args, envX = {}) => new Promise(res => {
+  const c = spawn('node', [path.join(proj, 'tools/test-print.mjs'), ...args], { env: { ...process.env, KITCHEN_PRINTER: '', KITCHEN_PRINTER_COLS: '', ...envX } });
+  let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d);
+  c.on('exit', code => res({ code, out: o }));
+});
+const plain = b => b.toString('latin1').split('\n').map(l => l.replace(/[\x00-\x1f]./g, '').replace(/[\x00-\x1f]/g, ''));
+let pr = await standIn({ 1: 0x12, 2: 0x12, 4: 0x12 });
+let t = await tp(['127.0.0.1:' + pr.port]);
+let job = pr.got.jobs[0] || Buffer.alloc(0), jt = job.toString('latin1');
+check('it connects, asks the printer about paper and cover, and says all is well', t.code === 0 && /1\. Connecting \.\.\. yes/.test(t.out) && /paper in, cover closed, no error/.test(t.out) && pr.got.asked.join() === '1,2,4', t.out);
+check('it prints a test slip: title, address and time, and rulers for 32, 42 and 48 characters of exactly that length', jt.includes('PRINTER TEST') && new RegExp('127\\.0\\.0\\.1:' + pr.port + '   \\d\\d/\\d\\d \\d\\d:\\d\\d').test(jt)
+  && [32, 42, 48].every(n => plain(job).includes('-'.repeat(n - 3) + '|' + n)), JSON.stringify(jt.slice(0, 300)));
+check('...then a sample kitchen ticket made by the server\'s own ticket code, marked TEST and DO NOT COOK', jt.includes('ROOM TEST') && jt.includes('!! PRINTER TEST - DO NOT COOK') && jt.includes('2 x Creme brulee (TEST)')
+  && jt.includes('COLLECT Rp139.150 - Cash') && jt.includes('#TEST'), jt.slice(-400));
+check('...each slip cut off (two cuts), the ticket lines within 42 characters', (jt.match(/\x1dVB\x00/g) || []).length === 2 && plain(job.subarray(job.indexOf('ROOM TEST'))).every(l => l.length <= 42));
+check('the screen says what to look for and what to put in the server settings', /Two slips should come out/.test(t.out) && t.out.includes('KITCHEN_PRINTER=127.0.0.1:' + pr.port) && !/KITCHEN_PRINTER_COLS=/.test(t.out), t.out);
+await pr.close();
+
+pr = await standIn({ 1: 0x1a, 2: 0x36, 4: 0x72 });
+t = await tp(['127.0.0.1:' + pr.port, '--cols', '32']);
+check('paper out and cover open: it says so, sends the test anyway and says to run it again', t.code === 0 && /cover is OPEN/.test(t.out) && /paper is OUT/.test(t.out) && /run this again/.test(t.out) && pr.got.jobs.length === 1, t.out);
+check('--cols 32 (58 mm paper): the sample ticket fits 32 characters, and the screen names KITCHEN_PRINTER_COLS=32', plain(pr.got.jobs[0].subarray(pr.got.jobs[0].indexOf('ROOM TEST'))).every(l => l.length <= 32) && t.out.includes('KITCHEN_PRINTER_COLS=32'), t.out);
+await pr.close();
+pr = await standIn({ 1: 0x12, 2: 0x12, 4: 0x1e });
+t = await tp(['127.0.0.1:' + pr.port]);
+check('paper running low: it says so', /paper is running low/.test(t.out) && !/OUT/.test(t.out), t.out);
+await pr.close();
+pr = await standIn({});
+t = await tp(['127.0.0.1:' + pr.port]);
+check('a printer that does not report its status: it says to look at the printer, and still prints', t.code === 0 && /does not report them/.test(t.out) && pr.got.asked.join() === '1' && pr.got.jobs[0]?.includes('ROOM TEST'), t.out);
+await pr.close();
+pr = await standIn({ 1: 0xff });
+t = await tp(['127.0.0.1:' + pr.port]);
+check('an answer no ESC/POS printer gives: it warns about another command language (Star) and points to the guide', /another command language/.test(t.out) && /Garbled print/.test(t.out), t.out);
+const closedPort = pr.port; await pr.close();
+t = await tp(['127.0.0.1:' + closedPort]);
+check('nothing listening on that port: exit 1, "refused port", what to check', t.code === 1 && /refused port \d+/.test(t.out) && /KITCHEN-PRINTER\.md/.test(t.out), t.out);
+t = await tp(['a b c']);
+check('an address that makes no sense: exit 2 with an example', t.code === 2 && /is not a printer address/.test(t.out) && /192\.168\.1\.50/.test(t.out), t.out);
+t = await tp([]);
+check('no address at all: exit 2, asks which printer', t.code === 2 && /Which printer\?/.test(t.out), t.out);
+pr = await standIn({ 1: 0x12, 2: 0x12, 4: 0x12 });
+const envf = path.join(DATA, 'server.env');
+fs.writeFileSync(envf, `# test\nSTAFF_PASSWORD=x\nKITCHEN_PRINTER=127.0.0.1:${pr.port}\nKITCHEN_PRINTER_COLS=32\nTZ_OFFSET_MIN=0\n`);
+t = await tp(['--env', envf]);
+check('--env reads the printer and the paper width from the server\'s settings file and says so', t.code === 0 && t.out.includes('(from ' + envf + ')') && /32 characters per line/.test(t.out) && pr.got.jobs.length === 1, t.out);
+fs.writeFileSync(envf, `# KITCHEN_PRINTER=127.0.0.1:${pr.port}\n`);
+t = await tp(['--env', envf]);
+check('--env with the printer line turned off (#): says so', t.code === 2 && /no KITCHEN_PRINTER line/.test(t.out), t.out);
+t = await tp([], { KITCHEN_PRINTER: '127.0.0.1:' + pr.port });
+check('with KITCHEN_PRINTER set (as the server has it), no address is needed', t.code === 0 && t.out.includes('(from KITCHEN_PRINTER)') && pr.got.jobs.length === 2, t.out);
+await pr.close();
+t = await tp(['--help']);
+check('--help explains it, including the hotel server command', t.code === 0 && t.out.includes('npm run test-print -- 192.168.1.50') && t.out.includes('--env /etc/lamora-tv/server.env'), t.out);
+
 console.log(`\n${pass}/${pass + fail} checks passed`);
 process.exit(fail ? 1 : 0);

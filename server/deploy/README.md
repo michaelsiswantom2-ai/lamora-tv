@@ -33,6 +33,8 @@ journalctl -u lamora-tv -n 20              # the start-up lines say what is on a
 ```
 Stopping or restarting it is safe: the last changes are written to disk first.
 
+A receipt printer in the kitchen (optional): set it up and test it with **KITCHEN-PRINTER.md**, then set `KITCHEN_PRINTER` in `server.env` and restart.
+
 ## 4. https and the staff network
 Install [Caddy](https://caddyserver.com/docs/install), copy `server/deploy/Caddyfile` to `/etc/caddy/Caddyfile`, replace `tv.example.com` and the staff subnet, then `sudo systemctl reload caddy`. The file explains the two ways to get a certificate the TVs trust (public machine, or LAN-only with a DNS challenge). Check from a TV's network: `curl https://tv.example.com/health`.
 
