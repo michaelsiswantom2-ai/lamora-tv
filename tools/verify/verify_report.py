@@ -140,12 +140,15 @@ with sync_playwright() as p:
     for w, hgt, name in [(1366, 768, "desk"), (1024, 768, "tablet-wide"), (768, 1024, "tablet"), (390, 844, "phone"), (360, 740, "small-phone")]:
         pg = page(w, hgt, "id" if w < 800 else "en")
         go(pg, DEC)
-        over = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
-        tiles = pg.eval_on_selector_all(".tile", "ts => ts.every(t => t.scrollWidth <= t.clientWidth + 1)")
-        tables = pg.eval_on_selector_all(".tw", "ws => ws.every(w => w.scrollWidth <= w.clientWidth + 1)")
-        svgw = pg.evaluate("document.querySelector('#chart svg').getBoundingClientRect().width <= document.querySelector('#chart').clientWidth + 1")
-        check(f"{w}x{hgt}: nothing sticks out of the page, a figure, a table or the chart", over <= 0 and tiles and tables and svgw, (over, tiles, tables, svgw))
         pg.screenshot(path=os.path.join(shots, f"report-{name}.png"), full_page=True)
+        # the system font differs between computers (GitHub's runners have wider letters than many laptops): measure with it, then with a wide one
+        for font in ("", "DejaVu Sans"):
+            if font: pg.add_style_tag(content='*{font-family:"%s",Verdana,sans-serif !important}' % font); pg.wait_for_timeout(150)
+            over = pg.evaluate("document.documentElement.scrollWidth - innerWidth")
+            tiles = pg.eval_on_selector_all(".tile", "ts => ts.every(t => t.scrollWidth <= t.clientWidth + 1)")
+            tables = pg.eval_on_selector_all(".tw", "ws => ws.filter(w => w.scrollWidth > w.clientWidth + 1).map(w => w.closest('section').id)")
+            svgw = pg.evaluate("document.querySelector('#chart svg').getBoundingClientRect().width <= document.querySelector('#chart').clientWidth + 1")
+            check(f"{w}x{hgt}{', wide letters' if font else ''}: nothing sticks out of the page, a figure, a table or the chart", over <= 0 and tiles and not tables and svgw, (over, tiles, tables, svgw))
     b.close()
 
 print(f"\n{sum(res)}/{len(res)} checks passed")
