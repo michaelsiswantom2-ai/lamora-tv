@@ -17,7 +17,7 @@ input,select{font:inherit;padding:.25em .4em;border:1px solid #b9c3ce;border-rad
 #msg input[type=text]{width:100%;box-sizing:border-box;margin:.3em 0}
 .off{color:#b3261e}.ok{color:#1c7a3a}
 </style></head><body>
-<header><h1>Lamora TV · Staff</h1><label><input type="checkbox" id="snd"> Sound on new order</label><a href="/staff/orders" style="color:#fff">Room service orders</a><a href="/staff/rooms" style="color:#fff">Rooms</a><a href="/staff/kitchen" style="color:#fff">Kitchen board</a><a href="/staff/menu" style="color:#fff">Menu editor</a><a href="/staff/content" style="color:#fff">Hotel content</a><a href="/staff/api/charges.csv" style="color:#fff" download>Room charges CSV (today)</a><span id="rep" class="mu" style="color:#dff"></span></header>
+<header><h1>Lamora TV · Staff</h1><label><input type="checkbox" id="snd"> Sound on new order</label><a href="/staff/orders" style="color:#fff">Room service orders</a><a href="/staff/rooms" style="color:#fff">Rooms</a><a href="/staff/kitchen" style="color:#fff">Kitchen board</a><a href="/staff/menu" style="color:#fff">Menu editor</a><a href="/staff/content" style="color:#fff">Hotel content</a><a href="/staff/report" style="color:#fff">Sales report</a><a href="/staff/api/charges.csv" style="color:#fff" download>Room charges CSV (today)</a><span id="rep" class="mu" style="color:#dff"></span></header>
 <main>
  <section><h2>Orders (food and airport transfers)</h2><div id="orders"></div></section>
  <section><h2>Service requests</h2><div id="reqs"></div></section>
@@ -69,7 +69,7 @@ function orders(a){
 function reqs(a){
  const box=$('#reqs');box.replaceChildren();
  for(const r of a.slice(0,60)){
-  const d=el('div','it',el('span','rm','Room '+r.room),' ',el('span','tag '+r.status,r.status),el('span','tag',r.dept),' ',el('span','mu',tm(r.at)),el('div','',r.title+(r.text?' — '+r.text:'')));
+  const d=el('div','it',el('span','rm','Room '+r.room),' ',el('span','tag '+r.status,r.status),el('span','tag',r.dept),r.price?el('span','tag',fmt(r.price)):'',' ',el('span','mu',tm(r.at)),el('div','',r.title+(r.text?' — '+r.text:'')));
   const bar=el('div');
   if(r.status==='new')bar.append(act('Working on it',()=>call('/staff/api/requests/'+r.id,{status:'doing'}),1));
   if(r.status!=='done')bar.append(act('Done',()=>call('/staff/api/requests/'+r.id,{status:'done'})));

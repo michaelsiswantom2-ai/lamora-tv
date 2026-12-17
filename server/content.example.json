@@ -53,7 +53,7 @@
    "title": "Late check-out",
    "text": "Stay a little longer. Ask for a later check-out.",
    "dept": "Front desk",
-   "ask": "Late check-out",
+   "ask": "@late",
    "when": "eve",
    "titleId": "Check-out lebih lambat",
    "textId": "Menginap lebih lama. Minta check-out lebih lambat."
@@ -296,6 +296,303 @@
    "dest": "Lempuyangan Railway Station",
    "destId": "",
    "price": 90000,
+   "hidden": false
+  }
+ ],
+ "requests": {
+  "groups": [
+   {
+    "id": "a1000001",
+    "name": "Room",
+    "nameId": "Kamar"
+   },
+   {
+    "id": "a1000002",
+    "name": "Repairs",
+    "nameId": "Perbaikan"
+   },
+   {
+    "id": "a1000003",
+    "name": "Food & drink",
+    "nameId": "Makanan & minuman"
+   },
+   {
+    "id": "a1000004",
+    "name": "Front desk",
+    "nameId": "Resepsionis"
+   },
+   {
+    "id": "a1000005",
+    "name": "Transport",
+    "nameId": "Transportasi"
+   },
+   {
+    "id": "a1000006",
+    "name": "Safety",
+    "nameId": "Keamanan"
+   }
+  ],
+  "items": [
+   {
+    "group": "a1000001",
+    "icon": "🧺",
+    "title": "Change linen",
+    "titleId": "Ganti seprai",
+    "text": "Fresh bed linen, please.",
+    "textId": "Mohon seprai bersih.",
+    "dept": "Housekeeping",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000001",
+    "icon": "🛁",
+    "title": "Clean bathroom",
+    "titleId": "Bersihkan kamar mandi",
+    "text": "Request a bathroom clean.",
+    "textId": "Mohon bersihkan kamar mandi.",
+    "dept": "Housekeeping",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000002",
+    "icon": "❄️",
+    "title": "AC not cold",
+    "titleId": "AC tidak dingin",
+    "text": "The air conditioner is not cooling.",
+    "textId": "AC tidak mendinginkan.",
+    "dept": "Engineering",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000002",
+    "icon": "💡",
+    "title": "Light bulb out",
+    "titleId": "Lampu mati",
+    "text": "A lamp is not working.",
+    "textId": "Ada lampu yang tidak menyala.",
+    "dept": "Engineering",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000002",
+    "icon": "🚰",
+    "title": "Leaking tap",
+    "titleId": "Keran bocor",
+    "text": "Please repair the tap.",
+    "textId": "Mohon perbaiki keran.",
+    "dept": "Engineering",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000002",
+    "icon": "📶",
+    "title": "Weak Wi-Fi",
+    "titleId": "Wi-Fi lemah",
+    "text": "Signal is weak in the room.",
+    "textId": "Sinyal lemah di kamar.",
+    "dept": "Engineering",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000003",
+    "icon": "🧊",
+    "title": "Extra ice",
+    "titleId": "Es batu tambahan",
+    "text": "Bring ice to the room.",
+    "textId": "Antar es batu ke kamar.",
+    "dept": "FnB",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000004",
+    "icon": "⏰",
+    "title": "Wake-up call",
+    "titleId": "Panggilan bangun pagi",
+    "text": "Set a wake-up call for the morning.",
+    "textId": "Atur panggilan bangun pagi.",
+    "dept": "Front desk",
+    "kind": "@wake",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000004",
+    "icon": "🕐",
+    "title": "Late check-out",
+    "titleId": "Check-out lebih lambat",
+    "text": "Ask for a later check-out. Charges may apply.",
+    "textId": "Minta check-out lebih lambat. Mungkin dikenakan biaya.",
+    "dept": "Front desk",
+    "kind": "@late",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000004",
+    "icon": "🛏️",
+    "title": "Room upgrade",
+    "titleId": "Upgrade kamar",
+    "text": "Ask for a bigger or better room.",
+    "textId": "Minta kamar yang lebih besar atau lebih baik.",
+    "dept": "Front desk",
+    "kind": "@upgrade",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000004",
+    "icon": "🧳",
+    "title": "Check-out request",
+    "titleId": "Permintaan check-out",
+    "text": "Ask the front desk to prepare your bill.",
+    "textId": "Minta resepsionis menyiapkan tagihan Anda.",
+    "dept": "Front desk",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000005",
+    "icon": "🚕",
+    "title": "Airport & station transfer",
+    "titleId": "Antar-jemput bandara & stasiun",
+    "text": "Book a ride to the airport or a train station.",
+    "textId": "Pesan antar ke bandara atau stasiun kereta.",
+    "dept": "Concierge",
+    "kind": "@transfer",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000005",
+    "icon": "🚐",
+    "title": "City shuttle",
+    "titleId": "Shuttle kota",
+    "text": "Request the hotel shuttle.",
+    "textId": "Minta shuttle hotel.",
+    "dept": "Shuttle",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   },
+   {
+    "group": "a1000006",
+    "icon": "🔑",
+    "title": "Key card issue",
+    "titleId": "Masalah kartu kunci",
+    "text": "The door key is not working.",
+    "textId": "Kunci pintu tidak berfungsi.",
+    "dept": "Security",
+    "kind": "",
+    "price": null,
+    "hidden": false
+   }
+  ]
+ },
+ "apps": [
+  {
+   "label": "Live TV",
+   "open": "live",
+   "pkg": "com.android.tv,com.google.android.tv",
+   "input": "",
+   "hidden": false
+  },
+  {
+   "label": "Spotify",
+   "open": "app",
+   "pkg": "com.spotify.tv.android",
+   "input": "",
+   "hidden": false
+  },
+  {
+   "label": "Prime Video",
+   "open": "app",
+   "pkg": "com.amazon.amazonvideo.livingroom",
+   "input": "",
+   "hidden": false
+  },
+  {
+   "label": "Netflix",
+   "open": "app",
+   "pkg": "com.netflix.ninja",
+   "input": "",
+   "hidden": false
+  },
+  {
+   "label": "YouTube",
+   "open": "app",
+   "pkg": "com.google.android.youtube.tv",
+   "input": "",
+   "hidden": false
+  }
+ ],
+ "payments": [
+  {
+   "method": "cash",
+   "label": "Cash",
+   "labelId": "Tunai",
+   "hidden": false
+  },
+  {
+   "method": "credit",
+   "label": "Credit card",
+   "labelId": "Kartu kredit",
+   "hidden": false
+  },
+  {
+   "method": "debit",
+   "label": "Debit card",
+   "labelId": "Kartu debit",
+   "hidden": false
+  },
+  {
+   "method": "bill",
+   "label": "Charge to room",
+   "labelId": "Tagih ke kamar",
+   "hidden": false
+  },
+  {
+   "method": "qris",
+   "label": "QRIS",
+   "labelId": "",
+   "hidden": false
+  },
+  {
+   "method": "ovo",
+   "label": "OVO",
+   "labelId": "",
+   "hidden": false
+  },
+  {
+   "method": "shopeepay",
+   "label": "ShopeePay",
+   "labelId": "",
+   "hidden": false
+  },
+  {
+   "method": "gopay",
+   "label": "GoPay",
+   "labelId": "",
+   "hidden": false
+  },
+  {
+   "method": "dana",
+   "label": "DANA",
+   "labelId": "",
    "hidden": false
   }
  ]

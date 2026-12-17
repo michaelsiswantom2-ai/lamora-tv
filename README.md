@@ -19,7 +19,8 @@ and `npm run tv -- <tv-ip>` (installs the app on a test TV, links it to the demo
 Home (apps installed on the TV, promotions, welcome, Rate your stay) · Notifications (messages from the front desk) · Settings (theme,
 English / Bahasa Indonesia) · Screensaver · Do Not Disturb · Wi-Fi QR (complimentary; the open network `Lamora Sagan Yogyakarta` has a sign-in page, so the screen also shows the username and password) · WhatsApp the front desk · **Room Service** (menu with photos kept by the F&B team on `/staff/menu`, cart, kitchen
 notes, 10% service charge + 10% tax on top = 121% of the price, 9 payment methods, confirmation with reference) · **Request Service** (housekeeping, repairs, late
-check-out, **wake-up call**, airport transfer …) · **Airport and railway-station transfer booking** (YIA, Adisutjipto, Tugu, Lempuyangan) · **Getting Around** (Tugu and
+check-out, **wake-up call**, airport transfer …) · **Late check-out and room upgrades** (server mode: the guest picks a time or a room and sees the price; the front desk confirms it and the
+answer comes back on the TV; only a confirmed one goes on the room bill) · **Airport and railway-station transfer booking** (YIA, Adisutjipto, Tugu, Lempuyangan) · **Getting Around** (Tugu and
 Lempuyangan stations with the next departures and arrivals, YIA by train; no fares) · Hotel Info (Alaya Spa, pool on the lobby level, RS Bethesda, map QR codes) · **Live TV** (the TV's own native Live TV app) ·
 weather and flight departures (needs the order server, see below) · Android TV inputs. After 2 minutes
 without a key press it returns to Home, after 10 minutes it shows the screensaver. Times use hotel time (Asia/Jakarta), not the TV's clock.
@@ -124,6 +125,10 @@ packages that exist on that TV, and `off` undoes it. Its package list is a start
 Open `/staff/rooms` on the server (login `staff`). The front desk checks guests in and out, edits the departure date, types room details (room type, smoking policy), sends a message to a room, or pastes the PMS in-house list (it shows what would change before it does anything).
 A TV asks the server once a minute: a new guest is greeted by name in their language, and **the TV forgets the previous guest at check-out** (cart, Do Not Disturb, theme, language, messages, orders).
 Extending a stay changes nothing the guest has set up. It is optional and invisible until the front desk uses it; `adb --es guest …` keeps working.
+**Late check-out and room upgrades** that guests ask for on the TV wait at the top of the page with the room, guest, time or room asked for and the price. **Confirm** (optional note to the guest) or **Decline**
+(a reason the guest sees is required). The guest's TV shows the answer within a minute, in their language. Only a confirmed one is added to the room bill (the charge-to-room list, the PMS hook once it exists,
+express check-out's bill, the sales report); declining a confirmed one takes it back off. Moving an upgraded guest to the new room is done as usual (check out, check in); the charge stays with the stay that asked.
+Prices and which offers exist are kept on `/staff/content` ("Late check-out & room upgrades"). The front desk confirms a late check-out only when the room is not needed: the page does not check that.
 Signing the guest out of Netflix / YouTube / Spotify / Prime is done over `adb`: the page flags the room until it is done, and `tools/signout-worker.sh` does it on its own (see `server/deploy/README.md`).
 Hotel IT can open **Diagnostics** on any TV with the remote: on Home press Up Up Down Down Left Right within 5 seconds (room, app version and page build, server address, TV token, menu state and revision, last heartbeat, current stay, page errors, WebView version, hotel time; the **Test the server** button shows the answer time and the clock difference, or says that the token is refused).
 Install, https, the staff network, backups and the services that keep it running: `server/deploy/README.md`.
@@ -159,9 +164,10 @@ from a phone, tablet or PC. Nobody edits `CONFIG` or rebuilds the app for a pric
 - **Delivery:** the runners' list on their phones (login `kitchen`, no guest names): what is ready, what to collect at the door, and "Delivered" with how the guest paid.
 - Logins: `staff` or `fnb` for taking and confirming orders. Details and the API: `server/README.md`.
 
-## Hotel content: name, logo, Wi-Fi, promotions, Hotel Info, transfer prices (no coding)
+## Hotel content: name, logo, Wi-Fi, promotions, Hotel Info, transfer prices, request and app tiles, payment methods (no coding)
 `https://<your server>/staff/content`, staff login. The hotel name, logo, contacts, Wi-Fi details, welcome message, breakfast and kitchen hours, the **promotions** on the home screen
-the **Hotel Info** tabs and the **airport and station transfer prices** (which the server then bills) are edited here, in English and (optionally) Indonesian, and reach every TV within
+the **Hotel Info** tabs, the **airport and station transfer prices** (which the server then bills), the **Request Service** tiles and their groups (with an optional price the guest
+confirms), the **Home app tiles** (an app by its package name, the TV's Live TV, or an HDMI input), the **payment methods** the TVs offer and the **late check-out times and room upgrades** with their prices are edited here, in English and (optionally) Indonesian, and reach every TV within
 2 minutes: no rebuild, no reinstall. The page itself can be switched to Bahasa Indonesia, and it says how many TVs already show the latest version.
 Press **Start from what the TVs show now** once; until then the TVs show the text built into `CONFIG`. Every save is a version that can be put back. Details: server/README.md.
 `CONFIG` still holds the starting text and what a TV without a server shows; the release build still asks for a logo file in `CONFIG` (a logo set on the content page replaces it on every TV that reaches the server).
@@ -203,7 +209,8 @@ Prices are in `CONFIG.transfer`. **Requests**: 60-second cooldown per request so
 | `POST /rooms/{room}/dnd` | `{enabled}`: housekeeping and the PMS can see Do Not Disturb |
 | `GET /rooms/{room}/messages` | `{messages:[{id,text}]}`: shows under Notifications with an unread badge |
 | `GET /guest` | `{managed, stay, room, reload, now, today}`: who is checked in (when the front desk uses stays); the TV greets or forgets accordingly |
-| `GET /my` | `{orders, requests}` of this room during this stay (status, items or destination, total; no names): the TV's "My orders" and status messages |
+| `POST /upsells` | `{id, kind:'late', until}` or `{id, kind:'upgrade', name}`: a late check-out or room upgrade the guest asks for; the server prices it from `/staff/content` and the front desk confirms or declines it |
+| `GET /my` | `{orders, requests, upsells}` of this room during this stay (status, items or destination, total; no names): the TV's "My orders" and status messages |
 | `GET /menu` · `GET /soldout` · `GET /ping` | the menu staff keep on `/staff/menu` (`?rev=` returns `{same:true}` when nothing changed) · dishes switched off · "is the server there" for Diagnostics |
 
 All calls carry `Authorization: Bearer <this TV's token>`; the server must map the token to **one room** and refuse other rooms.
@@ -213,6 +220,20 @@ The bundled page runs from `file://`, so the server must answer CORS (the refere
 provider: your server creates the charge and returns the QR text; the provider's callback marks it paid. **The reference server does not create QRIS
 charges** (it has a hook, `data/gateway.mjs`, for your provider; without it staff are told to send a payment link). Re-check prices and totals on
 the server (the reference server does when `data/menu.json` exists): a TV cannot be trusted with the price.
+
+## Sales report: what room service and transfers earn
+`https://<your server>/staff/report` (login `staff`, English or Bahasa Indonesia, a desk computer or a phone) shows what was sold over a period:
+Today, Yesterday, Last 7 or 30 days, This month, Last month, or any dates (the address keeps them, so a report can be bookmarked).
+- **Four figures:** total sales (up or down on the same number of days before), room service (orders, average order), airport and station transfers (bookings, guests),
+  and **what was ordered on the TVs** with its share of sales: the TV's own orders, and the TV's WhatsApp messages that staff entered when the TV could not reach the server.
+  Orders taken by phone, typed-in WhatsApp messages and desk orders are counted in the total but not as the TV's.
+- **Sales per day** (per month past two months) as a chart with a table under it; **what sold** (each dish: quantity, orders, sales, share; then service charge, tax, total);
+  **rooms** (what each spent); **transfers by destination**; **how the orders came in**; **how guests paid** (what the runner recorded at the door, else what the guest chose);
+  service requests and the average rating. **Confirmed late check-outs and room upgrades** are counted on the day the front desk confirmed them (a figure, a column per day and room when there are any, and their own list);
+  their price is the final amount (no service charge or tax added). Asked but not confirmed, or declined, are not counted.
+- **What counts:** every order that was not cancelled or declined, on the hotel day it was placed (a transfer on the day it was booked, not the day of the trip). Orders not delivered
+  yet are counted and the page says how many; cancelled ones are listed apart. Amounts are what the guest is charged (dishes, service charge and tax; a transfer's price).
+- **Download (CSV)** gives one line per order for Excel or the accountant. The charge-to-room list for the front desk stays at `/staff/api/charges.csv`.
 
 ## 6. Network and safety (do this before many rooms)
 - **Put the TVs on their own network / VLAN with client isolation**, not on the guest Wi-Fi: otherwise a guest's laptop can see the TVs.
@@ -242,7 +263,8 @@ It builds, checks the placeholder guard, and then runs, in a headless browser at
 transfers, requests, **wake-up call**, **My orders** and its status messages, language, Do Not Disturb, rating, Wi-Fi and the idle screens. It also tests, against the real server code: the weather / flights / trains feeds, the kitchen board,
 the **menu editor** (server rules, photo upload, undo, the page on a desktop and a phone, the TV reading the menu and photos and keeping the last menu), **room-service order taking** (phone, WhatsApp and desk orders, confirming and declining, the runners' list, the page at five screen sizes from a phone to a desk computer, with the TV's own WhatsApp message), **guest stays** (check-in/out, PMS in-house import, what each TV is told, privacy of `/my`, `REQUIRE_STAY`,
 audit trail, restart, daily backups), the Rooms page in a browser with a TV greeting, forgetting and reloading by itself, the check-out sign-out chain (server → `signout-worker.sh` → `checkout.sh` → a stand-in `adb`), and the laptop demo (`npm run demo`). It finishes by compiling the Java shell.
-Last full run (2026-12-04, and on GitHub): 26 steps, all green, about 1,070 checks. GitHub also installs and
+It also tests **late check-out and room upgrades** (the server's prices and rules, the editor, the TV with the remote at three screen sizes and a fixed clock, the Rooms page, the report).
+Last full run (2026-12-17): 32 steps, all green, about 1,460 checks. GitHub also installs and
 opens the debug and release APKs on Android TV 11 and 14 emulators (`verify_tv_emulator.py`).
 
 What it **cannot** do: measure speed or memory on the real TV (use `tools/check-tv.sh` and PILOT.md); prove the `adb` sign-out of Netflix / YouTube / Spotify / Prime on a real A32

@@ -78,6 +78,9 @@ Xiaomi TV yet.** This checklist is how you find out, on one TV, before you roll 
 - [ ] Staff message from the staff page appears with a badge, and is gone from the badge after it is read.
 - [ ] Do Not Disturb: housekeeping sees it (server mode) or knows it is TV-only (no server).
 - [ ] The day before departure the Home promotions offer Late check-out and Airport transfer.
+- [ ] **Late check-out and room upgrade:** on `/staff/content` set the usual check-out time, two late times with prices and one upgrade (Save). On the TV, Request Service > Late check-out shows those times
+      with prices; pick one. It waits at the top of `/staff/rooms`; press **Confirm**. Within a minute the TV says it is confirmed (Notifications and My orders). Ask for an upgrade the same way and **Decline** it with a reason:
+      the TV shows the reason. `/staff/api/charges.csv` and Today's `/staff/report` show the confirmed late check-out only. Decide with the owner whether the prices include service and tax (now: final amounts).
 - [ ] Rate your stay: the rating arrives; a 4-5 rating shows the review QR.
 - [ ] Indonesian: switch to Bahasa Indonesia; a native speaker reads every screen and corrects the wording (the translations are a first draft).
 - [ ] Check-out also needs the streaming apps signed out: the Rooms page flags the room until it is done. Run `tools/signout-worker.sh` (it follows the page's list; see `server/deploy/README.md`) or
@@ -90,6 +93,8 @@ Xiaomi TV yet.** This checklist is how you find out, on one TV, before you roll 
 - [ ] Idle: after 2 minutes on another screen it returns to Home; after 10 minutes the screensaver starts; any key wakes it.
 - [ ] The facts on screen (spa level, pool hours, breakfast times, emergency number, hospital) are correct. Walk the hotel and check.
 - [ ] Staff used the staff page for a real shift and did not need help.
+- [ ] Each evening the owner opens `/staff/report` (Today), and once at the end of the week (Last 7 days). The room-service total agrees with the kitchen's own count and the
+      charge-to-room list; "Ordered on the TVs" is the number to watch for the go/no-go. **Download (CSV)** opens in Excel.
 
 ## Go / no-go
 **Go** only if: every box above is ticked, free RAM stays above ______ MB with Netflix open, and one front-desk person and one
