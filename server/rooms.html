@@ -18,7 +18,7 @@ main{padding:0 1em 2em}
 .rm{font-weight:700;font-size:1.15em}
 .mu{color:var(--mu);font-size:.9em}.bad{color:var(--bad)}.ok{color:var(--ok)}.warn{color:var(--warn)}
 .tag{display:inline-block;padding:0 .55em;border-radius:1em;background:var(--ln);font-size:.8em;margin:.1em .25em .1em 0}
-.tag.dnd{background:#ffd9a8}.tag.dep{background:#ffe9a8}.tag.over{background:#f3c1c1}.tag.vac{background:#e3e8ee;color:var(--mu)}
+.tag.dnd{background:#ffd9a8}.tag.xco{background:#0f7a74;color:#fff;font-weight:700}.xco{color:var(--ac);font-weight:600}.box-note{background:#eef7f6;border-radius:8px;padding:.6em .8em;margin:.4em 0}.num{text-align:right;white-space:nowrap}tr.tot td{font-weight:700;border-bottom:0}.add{display:grid;grid-template-columns:1fr 11.5em auto;gap:.5em;align-items:end}.add .btns{margin:0}#box h3{font-size:1em;margin:1em 0 .2em}@media (max-width:760px){.add{grid-template-columns:1fr 1fr}}.tag.dep{background:#ffe9a8}.tag.over{background:#f3c1c1}.tag.vac{background:#e3e8ee;color:var(--mu)}
 .act button{font:inherit;border:1px solid var(--ac);background:#fff;color:var(--ac);border-radius:6px;padding:.2em .7em;margin:.15em .3em .15em 0;cursor:pointer}
 .act button.p{background:var(--ac);color:#fff}.act button.d{border-color:var(--bad);color:var(--bad)}
 .empty{padding:2em;text-align:center;color:var(--mu)}
@@ -53,15 +53,16 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const dshort=d=>d?(+d.slice(8,10))+' '+MON[+d.slice(5,7)-1]:'';
 const ago=s=>s<90?'just now':s<5400?Math.round(s/60)+' min':s<172800?Math.round(s/3600)+' h':Math.round(s/86400)+' days';
 let D=null,F='all',Q='';
-const FILTERS=[['all','All'],['occ','Occupied'],['vac','Vacant'],['dep','Departing today'],['over','Overdue'],['dnd','Do Not Disturb'],['off','TV offline']];
+const FILTERS=[['all','All'],['xco','Check-out requested'],['occ','Occupied'],['vac','Vacant'],['dep','Departing today'],['over','Overdue'],['dnd','Do Not Disturb'],['off','TV offline']];
 const online=r=>r.tv&&r.tv.ageSec<900;
 const state=r=>!r.stay?'vac':r.stay.depart&&r.stay.depart<D.today?'over':r.stay.depart===D.today?'dep':'occ';
-const match={all:()=>true,occ:r=>!!r.stay,vac:r=>!r.stay,dep:r=>state(r)==='dep',over:r=>state(r)==='over',dnd:r=>r.dnd,off:r=>!online(r)};
+const match={all:()=>true,xco:r=>!!r.xco,occ:r=>!!r.stay,vac:r=>!r.stay,dep:r=>state(r)==='dep',over:r=>state(r)==='over',dnd:r=>r.dnd,off:r=>!online(r)};
 function draw(){
  if(!D)return;
  const rooms=D.rooms,cnt=k=>rooms.filter(match[k]).length;
  $('#flt').replaceChildren(...FILTERS.map(([k,l])=>{const b=el('button','chip'+(F===k?' on':''),l+' '+cnt(k));b.onclick=()=>{F=k;draw()};return b}),Object.assign(el('input'),{type:'search',placeholder:'Room or guest',value:Q,oninput:e=>{Q=e.target.value;list()}}));
- $('#sum').textContent=rooms.length+' rooms · '+cnt('occ')+' occupied · '+cnt('dep')+' leave today'+(cnt('over')?' · '+cnt('over')+' overdue':'')+' · TVs offline: '+cnt('off')+(D.backup?' · last backup '+D.backup:' · no backup yet')+(D.staysOn?'':' · the front desk has not used check-in yet: TVs keep the guest set on the TV itself');
+ const nx=cnt('xco');document.title=(nx?'('+nx+') ':'')+'Lamora TV · Rooms';
+ $('#sum').textContent=(nx?nx+' express check-out'+(nx>1?'s':'')+' waiting · ':'')+rooms.length+' rooms · '+cnt('occ')+' occupied · '+cnt('dep')+' leave today'+(cnt('over')?' · '+cnt('over')+' overdue':'')+' · TVs offline: '+cnt('off')+(D.backup?' · last backup '+D.backup:' · no backup yet')+(D.staysOn?'':' · the front desk has not used check-in yet: TVs keep the guest set on the TV itself');
  list();
  $('#aud').replaceChildren(...D.audit.map(a=>el('div','',new Date(a.at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+a.by+' · '+a.what)));
 }
@@ -74,12 +75,12 @@ function list(){
 function rowEl(r){
  const s=r.stay,st=state(r),row=el('div','row');
  row.append(el('span','',el('span','rm',r.room),el('div','mu',[r.info&&r.info.type,r.info&&r.info.smoke].filter(Boolean).join(' · '))));
- row.append(el('span','',s?el('b','',(s.sal?s.sal+' ':'')+s.guest):el('span','tag vac','Vacant'),s?el('div','mu',(s.lang==='id'?'Bahasa Indonesia':s.lang==='en'?'English':'language: guest chooses')+(s.msg?' · welcome text set':'')):'',r.signout?el('div','warn','Streaming apps of the previous guest are not signed out yet'):''));
+ row.append(el('span','',r.xco?el('span','tag xco','Check-out requested'):'',s?el('b','',(s.sal?s.sal+' ':'')+s.guest):el('span','tag vac','Vacant'),s?el('div','mu',(s.lang==='id'?'Bahasa Indonesia':s.lang==='en'?'English':'language: guest chooses')+(s.msg?' · welcome text set':'')):'',r.xco?el('div','xco','Asked to check out at '+hm(r.xco.at)+' · leaving about '+r.xco.leave+' · '+(r.xco.settle==='deposit'?'deposit or card from check-in':'pays at the desk')):'',s&&r.bill&&r.bill.count?el('div','mu','Bill '+rp(r.bill.total)+' · '+r.bill.count+(r.bill.count>1?' charges':' charge')):'',r.signout?el('div','warn','Streaming apps of the previous guest are not signed out yet'):''));
  row.append(s?el('span','',dshort(s.arrive)+' → '+(s.depart?dshort(s.depart):'?'),' ',st==='dep'?el('span','tag dep','leaves today'):st==='over'?el('span','tag over','overdue'):''):el('span','mu',r.outDay?'Checked out '+dshort(r.outDay):''));
  const tv=r.tv;
  row.append(el('span','',tv?el('span',online(r)?'ok':'bad',online(r)?'Online':'Offline '+ago(tv.ageSec)):el('span','bad','Never seen'),tv?el('div','mu','v'+(tv.version||'?')+(tv.errs?' · '+tv.errs+' page errors':'')):'',r.dnd?el('span','tag dnd','Do Not Disturb'):'',r.openOrders?el('span','tag',r.openOrders+' open order'+(r.openOrders>1?'s':'')):'',r.openRequests?el('span','tag',r.openRequests+' open request'+(r.openRequests>1?'s':'')):''));
  const a=el('span','act');
- if(s){a.append(btn('Edit',()=>stayDlg(r,true)),btn('Message',()=>msgDlg(r)),btn('Check out',()=>outDlg(r),'d'))}
+ if(s){a.append(btn(r.xco?'Bill & check out':'Bill',()=>billDlg(r),r.xco?'p':''),btn('Edit',()=>stayDlg(r,true)),btn('Message',()=>msgDlg(r)),btn('Check out',()=>outDlg(r),'d'))}
  else a.append(btn('Check in',()=>stayDlg(r,false),'p'));
  a.append(btn('Room details',()=>infoDlg(r)));
  a.append(btn('Reload TV',async()=>{try{await call('/staff/api/rooms/'+encodeURIComponent(r.room)+'/reload',{});load()}catch(e){alert(e.message)}}));
@@ -117,7 +118,37 @@ function infoDlg(r){
 function outDlg(r){
  const err=el('div','err'),ok=el('button','d','Check out');
  ok.onclick=async()=>{ok.disabled=true;try{await call('/staff/api/rooms/'+encodeURIComponent(r.room)+'/checkout',{});close();load()}catch(e){err.textContent=e.message;ok.disabled=false}};
- box.replaceChildren(el('h2','','Check out room '+r.room+'?'),el('p','','The TV forgets '+r.stay.guest+' within a minute: name, language, theme, Do Not Disturb, cart and messages. The streaming apps are signed out by tools/signout-worker.sh.'),err,el('div','btns',ok,btn('Cancel',close)));open();
+ box.replaceChildren(el('h2','','Check out room '+r.room+'?'),r.bill&&r.bill.total?el('p','warn','This room has '+rp(r.bill.total)+' on its bill. Use Bill to check it and record how it was settled.'):'',el('p','','The TV forgets '+r.stay.guest+' within a minute: name, language, theme, Do Not Disturb, cart and messages. The streaming apps are signed out by tools/signout-worker.sh.'),err,el('div','btns',ok,btn('Cancel',close)));open();
+}
+const rp=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+const hm=iso=>new Date(iso).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+const when=iso=>new Date(iso).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const SUGGEST=['Minibar','Laundry','Extra bed','Damage','Parking','Phone calls'];
+// the room's bill: what was charged to the room during this stay (room service and transfers on the room bill, the extras added here,
+// confirmed upsells); the guest sees the same list on the TV. The room rate is not on it: it stays in the PMS.
+async function billDlg(r,msg){
+ let B;try{B=await call('/staff/api/rooms/'+encodeURIComponent(r.room)+'/bill')}catch(e){alert(e.message);return}
+ if(!B.stay){close();load();return}
+ const b=B.bill,x=B.xco,s=B.stay,err=el('div','err',msg||'');
+ const what=l=>l.kind==='food'?'Room service: '+(l.items||[]).map(i=>i.qty+'x '+i.name).join(', ')+(l.open?' (not delivered yet)':''):l.kind==='transfer'?'Transfer to '+l.dest+', '+dshort(l.date)+' '+l.time+(l.open?' (not done yet)':''):l.label+(l.kind!=='extra'?' ('+l.kind.replace(/-/g,' ')+')':'');
+ const tb=el('table');tb.append(el('tr','',el('th','','When'),el('th','','What'),el('th','num','Amount'),el('th','','')));
+ for(const l of b.lines){const off=l.kind==='extra'?btn('Take off',async()=>{if(!confirm('Take '+l.label+' ('+rp(l.amount)+') off the bill?'))return;try{await call('/staff/api/rooms/'+encodeURIComponent(r.room)+'/void',{id:l.id});billDlg(r);load()}catch(e){err.textContent=e.message}}):'';tb.append(el('tr','',el('td','',when(l.at)),el('td','',what(l)),el('td','num',rp(l.amount)),el('td','act',off)))}
+ if(!b.lines.length)tb.append(el('tr','',el('td','',''),el('td','mu','Nothing charged to the room yet.'),el('td',''),el('td','')));
+ tb.append(el('tr','tot',el('td',''),el('td','','Total'),el('td','num',rp(b.total)),el('td','')));
+ const lab=Object.assign(el('input'),{type:'text',maxLength:60,placeholder:'e.g. Minibar'}),dl=el('datalist');dl.id='sugg';lab.setAttribute('list','sugg');for(const v of SUGGEST)dl.append(Object.assign(el('option'),{value:v}));
+ const amt=Object.assign(el('input'),{type:'text',inputMode:'numeric',placeholder:'with service and tax'}),addB=btn('Add to the bill',async()=>{err.textContent='';addB.disabled=true;
+  try{await call('/staff/api/rooms/'+encodeURIComponent(r.room)+'/charge',{label:lab.value,amount:+String(amt.value).replace(/\D/g,'')||0});billDlg(r);load()}catch(e){err.textContent=e.message;addB.disabled=false}});
+ const how=el('select');how.append(Object.assign(el('option'),{value:'',textContent:'Choose…'}));
+ for(const [v,l] of B.settled)how.append(Object.assign(el('option'),{value:v,textContent:l,selected:x&&x.settle==='deposit'&&v==='deposit'||!x&&!b.total&&v==='none'}));
+ const go=btn('Settled: check out',async()=>{err.textContent='';if(!how.value){err.textContent='Choose how the bill was settled.';return}go.disabled=true;
+  try{await call('/staff/api/rooms/'+encodeURIComponent(r.room)+'/checkout',{settled:how.value,total:b.total});close();load()}
+  catch(e){if(e.status===409){billDlg(r,e.message);load()}else{err.textContent=e.message;go.disabled=false}}},'d');
+ box.replaceChildren(el('h2','','Room '+r.room+' · '+(s.sal?s.sal+' ':'')+s.guest+': bill'),
+  x?el('div','box-note',el('b','','Express check-out asked on the TV at '+hm(x.at)+'.'),' Leaving the room about '+x.leave+'. '+(x.settle==='deposit'?'Settle with the deposit or the card from check-in; tell the guest if anything is left to pay.':'The guest pays at the front desk.')+' The bill they confirmed: '+rp(x.total)+'.',x.total!==b.total?el('div','warn','The bill changed since: it is now '+rp(b.total)+'.'):''):'',
+  tb,el('p','mu','The room rate is not on this bill: settle it in the PMS as usual. Charge-to-room orders are also in the room charges list (CSV).'),
+  el('h3','','Add a charge'),el('div','add',field('What for',lab),field('Amount in Rp',amt),el('div','btns',addB)),dl,
+  el('h3','','Settle and check out'),field('How was the bill settled?',how),err,el('div','btns',go,btn('Close',close)));
+ open(true);
 }
 function msgDlg(r){
  const t=Object.assign(el('textarea'),{maxLength:300,placeholder:'Shown under Notifications on this TV'}),err=el('div','err'),ok=el('button','p','Send');
