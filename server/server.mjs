@@ -14,6 +14,7 @@ import { createContent, PAY_METHODS } from './content.mjs';
 import { createBackups, pruneDb } from './ops.mjs';
 import { makePrinter, parseAddr } from './printer.mjs';
 import { ROOM_RE, parseStay, parseList, applyList, checkIn, checkOut, stayForTv, messageCut } from './stays.mjs';
+import { parseRange, buildReport, reportCsv } from './report.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 8787;
@@ -577,14 +578,20 @@ async function staffRoute(req, res, url) {
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="room-charges-${day}.csv"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     return res.end([head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n');
   }
-  if (req.method === 'GET' && p === '/staff/api/report') {
-    const day = url.searchParams.get('date') || hotelDay(now());
-    const os = db.orders.filter(o => hotelDay(o.at) === day && o.status !== 'cancelled');
-    const sum = a => a.reduce((x, o) => x + o.total, 0);
-    const food = os.filter(o => o.type === 'food'), tr = os.filter(o => o.type === 'transfer');
-    const byPay = {}; for (const o of os) byPay[o.payment] = (byPay[o.payment] || 0) + o.total;
-    const fb = db.feedback.filter(f => hotelDay(f.at) === day);
-    return json(res, 200, { date: day, orders: { count: food.length, revenue: sum(food) }, transfers: { count: tr.length, revenue: sum(tr) }, revenue: sum(os), byPayment: byPay, requests: db.requests.filter(r => hotelDay(r.at) === day).length, feedback: { count: fb.length, average: fb.length ? +(fb.reduce((a, f) => a + f.rating, 0) / fb.length).toFixed(2) : null } });
+  // the sales report (report.mjs): room service and transfers over a period, by day, dish, room, destination, payment and how they came in.
+  // /staff/api/report with no dates is today, as the staff page's header line has always read it.
+  if (req.method === 'GET' && (p === '/staff/report' || p === '/staff/report/')) {
+    res.writeHead(200, PAGE_HEADERS);
+    return res.end(fs.readFileSync(path.join(HERE, 'report.html')));
+  }
+  if (req.method === 'GET' && (p === '/staff/api/report' || p === '/staff/api/report.csv')) {
+    const today = hotelDay(now()), r = parseRange(url.searchParams, today);
+    if (r.error) return json(res, 400, { error: r.error });
+    if (p.endsWith('.csv')) {
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="sales-${r.from}${r.to === r.from ? '' : '-to-' + r.to}.csv"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(reportCsv(db, { ...r, tzOffsetMin: TZ_OFFSET_MIN }));
+    }
+    return json(res, 200, buildReport(db, { ...r, tzOffsetMin: TZ_OFFSET_MIN, today, menu: menuStore.current() }));
   }
   // ----- rooms and guest stays (front desk) -----
   if (req.method === 'GET' && (p === '/staff/rooms' || p === '/staff/rooms/')) {
@@ -686,7 +693,7 @@ const server = http.createServer(async (req, res) => {
 server.requestTimeout = 15000;
 server.listen(PORT, HOST, () => {
   housekeeping();
-  console.log(`Lamora TV server on http://${HOST}:${PORT}  (staff page: /staff, room-service orders: /staff/orders, rooms: /staff/rooms, kitchen board: /staff/kitchen, menu editor: /staff/menu, hotel content: /staff/content, data in ${DATA})`);
+  console.log(`Lamora TV server on http://${HOST}:${PORT}  (staff page: /staff, room-service orders: /staff/orders, rooms: /staff/rooms, kitchen board: /staff/kitchen, menu editor: /staff/menu, hotel content: /staff/content, sales report: /staff/report, data in ${DATA})`);
   console.log('  ' + (KITCHEN_PASSWORD ? "kitchen login: user 'kitchen' (board only)" : 'kitchen login: off (set KITCHEN_PASSWORD for a separate kitchen password)') + ' · ' + (pms ? 'PMS posting: data/pms.mjs' : 'PMS posting: off (charge-to-room list in /staff/api/charges.csv)') + ' · ' + (printer ? 'kitchen printer: ' + printer.state.addr : 'kitchen printer: off (set KITCHEN_PRINTER to print each order)'));
   console.log('  ' + (FNB_PASSWORD ? "F&B login: user 'fnb' (menu editor at /staff/menu + kitchen board)" : 'F&B login: off (set FNB_PASSWORD so the F&B team can edit the menu without the staff password)') + ' · menu: ' + (menuStore.hasMenu() ? 'data/menu.json (rev ' + menuStore.current().rev + ')' : 'none yet (start one at /staff/menu)'));
   for (const l of feeds.summary()) console.log('  ' + l);

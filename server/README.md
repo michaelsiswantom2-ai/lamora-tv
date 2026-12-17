@@ -79,7 +79,14 @@ The hotel's own text on the TVs, changed on a web page with no coding, rebuild o
 - **Requests, feedback, heartbeat, Do Not Disturb**: stored; the staff page shows them. TVs that have not reported for 30 h are shown in red.
 - **Messages**: staff write to one room or `*` (all rooms); the TV shows them under Notifications with an unread badge.
 - **Staff page** (`/staff`): live list of orders (Preparing / Delivered / Cancel / Mark paid), requests (Working on it / Done), rooms in Do Not Disturb, feedback, a message box and today's totals. Optional sound on a new order.
-- **Daily report** `GET /staff/api/report?date=YYYY-MM-DD`: orders, transfers, revenue, revenue by payment method, ratings.
+- **Sales report** (`/staff/report`, staff login only; `server/report.mjs`): room service and transfers over a period of hotel days.
+  `GET /staff/api/report?from=YYYY-MM-DD&to=YYYY-MM-DD` (or `?date=` for one day, `?last=7` for the 7 days up to today; nothing = today; at most 366 days; a bad period is a 400 with a sentence)
+  answers `summary` (total, food with dish sales + each charge, transfers with guests, `tv` = ordered on the TVs, `open` = not delivered yet, `cancelled` = left out), `previous` (the same number of days before),
+  `byDay` (every day, empty ones too), `byMonth`, `dishes` (with the menu's Indonesian name), `rooms`, `destinations`, `payments`, `channels`, `requests`, `feedback`, plus the old daily fields
+  (`date`, `orders`, `transfers`, `revenue`, `byPayment`) that `/staff` reads for its "Today:" line. `GET /staff/api/report.csv` with the same period: one line per counted order.
+  Counted = not cancelled, on the hotel day it was placed (a transfer on the day it was booked). **How it came in** (`channels`): `tv` (no `source`), `tvwa` (a WhatsApp message the TV wrote,
+  entered on `/staff/orders` with the TV's reference: TV references start with `o`, the order page's with `p`, `w`, `d`), `phone`, `whatsapp`, `desk`. **How guests paid** (`payments`):
+  `collected.method` when the runner recorded one, else the method chosen. The kitchen and F&B logins get 403.
 
 ## Guest stays and the Rooms page (`/staff/rooms`)
 Optional, and off until the front desk uses it: until the first check-in the TVs keep whatever guest name `adb` gave them, and nothing changes.
