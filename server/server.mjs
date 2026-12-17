@@ -14,6 +14,7 @@ import { createContent } from './content.mjs';
 import { createBackups, pruneDb } from './ops.mjs';
 import { makePrinter, parseAddr } from './printer.mjs';
 import { ROOM_RE, parseStay, parseList, applyList, checkIn, checkOut, stayForTv, messageCut } from './stays.mjs';
+import { roomBill, addCharge, voidCharge, askCheckout, cancelCheckout, settleCheckout, xcoForTv, SETTLED, rp } from './bill.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 8787;
@@ -48,7 +49,7 @@ fs.mkdirSync(DATA, { recursive: true });
 
 // ---------- storage: one JSON file, written atomically ----------
 const DB_FILE = path.join(DATA, 'db.json');
-let db = { seq: 0, orders: [], requests: [], feedback: [], messages: [], rooms: {}, tvs: {}, soldout: [], staysOn: false, audit: [] };
+let db = { seq: 0, orders: [], requests: [], feedback: [], messages: [], rooms: {}, tvs: {}, soldout: [], staysOn: false, audit: [], charges: [], checkouts: [] };
 try { db = { ...db, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch { /* first run */ }
 let dirty = false, timer = null, tvDirty = false;
 function save() {
@@ -290,9 +291,25 @@ async function tvRoute(req, res, url) {
     const requests = db.requests.filter(mine).slice(-8).reverse().map(q => ({ id: q.id, at: q.at, title: q.title, text: q.text, status: q.status }));
     return send(200, { orders, requests });
   }
+  // the room bill and express check-out (bill.mjs): the guest sees what was charged to the room during this stay and asks to check out;
+  // the front desk settles the bill and checks the room out on /staff/rooms, and the TV then forgets the guest as at any check-out
+  if (req.method === 'GET' && p === '/bill') {
+    const r = db.rooms[room] || {}, st = db.staysOn ? r.stay : null;
+    if (!st) return send(200, { stay: false, lines: [], total: 0, xco: null });
+    const b = roomBill(db, room, st.id);
+    return send(200, { stay: true, lines: b.lines.slice(-40), count: b.lines.length, total: b.total, xco: xcoForTv(r, st) });
+  }
+  if (req.method === 'POST' && p === '/checkout') {
+    const o = await body(req);
+    if (o.cancel === true) { const x = cancelCheckout(db, room, now()); if (!x.none) { audit('TV ' + room, 'room ' + room + ' cancelled its express check-out'); save(); } return send(200, { ok: true }); }
+    const x = askCheckout(db, room, o, { nowIso: now() });
+    if (x.error) return send(x.status || 400, x.total !== undefined ? { error: x.error, total: x.total } : { error: x.error });
+    if (!x.same) { audit('TV ' + room, `room ${room} asked for express check-out: leaving ${x.xco.leave}, ${x.xco.settle === 'deposit' ? 'deposit or card' : 'pays at the desk'}, bill ${rp(x.xco.total)}`); save(); }
+    return send(200, { ok: true, xco: xcoForTv(db.rooms[room], db.rooms[room].stay), total: x.xco.total });
+  }
   if (req.method === 'GET' && p === '/guest') {            // who is in this room: the TV shows the name, language, welcome text and departure-day offers, and forgets the guest at check-out
     const r = db.rooms[room] || {};
-    return send(200, { managed: !!db.staysOn, stay: stayForTv(r.stay), room: r.info || {}, reload: r.reload || 0, now: now(), today: hotelDay(now()) });
+    return send(200, { managed: !!db.staysOn, stay: stayForTv(r.stay), room: r.info || {}, reload: r.reload || 0, now: now(), today: hotelDay(now()), xco: xcoForTv(r, r.stay) });
   }
   if (req.method === 'POST' && p === '/heartbeat') {
     const o = await body(req), prev = db.tvs[room] || {};
@@ -419,7 +436,9 @@ function roomsView() {
   for (const r of db.requests) if (['new', 'doing'].includes(r.status)) openR[r.room] = (openR[r.room] || 0) + 1;
   return [...knownRooms()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map(room => {
     const r = db.rooms[room] || {}, tv = db.tvs[room] || null;
+    const bill = r.stay ? roomBill(db, room, r.stay.id) : null;
     return { room, stay: r.stay || null, info: r.info || {}, dnd: !!r.dnd, outAt: r.outAt || '', outDay: r.outAt ? hotelDay(r.outAt) : '', signout: !!r.signout, openOrders: openO[room] || 0, openRequests: openR[room] || 0,
+      bill: bill ? { total: bill.total, count: bill.lines.length } : null, xco: r.stay && r.xco && r.xco.stay === r.stay.id ? r.xco : null,
       tv: tv ? { ...tv, ageSec: Math.max(0, Math.round((t - Date.parse(tv.lastSeen)) / 1000)) } : null };
   });
 }
@@ -590,6 +609,11 @@ async function staffRoute(req, res, url) {
     return res.end(fs.readFileSync(path.join(HERE, 'rooms.html')));
   }
   if (req.method === 'GET' && p === '/staff/api/rooms') return json(res, 200, { now: now(), today: hotelDay(now()), staysOn: !!db.staysOn, rooms: roomsView(), backup: backups.last(), audit: db.audit.slice(-30).reverse() });
+  if (req.method === 'GET' && (m = /^\/staff\/api\/rooms\/([A-Za-z0-9._-]{1,20})\/bill$/.exec(p))) {   // the room's bill for the front desk: every line, the guest's express check-out, how a bill can be settled
+    const r = db.rooms[m[1]] || {}, st = r.stay || null;
+    if (!knownRooms().has(m[1])) return json(res, 404, { error: 'no TV is set up for room ' + m[1] });
+    return json(res, 200, { room: m[1], stay: st, bill: st ? roomBill(db, m[1], st.id) : { lines: [], total: 0 }, xco: st && r.xco && r.xco.stay === st.id ? r.xco : null, settled: SETTLED, now: now() });
+  }
   if (req.method === 'GET' && p === '/staff/api/signouts') return json(res, 200, { rooms: Object.entries(db.rooms).filter(([, r]) => r.signout).map(([room, r]) => ({ room, at: r.signout.at, occupied: !!r.stay })) });
   // everything below changes data: needs JSON and a custom header, which a web page on another site cannot send
   if (req.method !== 'POST') return json(res, 404, { error: 'not found' });
@@ -620,7 +644,7 @@ async function staffRoute(req, res, url) {
     if (!text || !room) return json(res, 400, { error: 'room and text needed' });
     db.messages.push({ id: ++db.seq, room, text, at: now() }); audit(role, `message to ${room === '*' ? 'all rooms' : 'room ' + room}`); save(); return json(res, 200, { ok: true });
   }
-  if ((m = /^\/staff\/api\/rooms\/([A-Za-z0-9._-]{1,20})\/(checkin|stay|checkout|reload|info)$/.exec(p))) {
+  if ((m = /^\/staff\/api\/rooms\/([A-Za-z0-9._-]{1,20})\/(checkin|stay|checkout|reload|info|charge|void)$/.exec(p))) {
     const room = m[1], act = m[2], today = hotelDay(now());
     if (!knownRooms().has(room)) return json(res, 404, { error: 'no TV is set up for room ' + room });
     const r = db.rooms[room] || {};
@@ -635,7 +659,16 @@ async function staffRoute(req, res, url) {
       db.rooms[room].stay = x.stay; audit(role, `changed the stay in room ${room}`);
     } else if (act === 'checkout') {
       if (!r.stay) return json(res, 200, { ok: true, already: true });
-      const had = checkOut(db, room, now()); audit(role, `check-out room ${room}: ${had.guest}`);
+      const x = settleCheckout(db, room, o, { nowIso: now(), by: role });   // how the bill was settled (bill.mjs); refused if the bill changed meanwhile
+      if (x.error) return json(res, x.status, x.total !== undefined ? { error: x.error, total: x.total } : { error: x.error });
+      const had = checkOut(db, room, now()), k = x.record;
+      audit(role, `check-out room ${room}: ${had.guest}` + (k && (k.total || k.settled || k.express) ? ` (${k.express ? 'express, ' : ''}bill ${rp(k.total)}${k.settled ? ', settled: ' + SETTLED.find(s => s[0] === k.settled)[1] : ''})` : ''));
+    } else if (act === 'charge' || act === 'void') {        // other charges on the bill (minibar, laundry...), or taking one off
+      if (!r.stay) return json(res, 409, { error: 'room ' + room + ' has no guest checked in' });
+      if (act === 'void' && !(db.charges || []).some(c => c.id === o.id && c.room === room && c.stay === r.stay.id)) return json(res, 400, { error: 'That charge is not on this bill.' });
+      const x = act === 'charge' ? addCharge(db, { room, stay: r.stay.id, kind: 'extra', label: o.label, amount: o.amount, by: role }, now()) : voidCharge(db, o.id, role, now());
+      if (x.error) return json(res, 400, { error: x.error });
+      audit(role, act === 'charge' ? `room ${room} bill: added ${x.charge.label} ${rp(x.charge.amount)}` : `room ${room} bill: took off ${x.charge.label} ${rp(x.charge.amount)}`);
     } else if (act === 'info') {                              // facts about the room itself, shown on its TV: the type and the smoking policy
       const type = str(o.type, 30).replace(/[<>&"]/g, ''), smoke = str(o.smoke, 20);
       if (smoke && !['Non-Smoking', 'Smoking'].includes(smoke)) return json(res, 400, { error: 'smoking must be empty, Non-Smoking or Smoking' });

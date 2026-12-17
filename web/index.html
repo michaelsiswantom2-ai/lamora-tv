@@ -72,6 +72,7 @@ button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cu
 .slide i{position:absolute;left:0;top:.4em;width:2.2em;height:2.2em;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .cols{display:flex;gap:2em}.cols>div{flex:1;min-width:0}.qb{display:flex;align-items:center;gap:.5em}.qb .chip{padding:.05em .7em}.stp{display:flex;align-items:center;gap:.7em;margin:.3em 0}.stp b{min-width:3.5em;text-align:center}.stp .chip{padding:.1em .9em}.card.off{opacity:.5}.qb .chip,.stp .chip{border:.08em solid var(--mu);font-size:1em}.box.wide{width:90%}
 .pg{margin:.6em 0 0;font-size:.85em;color:var(--mu)}.pm{display:flex;flex-wrap:wrap;gap:.5em;margin:.3em 0 0}.pm .chip{font-size:.9em;border:.08em solid var(--mu)}.li{display:flex;justify-content:space-between;padding:.3em 0;border-bottom:1px solid var(--chip)}.li .lm{min-width:0;flex:1}.li .st{margin-left:1em;white-space:nowrap;align-self:center;color:var(--ac)}.li .st.dn{color:var(--mu)}.li .st .eta{display:block;font-weight:400;font-size:.8em;text-align:right}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hello .xb{display:inline-block;margin-top:.6em;font-size:.8em;font-weight:700;text-align:center}.hello .xb .i{width:1.2em;height:1.2em;margin-right:.3em}.bl .lm{padding-right:1em}
 #toast{position:absolute;right:3%;bottom:15%;padding:.6em 1.2em;border-radius:2em;background:var(--solid);font-size:.9em;display:none;z-index:6}
 #ss{position:absolute;top:0;right:0;bottom:0;left:0;z-index:9;background:#05080d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}#ss b{font-size:6em}#sw{position:relative;display:flex;flex-direction:column;align-items:center}#ss .lg{width:9em;height:4.6em;padding:.45em;margin-bottom:.8em;border-radius:1.1em;background:#fff;display:flex;align-items:center;justify-content:center}#ss .lg img{max-width:100%;max-height:100%;object-fit:contain}
 .note{max-width:1280px;font-size:.85rem;color:var(--mu);margin:0}
@@ -99,12 +100,13 @@ button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cu
 <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M10 2a9.9 9.9 0 0 0-5 1.35C7.99 5.08 10 8.3 10 12s-2.01 6.92-5 8.65A9.9 9.9 0 0 0 10 22c5.52 0 10-4.48 10-10S15.52 2 10 2z"/></symbol>
 <symbol id="i-apps" viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></symbol>
+<symbol id="i-bill" viewBox="0 0 24 24"><path d="M18 17H6v-2h12v2zm0-4H6v-2h12v2zm0-4H6V7h12v2zM3 22l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20z"/></symbol>
 <symbol id="i-bt" viewBox="0 0 24 24"><path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></symbol>
 </defs></svg>
 <div class="stage"><div class="tv">
  <section class="scr on" id="home">
   <div class="g wx" id="wx"></div><div class="g wd" id="wd"></div><div class="tiles" id="tiles"></div>
-  <div class="g hello"><div class="nm" id="nm"></div><p id="msg"></p><div class="meta" id="meta"></div></div>
+  <div class="g hello"><div class="nm" id="nm"></div><p id="msg"></p><div class="meta" id="meta"></div><div id="xb"></div></div>
   <div class="logo" id="logo"></div>
   <div class="g dnd" id="dndI" hidden></div>
  </section>
@@ -165,7 +167,7 @@ const C={
  transfer:[['YIA Airport',350000],['Adisutjipto Airport (JOG)',150000],['Tugu Railway Station',90000],['Lempuyangan Railway Station',90000]],
  /* [guest category, icon, title, text, department, optional '@transfer'] */
  rcat:['All','Room','Repairs','Food & drink','Front desk','Transport','Safety'],
- req:[['Room','🧺','Change linen','Fresh bed linen, please.','Housekeeping'],['Room','🛁','Clean bathroom','Request a bathroom clean.','Housekeeping'],['Repairs','❄️','AC not cold','The air conditioner is not cooling.','Engineering'],['Repairs','💡','Light bulb out','A lamp is not working.','Engineering'],['Repairs','🚰','Leaking tap','Please repair the tap.','Engineering'],['Repairs','📶','Weak Wi-Fi','Signal is weak in the room.','Engineering'],['Food & drink','🧊','Extra ice','Bring ice to the room.','FnB'],['Front desk','⏰','Wake-up call','Set a wake-up call for the morning.','Front desk','@wake'],['Front desk','🕐','Late check-out','Ask for a later check-out. Charges may apply.','Front desk'],['Front desk','🧳','Check-out request','Ask the front desk to prepare your bill.','Front desk'],['Transport','🚕','Airport & station transfer','Book a ride to the airport or a train station.','Concierge','@transfer'],['Transport','🚐','City shuttle','Request the hotel shuttle.','Shuttle'],['Safety','🔑','Key card issue','The door key is not working.','Security']],
+ req:[['Room','🧺','Change linen','Fresh bed linen, please.','Housekeeping'],['Room','🛁','Clean bathroom','Request a bathroom clean.','Housekeeping'],['Repairs','❄️','AC not cold','The air conditioner is not cooling.','Engineering'],['Repairs','💡','Light bulb out','A lamp is not working.','Engineering'],['Repairs','🚰','Leaking tap','Please repair the tap.','Engineering'],['Repairs','📶','Weak Wi-Fi','Signal is weak in the room.','Engineering'],['Food & drink','🧊','Extra ice','Bring ice to the room.','FnB'],['Front desk','⏰','Wake-up call','Set a wake-up call for the morning.','Front desk','@wake'],['Front desk','🕐','Late check-out','Ask for a later check-out. Charges may apply.','Front desk'],['Front desk','🧳','Check-out request','Ask the front desk to prepare your bill.','Front desk','@checkout'],['Transport','🚕','Airport & station transfer','Book a ride to the airport or a train station.','Concierge','@transfer'],['Transport','🚐','City shuttle','Request the hotel shuttle.','Shuttle'],['Safety','🔑','Key card issue','The door key is not working.','Security']],
  /* [tab, [[title, text, optional 1 = show a map QR]]]; {ext} {emg} {hospital} are filled from the settings above */
  tabs:[['Hotel Facility',[['Meeting Room A','Classroom 36 · U-shape 30 · Board 20 · 72 sqm'],['Meeting Room B','Classroom 48 · Theatre 70 · 96 sqm'],['Ballroom','Banquet 200 · Theatre 300 · 320 sqm'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Rooms Facility',[['In-room dining','Dial {ext} or use Room Service on this TV'],['Wi-Fi','Complimentary for all rooms and guests. Scan the QR code in the Wi-Fi screen.'],['Safe','Inside the wardrobe'],['Minibar','Prices are under Room Service › Minibar']]],['Emergency Procedure',[['Fire','Leave by the nearest stairs; do not use lifts.'],['Medical','Dial {ext} for the front desk.'],['Emergency number','{emg} · National emergency number'],['Nearest hospital','{hospital}'],['Assembly point','Front car park.']]],['Health & Wellness',[['Alaya Spa','By appointment'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Discover Yogyakarta',[['Malioboro Street','10 min by car',1],['Kraton Palace','12 min by car',1],['Prambanan Temple','30 min by car',1],['Borobudur Temple','60 min by car',1]]],['Getting Around',[['Yogyakarta Tugu Station','Also called Yogyakarta Station (YK). Most executive and business trains, such as Argo Lawu, Taksaka and Bima, and the airport train to YIA. Next to Malioboro.',1],['Lempuyangan Station','Station code LPN. Most economy trains and the Commuter Line to Solo. About 1.5 km from Tugu.',1],['Your train ticket','The ticket names your station: Tugu (YK) or Lempuyangan (LPN). Tickets and timetables: KAI Access app. We can book a transfer for you.'],['Yogyakarta International Airport (YIA)','Airport train from Tugu: about 35–45 minutes. Timetable: KA Bandara YIA or the KAI Access app. Or book our airport transfer.',1]]]]
 };
@@ -266,14 +268,14 @@ const has=p=>{try{return !(window.Android&&Android.installed)||!!Android.install
 const liveOK=p=>{try{return !(window.Android&&Android.hasLive)||!!Android.hasLive(p)}catch(e){return true}};
 const dndPill=()=>{$('#dndI').hidden=!S.dnd;$('#dndI').innerHTML=ic('dnd')+esc(t('Do Not Disturb'))};
 function home(){
- const h=C.hotel,g=C.guest,PL=departEve()?C.promoEve.concat(C.promo):C.promo,hasWx=C.wx.length>0;
+ const h=C.hotel,g=C.guest,PL=xcoPromo().concat(departEve()?C.promoEve.concat(C.promo):C.promo),hasWx=C.wx.length>0;
  S.pl=PL;$('#brand').textContent=h.name;
  const lg=$('#logo');lg.className=h.logo?'logo g':'logo ph';lg.innerHTML=h.logo?`<img src="${esc(h.logo)}" alt="${esc(h.name)}">`:'HOTEL<br>LOGO';
  $('#home').classList.toggle('nowx',!hasWx);$('#wx').hidden=!hasWx;
  if(hasWx)$('#wx').innerHTML=`<div><b>${esc(h.city)}</b></div>`+C.wx.map(w=>`<div>${esc(t(w[0]))}${wic(w[1])}<b>${w[2]}°C</b></div>`).join('');
  const P=[];
  if(C.fl.length)P.push(`<div><h4>${ic('plane')}${T2('DEPARTURES')}${C.flAp?' · '+esc(C.flAp):''}</h4><div class="fl">${['Airline','Flight','To','Time','Status'].map(x=>`<span class="h">${T2(x)}</span>`).join('')}${C.fl.map(r=>r.map((x,j)=>`<span>${esc(j==4?t(x):x)}</span>`).join('')).join('')}</div></div>`);
- PL.forEach((p,i)=>P.push(`<button class="promo" data-f data-promo="${i}"><small>${T2('PROMOTION')}</small><b>${T2(p[0])}</b>${T2(p[1])}<span class="chip">${T2('Book')}</span></button>`));
+ PL.forEach((p,i)=>P.push(`<button class="promo" data-f data-promo="${i}"><small>${T2('PROMOTION')}</small><b>${T2(p[0])}</b>${T2(p[1])}<span class="chip">${T2(p[3]=='@checkout'?'Check out':'Book')}</span></button>`));
  const w=$('#wd');w.innerHTML='';w.hidden=!P.length;
  const sw=()=>{if(!P.length)return;if(P.length<2&&w.innerHTML)return;if(w.contains(document.activeElement))return;w.innerHTML=P[S.p++%P.length]};
  sw();clearInterval(swt);swt=setInterval(sw,8000);
@@ -282,6 +284,7 @@ function home(){
  $('#nm').textContent=g.name?((g.sal?g.sal+' ':'')+g.name):t('Welcome');
  $('#msg').textContent=t(g.msg);
  $('#meta').innerHTML=[`${ic('key')} ${esc(g.room)}`,g.type&&esc(g.type),g.smoke&&`${ic('ban')} ${esc(t(g.smoke))}`].filter(Boolean).join(' &nbsp;|&nbsp; ');
+ $('#xb').innerHTML=xcoOK()?`<button class="chip xb" data-f data-xco>${xbTxt()}</button>`:'';
  dndPill();
 }
 const chips=(cats,cur,s)=>`<div class="chips">${cats.map(c=>`<button class="chip ${c==cur?'on':''}" data-f data-cat="${esc(c)}" data-s="${s}">${T2(c)}</button>`).join('')}</div>`;
@@ -314,7 +317,7 @@ const SCR={rs,rq,in:inf};
 function show(id){S.scr=id;if(id=='in')trainsLoad();if(id=='rs'){soldLoad();menuLoad()}$$('.scr').forEach(s=>s.classList.toggle('on',s.id==id));SCR[id]&&SCR[id]()}
 
 /* ---------------- dialogs ---------------- */
-function modal(html,id){if(!S.modal)S.prev=document.activeElement;S.modal=id;$('#box').className=id=='o'||id=='tr'?'box wide':'box';$('#box').innerHTML=html;$('#box').scrollTop=0;$('#m').style.display='flex';const f=$('#box [data-f]');f&&f.focus()}
+function modal(html,id){if(!S.modal)S.prev=document.activeElement;S.modal=id;$('#box').className=id=='o'||id=='tr'||id=='xco'?'box wide':'box';$('#box').innerHTML=html;$('#box').scrollTop=0;$('#m').style.display='flex';const f=$('#box [data-f]');f&&f.focus()}
 /* after a dialog closes, focus goes back to where it was; if that element was re-rendered, to the first item on screen */
 function closeM(){if(S.modal=='tr'||S.modal=='w2')S.tr=null;if(PTR&&!S.tr){C.transfer=PTR;PTR=null}if(S.modal=='wk')S.wk=null;$('#m').style.display='none';S.modal=null;hold(false);if(PM){const r=PM;PM=null;applyMenu(r)}const cc=$('[data-cart]');if(cc)cc.innerHTML=cartTxt();const p=S.prev&&document.contains(S.prev)?S.prev:($('.scr.on [data-f]')||$('#dock [data-f]'));p&&p.focus()}
 const back=()=>{if(S.modal)closeM();else if(S.scr!='home')show('home')};
@@ -403,7 +406,7 @@ function askReq(title,dept,text,key){
  if(API){S.rqAt[kk]=now;api('/requests','POST',o).then(()=>{S.pend++;pendUpd();toast(t('Request sent')+' · '+t(dept))},e=>{delete S.rqAt[kk];if(SRVDOWN(e)&&wa())return;toast(t('Could not send. Please try again or dial')+' '+C.hotel.ext)});return}
  if(wa())return;
  ok();toast(t('Request sent (demo)'))}
-function promo(i){const p=S.pl[i];if(!p)return;if(p[3]=='@transfer')transferDlg();else askReq(p[3],p[2],p[1])}
+function promo(i){const p=S.pl[i];if(!p)return;if(p[3]=='@checkout')xco();else if(p[3]=='@transfer')transferDlg();else askReq(p[3],p[2],p[1])}
 
 /* ---------------- wake-up call ---------------- */
 function wakeDlg(){
@@ -460,6 +463,68 @@ function rate(n){
  const num=reqNum('Front desk');
  if(num)waDlg(`Feedback, Room ${o.room}${guestTxt()}\nRating ${n}/5\nRef ${o.id.toUpperCase()}`,num,rateDlg,()=>thanks(n),'Back');
  else thanks(n)}
+
+/* ---------------- the room bill and express check-out ----------------
+   With a hotel server and a guest checked in by the front desk, the guest sees what was charged to the room during this stay
+   (room service and transfers on the room bill, and what the front desk added: minibar, laundry, late check-out...) and asks to check out.
+   The front desk settles the bill on /staff/rooms and checks the room out; the TV then forgets the guest as at any check-out and says goodbye.
+   The room rate is not on this bill: the front desk keeps it. Nothing is paid on the TV. */
+Object.assign(ID,{'Bill & check-out':'Tagihan & check-out','Check-out requested':'Check-out sudah diminta','Your bill':'Tagihan Anda','Room service':'Layanan kamar','Transfer':'Transfer','not delivered yet':'belum diantar',
+ 'Earlier charges':'Tagihan sebelumnya','Nothing has been charged to your room.':'Belum ada tagihan ke kamar Anda.','Room rate and deposit are not shown here. The front desk settles them with your final bill.':'Tarif kamar dan deposit tidak ditampilkan di sini. Resepsionis menyelesaikannya bersama tagihan akhir Anda.',
+ 'How would you like to settle?':'Bagaimana Anda ingin melunasi?','My deposit or card from check-in':'Deposit atau kartu saat check-in','Pay at the front desk':'Bayar di resepsionis',
+ 'No need to stop at the front desk. Leave your key cards in the room; we will contact you if anything is left to pay.':'Tidak perlu mampir ke resepsionis. Tinggalkan kartu kunci di kamar; kami akan menghubungi Anda jika masih ada yang perlu dibayar.',
+ 'Your final bill will be ready at the front desk.':'Tagihan akhir Anda akan disiapkan di resepsionis.','When will you leave the room?':'Kapan Anda meninggalkan kamar?','In 30 minutes':'Dalam 30 menit','In 1 hour':'Dalam 1 jam','In 2 hours':'Dalam 2 jam',
+ 'Check out':'Check-out','Leaving the room':'Keluar kamar','Settle with':'Dilunasi dengan','Cancel check-out':'Batalkan check-out','Check-out cancelled':'Check-out dibatalkan',
+ 'Your bill was just updated. Please check it again.':'Tagihan Anda baru saja diperbarui. Silakan periksa lagi.','Thank you for staying with us':'Terima kasih telah menginap bersama kami','You are checked out. Have a safe trip!':'Check-out Anda sudah selesai. Selamat jalan!',
+ 'Express check-out':'Check-out ekspres','See your bill and check out from this TV.':'Lihat tagihan Anda dan check-out dari TV ini.',
+ 'Laundry':'Binatu','Extra bed':'Tempat tidur tambahan','Damage':'Kerusakan','Parking':'Parkir','Phone calls':'Telepon','Room upgrade':'Upgrade kamar'});
+const xcoOK=()=>!!API&&!!S.stay;   /* a hotel server, and a guest the front desk checked in */
+const XS={deposit:'My deposit or card from check-in',desk:'Pay at the front desk'};
+const XN={deposit:'No need to stop at the front desk. Leave your key cards in the room; we will contact you if anything is left to pay.',desk:'Your final bill will be ready at the front desk.'};
+const XLV=[[0,'Now'],[30,'In 30 minutes'],[60,'In 1 hour'],[120,'In 2 hours']];
+const xbTxt=()=>ic('bill')+T2(S.xco?'Check-out requested':'Bill & check-out');
+const xcoPromo=()=>xcoOK()&&!S.xco&&DEP&&DEP<=hdate(1)?[['Express check-out','See your bill and check out from this TV.','Front desk','@checkout']]:[];   /* the day before departure, the day itself, and after it */
+const xbUpd=()=>{const c=$('[data-xco]');if(c)c.innerHTML=xbTxt()};
+const okXco=x=>x===null||!!x&&typeof x=='object'&&x.settle in XS&&/^\d\d:\d\d$/.test(x.leave)&&typeof x.at=='string';
+let XB=null,XG=0;   /* the bill on screen; which opening of the dialog is loading */
+function billLine(l){
+ const its=Array.isArray(l.items)?l.items:[],
+  w=l.kind=='food'?t('Room service')+': '+its.slice(0,3).map(i=>i.qty+'x '+t(i.name)).join(', ')+(its.length>3?' +'+(its.length-3):'')
+   :l.kind=='transfer'?t('Transfer')+' · '+t(l.dest||'')+' · '+myDay(l.date)+' '+(l.time||'')
+   :S.lang=='id'&&typeof l.labelId=='string'&&l.labelId?l.labelId:t(String(l.label||''));
+ return `<div class="li bl"><span class="lm">${esc(myTime(l.at))} · ${esc(w)}${l.open&&l.kind=='food'?` <span class="mu">(${T2('not delivered yet')})</span>`:''}</span><span>${fmt(l.amount)}</span></div>`}
+async function xco(){
+ if(!xcoOK()){askReq('Check-out request','Front desk','Ask the front desk to prepare your bill.');return}   /* no server, or the front desk does not use check-in: a request as before */
+ const g=++XG;S.xs=S.xs||'deposit';S.xl=S.xl||0;
+ modal(`<h3>${ic('bill')} ${T2('Your bill')} · ${T2('Room')} ${esc(C.guest.room)}</h3><div id="xb2"><p class="mu">${T2('Loading…')}</p></div>${X()}`,'xco');
+ let b=null;try{b=await api('/bill','GET')}catch(e){}
+ if(g!=XG||S.modal!='xco')return;
+ if(!b||!Array.isArray(b.lines)||!Number.isInteger(b.total)){const e=$('#xb2');if(e)e.innerHTML=`<p class="mu">${T2('Could not load. Please try again.')}</p>`;return}
+ if(!b.stay){closeM();guestSync();return}   /* the stay has just ended */
+ XB={lines:b.lines.filter(l=>l&&typeof l.at=='string'&&Number.isInteger(l.amount)).slice(-40),count:Number.isInteger(b.count)?b.count:b.lines.length,total:b.total};
+ if(okXco(b.xco)){S.xco=b.xco;xbUpd()}
+ xcoDraw()}
+function xcoDraw(foc){const b=XB,x=S.xco,sh=b.lines.slice(-6),rest=b.count-sh.length,rs=b.total-sh.reduce((a,l)=>a+l.amount,0);
+ const left=(rest>0?`<div class="li bl"><span class="lm mu">${esc(t('Earlier charges')+': '+rest)}</span><span>${fmt(rs)}</span></div>`:'')+sh.map(billLine).join('')
+  +(b.count?'':`<p class="mu">${T2('Nothing has been charged to your room.')}</p>`)+`<div class="li"><b>${T2('Total')}</b><b>${fmt(b.total)}</b></div><p class="mu">${T2('Room rate and deposit are not shown here. The front desk settles them with your final bill.')}</p>`;
+ const right=x?`<p><b>${T2('Check-out requested')}</b> · ${esc(myTime(x.at))}</p><div class="kv"><span>${T2('Leaving the room')}</span><b>${esc(x.leave)}</b><span>${T2('Settle with')}</span><b>${T2(XS[x.settle])}</b></div><p class="mu">${T2(XN[x.settle])}</p><button class="btn" data-f data-xcancel>${T2('Cancel check-out')}</button>${X()}`
+  :`<div class="pg">${T2('How would you like to settle?')}</div><div class="pm">${Object.keys(XS).map(k=>`<button class="chip${k==S.xs?' on':''}" data-f data-xs="${k}">${T2(XS[k])}</button>`).join('')}</div><p class="mu">${T2(XN[S.xs])}</p>`
+   +`<div class="pg">${T2('When will you leave the room?')}</div><div class="pm">${XLV.map((v,i)=>`<button class="chip${i==S.xl?' on':''}" data-f data-xl="${i}">${T2(v[1])}</button>`).join('')}</div><button class="btn" data-f data-xgo>${T2('Check out')} · ${fmt(b.total)}</button>${X()}`;
+ modal(`<h3>${ic('bill')} ${T2('Your bill')} · ${T2('Room')} ${esc(C.guest.room)}</h3><div class="cols"><div>${left}</div><div>${right}</div></div>`,'xco');
+ const f=$(foc||(x?'#box [data-xcancel]':'#box [data-xs].on'));f&&f.focus()}
+async function xcoGo(){if(S.busy||!XB)return;
+ const o={id:S.xid||(S.xid=rid('x')),settle:S.xs,leave:hh((hm()+XLV[S.xl][0])%1440),total:XB.total},bt=$('#box [data-xgo]');
+ S.busy=1;if(bt)bt.textContent=t('Sending…');
+ try{const r=await api('/checkout','POST',o);S.busy=0;S.xid='';S.xco=okXco(r&&r.xco)&&r.xco?r.xco:{at:new Date().toISOString(),settle:o.settle,leave:o.leave};xbUpd();
+  modal(`<h3>${ic('bill')} ${T2('Check-out requested')}</h3><div class="kv"><span>${T2('Total')}</span><b>${fmt(o.total)}</b><span>${T2('Leaving the room')}</span><b>${esc(S.xco.leave)}</b><span>${T2('Settle with')}</span><b>${T2(XS[S.xco.settle])}</b></div><p class="mu">${T2(XN[S.xco.settle])}</p>${X()}`,'xok')}
+ catch(e){S.busy=0;
+  if(e&&e.st==409&&e.b&&Number.isInteger(e.b.total)){S.xid='';toast(t('Your bill was just updated. Please check it again.'),5000);xco();return}   /* an order or charge arrived meanwhile: the guest confirms the bill as it is now */
+  if(bt&&bt.isConnected)bt.textContent=t('Check out')+' · '+fmt(XB.total);
+  if(e&&e.st==409){closeM();guestSync()}
+  toast(t('Could not send. Please try again or dial')+' '+C.hotel.ext)}}
+async function xcoCancel(){if(S.busy)return;S.busy=1;
+ try{await api('/checkout','POST',{cancel:true});S.busy=0;S.xco=null;xbUpd();toast(t('Check-out cancelled'));if(XB&&S.modal=='xco')xcoDraw()}
+ catch(e){S.busy=0;toast(t('Could not send. Please try again or dial')+' '+C.hotel.ext)}}
 
 /* ---------------- Do Not Disturb ---------------- */
 function setDND(v,quiet){S.dnd=v;dndPill();
@@ -534,6 +599,7 @@ document.addEventListener('click',e=>{
  else if('waback' in d)S.wcb.back();
  else if('wadone' in d)S.wcb.done();
  else if(d.wk){const a=d.wk.split(':');wakeGo(a[0],+a[1])}
+    else if(d.req!==undefined&&((S.rl||C.req)[+d.req]||[])[5]=='@checkout')xco();
     else if('myo' in d)myDlg();
     else if(d.req!==undefined)request(C.req[+d.req]);
  else if(d.promo!==undefined)promo(+d.promo);
@@ -551,6 +617,11 @@ document.addEventListener('click',e=>{
  else if('diagtest' in d)diagTest();
  else if(d.inp){Android.openInput(d.inp);closeM()}
  else if('dndoff' in d){closeM();setDND(false)}
+ else if('xco' in d)xco();
+ else if(d.xs){S.xs=d.xs;xcoDraw(`#box [data-xs="${d.xs}"]`)}
+ else if(d.xl!==undefined){S.xl=+d.xl;xcoDraw(`#box [data-xl="${d.xl}"]`)}
+ else if('xgo' in d)xcoGo();
+ else if('xcancel' in d)xcoCancel();
 });
 const foc=()=>$$(S.modal?'#box [data-f]':'.scr.on [data-f],#dock [data-f]').filter(e=>e.offsetParent);
 /* rows jump instantly: no scroll animation on a weak GPU */
@@ -671,10 +742,12 @@ async function trainsLoad(force){if(!API||(!force&&Date.now()-TRT<3e5))return;TR
 /* ---- the guest's stay: the front desk keeps it on the server (/staff/rooms); the TV greets the guest and forgets them at check-out ---- */
 const okStay=x=>x&&typeof x=='object'&&/^[a-z0-9]{1,16}$/.test(x.id)&&typeof x.guest=='string'&&x.guest.length<=60&&typeof x.sal=='string'&&x.sal.length<=12&&['','en','id'].includes(x.lang)&&/^(\d{4}-\d{2}-\d{2})?$/.test(x.depart||'')&&(x.msg==null||typeof x.msg=='string'&&x.msg.length<=200);
 const clStr=(v,n)=>typeof v=='string'?v.replace(/[\u0000-\u001f]/g,' ').slice(0,n):'';
-function applyStay(st,rm){
+function applyStay(st,rm,xc){
  const id=st?st.id:'',g=C.guest,fresh=id!==S.stay;
+ /* the front desk finished the check-out this guest asked for on the TV: say goodbye, in the guest's language, before forgetting them */
+ const bye=fresh&&!st&&S.stay&&S.xco?`<h3>${ic('bill')} ${T2('Thank you for staying with us')}${g.name?', '+esc((g.sal?g.sal+' ':'')+g.name):''}</h3><p>${T2('You are checked out. Have a safe trip!')}</p>${X()}`:'';
  if(fresh){   /* a different guest, or nobody: the TV forgets the previous one */
-  S.cart={};S.nq={};S.oid=0;S.pid='';S.rqAt={};S.track={};S.due={};MY=null;S.pend=0;S.tr=null;S.msgs=[];S.seen=0;S.stay=id;
+  S.cart={};S.nq={};S.oid=0;S.pid='';S.rqAt={};S.track={};S.due={};MY=null;S.pend=0;S.tr=null;S.msgs=[];S.seen=0;S.stay=id;S.xco=null;S.xs='';S.xl=0;S.xid='';XB=null;
   setPref('stay',id);setPref('seen','0');
   if(S.dnd)setDND(false,true);
   S.theme='auto';applyTheme();setPref('theme','auto');
@@ -683,12 +756,13 @@ function applyStay(st,rm){
  g.name=st?st.guest:'';g.sal=st?st.sal:'';g.msg=st&&st.msg?st.msg:DEFMSG;DEP=st?st.depart||'':'';
  if(rm&&typeof rm=='object'){g.type=clStr(rm.type,30);g.smoke=clStr(rm.smoke,20)}
  setPref('guest',g.name);setPref('sal',g.sal);setPref('welcome',st&&st.msg||'');setPref('depart',DEP);
- if(fresh){applyLang();loadMsgs()}
+ if(st&&xc!==undefined&&okXco(xc)){S.xco=xc;xbUpd()}   /* the guest's express check-out, as the front desk has it */
+ if(fresh){applyLang();loadMsgs();if(bye)modal(bye,'bye')}
  else if(S.scr=='home'&&!S.modal)home()}
 let GRL;
 async function guestSync(){if(!API)return;
  try{const r=await api('/guest','GET');if(!r||typeof r!='object'||!('stay' in r))return;
-  if(r.managed&&(r.stay===null||okStay(r.stay)))applyStay(r.stay,r.room);
+  if(r.managed&&(r.stay===null||okStay(r.stay)))applyStay(r.stay,r.room,r.xco);
   else if(r.room&&typeof r.room=='object'){C.guest.type=clStr(r.room.type,30);C.guest.smoke=clStr(r.room.smoke,20);if(S.scr=='home'&&!S.modal)home()}   /* the front desk does not use check-in: only the room's own details */
   if(Number.isInteger(r.reload)){if(GRL!==undefined&&r.reload!==GRL){GRL=r.reload;window.Android&&Android.reload?Android.reload():location.reload();return}GRL=r.reload}}catch(e){}}
 async function diagTest(){const el=$('#dgr');if(!el)return;el.textContent='…';const t0=performance.now();
