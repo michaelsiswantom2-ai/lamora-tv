@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales report · Lamora Sagan</title>
+<style>
+:root{--ac:#0b7a75;--acd:#075a56;--bar:#00968c;--bg:#f2f5f8;--card:#fff;--tx:#15202c;--mu:#5b6b7c;--line:#d5dde6;--grid:#e6ebf0;--up:#1a7f37;--down:#b42318}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--ac);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;padding:.6rem 1rem}
+header h1{margin:0;font-size:1.15rem}header small{opacity:.85;display:block;font-size:.78rem}
+header .sp{flex:1}
+header a,header .lg button{color:#fff;text-decoration:none;font-size:.9rem;padding:.35rem .7rem;border:1px solid rgba(255,255,255,.55);border-radius:2rem;background:none}
+header .lg{display:flex;gap:.25rem}header .lg button.on{background:#fff;color:var(--ac);font-weight:700}
+main{max-width:1180px;margin:0 auto;padding:1rem}
+.filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem .9rem;margin:0 0 .8rem}
+.chips{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.15rem;max-width:100%}
+.chip{flex:none;min-height:2.5rem;padding:.35rem .9rem;border-radius:2rem;border:1px solid var(--line);background:#fff;font-size:.92rem}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.range{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.4rem}
+.range label{display:flex;flex-direction:column;font-size:.8rem;color:var(--mu);gap:.15rem}
+.range input{min-height:2.5rem;padding:.3rem .5rem;border:1px solid var(--line);border-radius:.5rem;background:#fff;color:var(--tx);font-size:.95rem}
+.btn{display:inline-flex;align-items:center;min-height:2.5rem;padding:.35rem 1rem;border-radius:.55rem;border:1px solid var(--line);background:#fff;font-weight:600;color:var(--tx);text-decoration:none;font-size:.92rem}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+.period{margin:0 0 .7rem}.period b{font-size:1.05rem}
+.note{background:#e6f3f2;border:1px solid #b7dcda;border-radius:.6rem;padding:.55rem .85rem;margin:0 0 .8rem;font-size:.9rem}
+.note.warn{background:#fff6e5;border-color:#f0d29a}
+#out.busy{opacity:.5;transition:opacity .2s}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(13.5rem,1fr));gap:.8rem;margin:0 0 .9rem}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:.8rem 1rem}
+.tile .lb{font-size:.88rem;color:var(--mu);margin:0 0 .2rem}
+.tile .v{font-size:1.6rem;font-weight:650;line-height:1.15;overflow-wrap:anywhere}
+.tile.hero .v{font-size:2.1rem}
+.tile .s{font-size:.86rem;color:var(--mu);margin-top:.25rem}
+.d-up{color:var(--up);font-weight:600}.d-down{color:var(--down);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:.9rem;align-items:start}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:.9rem 1rem;margin:0 0 .9rem;min-width:0}
+.grid section.card{margin:0}
+section.card>h2{margin:0 0 .15rem;font-size:1.05rem;color:var(--acd)}
+section.card>p.mu{margin:0 0 .6rem}
+.mu{color:var(--mu);font-size:.86rem}
+.chart{position:relative;margin:.3rem 0 .2rem}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:11px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:var(--mu);font-variant-numeric:tabular-nums}
+.chart text.top{fill:var(--tx);font-weight:600}
+.chart .bar{fill:var(--bar)}.chart .bar.hi{fill:#33aba3}
+.chart .hit{fill:transparent;cursor:default}
+#tip{position:fixed;z-index:20;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:.5rem;box-shadow:0 4px 14px rgba(0,0,0,.14);padding:.45rem .65rem;font-size:.84rem;max-width:16rem}
+#tip b{display:block;font-size:1rem}
+details{margin-top:.5rem}summary{cursor:pointer;color:var(--acd);font-size:.9rem;min-height:2rem;display:flex;align-items:center}
+.tw{overflow-x:auto;margin:0 -.2rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{padding:.42rem .45rem;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+th{font-size:.8rem;color:var(--mu);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tfoot td{font-weight:600;border-bottom:0}tfoot tr:first-child td{border-top:2px solid var(--line)}
+tr.sub td{font-weight:400;color:var(--mu)}
+td small{display:block;color:var(--mu);font-size:.8rem}
+.share{display:flex;align-items:center;justify-content:flex-end;gap:.4rem}
+.share i{display:block;height:8px;border-radius:4px;background:var(--bar);min-width:2px}
+.share span{min-width:2.8rem;text-align:right}
+.more{margin-top:.5rem}
+.empty{text-align:center;padding:2rem 1rem;background:#fff;border:1px dashed var(--line);border-radius:.8rem;margin:0 0 .9rem}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.6rem}
+.facts div{background:#f7f9fb;border-radius:.6rem;padding:.6rem .75rem}.facts b{display:block;font-size:1.3rem}
+@media (max-width:620px){.opt,.share i{display:none}table{font-size:.88rem}main{padding:.6rem}section.card{padding:.75rem}.tile .v{font-size:1.35rem}.tile.hero .v{font-size:1.7rem}th,td{padding:.36rem .2rem}th,th.n{white-space:normal}}
+@media print{header,.filters,details,.more{display:none}body{background:#fff}section.card,.tile{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="h-t">Sales report</h1><small id="h-sub">Room service and airport transfers</small></div>
+  <span class="sp"></span>
+  <span class="lg"><button id="l-en" type="button">EN</button><button id="l-id" type="button">ID</button></span>
+  <a href="/staff" id="n-o">Orders</a><a href="/staff/orders" id="n-t">Room service orders</a><a href="/staff/content" id="n-c">Hotel content</a>
+</header>
+<main>
+  <div class="filters">
+    <div class="chips" id="presets" role="group"></div>
+    <form class="range" id="range">
+      <label><span id="lf">From</span><input type="date" id="from" required></label>
+      <label><span id="lt">To</span><input type="date" id="to" required></label>
+      <button class="btn pri" type="submit" id="go">Show</button>
+    </form>
+    <a class="btn" id="csv" href="/staff/api/report.csv" download>Download (CSV)</a>
+  </div>
+  <div id="out"><p class="mu">Loading…</p></div>
+</main>
+<div id="tip" role="status" hidden></div>
+<script>
+'use strict';
+/* Sales report (served at /staff/report, staff login): room service and airport transfers over a period of hotel days, from
+   GET /staff/api/report?from=&to= (server/report.mjs). Every number comes from the server; the page only lays it out. */
+const $ = s => document.querySelector(s);
+const S = { today: '', from: '', to: '', r: null, more: {} };
+
+/* ---------- language: English or Bahasa Indonesia (shared with the other staff pages; the browser language is the first guess) ---------- */
+const ID = {
+ 'Sales report':'Laporan penjualan','Room service and airport transfers':'Layanan kamar dan antar-jemput bandara','Orders':'Pesanan','Room service orders':'Pesanan layanan kamar','Hotel content':'Konten hotel',
+ 'From':'Dari','To':'Sampai','Show':'Tampilkan','Download (CSV)':'Unduh (CSV)','Loading…':'Memuat…',
+ 'Today':'Hari ini','Yesterday':'Kemarin','Last 7 days':'7 hari terakhir','Last 30 days':'30 hari terakhir','This month':'Bulan ini','Last month':'Bulan lalu',
+ 'No connection. Try again.':'Tidak ada koneksi. Coba lagi.','Login needed':'Perlu login','Error':'Galat',
+ 'Write the dates like 2026-12-31.':'Tulis tanggal seperti 2026-12-31.','The first day is after the last day.':'Hari pertama setelah hari terakhir.','Choose at most 366 days.':'Pilih paling banyak 366 hari.','Choose 1 to 366 days.':'Pilih 1 sampai 366 hari.',
+ '1 day':'1 hari','{n} days':'{n} hari','Today so far is included.':'Hari ini sampai sekarang ikut dihitung.',
+ 'Hotel days, Yogyakarta time. Each order counts on the day it was placed; a transfer on the day it was booked.':'Hari hotel, waktu Yogyakarta. Setiap pesanan dihitung pada hari dipesan; antar-jemput pada hari dipesan.',
+ 'Includes {n} not delivered yet ({a}).':'Termasuk {n} yang belum diantar ({a}).','Cancelled or declined, not counted: {n} ({a}).':'Dibatalkan atau ditolak, tidak dihitung: {n} ({a}).',
+ 'Total sales':'Total penjualan','Room service':'Layanan kamar','Airport & station transfers':'Antar-jemput bandara & stasiun','Ordered on the TVs':'Dipesan lewat TV',
+ '1 order':'1 pesanan','{n} orders':'{n} pesanan','1 booking':'1 pemesanan','{n} bookings':'{n} pemesanan','1 guest':'1 tamu','{n} guests':'{n} tamu',
+ 'average {a}':'rata-rata {a}','{p} of sales':'{p} dari penjualan','vs the day before':'dibanding hari sebelumnya','vs the {n} days before':'dibanding {n} hari sebelumnya',
+ 'no sales the day before':'tidak ada penjualan hari sebelumnya','no sales in the {n} days before':'tidak ada penjualan dalam {n} hari sebelumnya','same as the day before':'sama dengan hari sebelumnya','same as the {n} days before':'sama dengan {n} hari sebelumnya',
+ 'Sales per day':'Penjualan per hari','Sales per month':'Penjualan per bulan','Everything charged to guests: dishes, service charge, tax and transfers.':'Semua yang ditagihkan ke tamu: menu, biaya layanan, pajak dan antar-jemput.',
+ 'Show as a table':'Tampilkan sebagai tabel','Day':'Hari','Month':'Bulan','Total':'Total','Transfers':'Antar-jemput',
+ 'No orders in this period.':'Tidak ada pesanan pada periode ini.','Orders placed on the TVs and taken by staff appear here.':'Pesanan dari TV dan yang dicatat staf akan tampil di sini.',
+ 'Room service: what sold':'Layanan kamar: yang terjual','Dish prices times quantity, before service charge and tax.':'Harga menu dikali jumlah, sebelum biaya layanan dan pajak.',
+ 'Dish':'Menu','Sold':'Terjual','Sales':'Penjualan','Share':'Porsi','Dish sales':'Penjualan menu','Room service total':'Total layanan kamar','Service charge':'Biaya layanan','Tax':'Pajak',
+ 'Show all {n}':'Tampilkan semua ({n})','Show fewer':'Tampilkan lebih sedikit',
+ 'Rooms':'Kamar','What each room spent, highest first.':'Belanja tiap kamar, dari yang tertinggi.','Room':'Kamar',
+ 'Booked from the TVs. Each booking is one price, whatever the number of guests.':'Dipesan lewat TV. Setiap pemesanan satu harga, berapa pun jumlah tamunya.','Destination':'Tujuan','Bookings':'Pemesanan','Guests':'Tamu',
+ 'No transfers booked in this period.':'Tidak ada antar-jemput yang dipesan pada periode ini.',
+ 'How the orders came in':'Cara pesanan masuk','Ordered on':'Dipesan lewat','On the TV':'Di TV','On the TV, sent by WhatsApp':'Di TV, dikirim lewat WhatsApp','Phone call':'Telepon','WhatsApp message':'Pesan WhatsApp','At the desk':'Datang langsung',
+ '"On the TV, sent by WhatsApp": the TV could not reach the hotel server, so the guest sent the order by WhatsApp and staff entered it.':'"Di TV, dikirim lewat WhatsApp": TV tidak bisa menghubungi server hotel, jadi tamu mengirim pesanan lewat WhatsApp dan staf mencatatnya.',
+ 'How guests paid':'Cara tamu membayar','Paid with':'Dibayar dengan','What the runner recorded at the door, else what the guest chose when ordering.':'Yang dicatat pengantar di pintu kamar, atau yang dipilih tamu saat memesan.',
+ 'Cash':'Tunai','Credit card':'Kartu kredit','Debit card':'Kartu debit','Charge to room':'Tagih ke kamar','QRIS':'QRIS','OVO':'OVO','ShopeePay':'ShopeePay','GoPay':'GoPay','DANA':'DANA',
+ 'Guests on the TVs':'Tamu di TV','Service requests sent':'Permintaan layanan terkirim','Guest rating':'Penilaian tamu','No ratings yet':'Belum ada penilaian','from {n} ratings':'dari {n} penilaian','from 1 rating':'dari 1 penilaian',
+ 'Nothing sold this day.':'Tidak ada penjualan hari ini.',
+};
+let LANG; try { LANG = localStorage.getItem('lang'); } catch (e) {}
+if (LANG !== 'id' && LANG !== 'en') LANG = /^id/i.test(navigator.language || '') ? 'id' : 'en';
+const T = s => (LANG === 'id' && ID[s]) || (window.__i18n && LANG === 'id' && window.__i18n.push(s), s);   /* window.__i18n: a test hook that collects untranslated words */
+const TN = (n, one, many) => n === 1 ? T(one) : T(many).replace('{n}', num(n));
+const loc = () => LANG === 'id' ? 'id-ID' : 'en-GB';
+function head() {
+  document.documentElement.lang = LANG; document.title = T('Sales report') + ' · Lamora Sagan';
+  for (const [id, s] of [['h-t', 'Sales report'], ['h-sub', 'Room service and airport transfers'], ['n-o', 'Orders'], ['n-t', 'Room service orders'], ['n-c', 'Hotel content'], ['lf', 'From'], ['lt', 'To'], ['go', 'Show'], ['csv', 'Download (CSV)']]) $('#' + id).textContent = T(s);
+  $('#l-en').classList.toggle('on', LANG === 'en'); $('#l-id').classList.toggle('on', LANG === 'id');
+}
+const setLang = l => { LANG = l; try { localStorage.setItem('lang', l); } catch (e) {} head(); presets(); if (S.r) draw(); };
+
+/* ---------- numbers and dates (dates are hotel days, written YYYY-MM-DD, never shifted by the browser's time zone) ---------- */
+const num = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, LANG === 'id' ? '.' : ',');
+const rp = n => 'Rp ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const compact = n => { try { return new Intl.NumberFormat(loc(), { notation: 'compact', maximumFractionDigits: 1 }).format(n); } catch (e) { return num(n); } };
+const pct = (a, b) => b ? (Math.round(a / b * 1000) / 10).toLocaleString(loc()) + '%' : '0%';
+const addD = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const fmtD = (d, o) => new Date(d.length === 7 ? d + '-01T00:00:00Z' : d + 'T00:00:00Z').toLocaleDateString(loc(), { timeZone: 'UTC', ...o });
+const dayShort = d => fmtD(d, { day: 'numeric', month: 'short' }), dayLong = d => fmtD(d, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const monthName = m => fmtD(m, { month: 'long', year: 'numeric' }), monthShort = m => fmtD(m, { month: 'short', year: '2-digit' });
+
+function h(tag, attrs, ...kids) {   /* builds an element; text is always set as text, never as HTML (dish and room names come from staff) */
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v === null || v === undefined || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v); }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+
+/* ---------- the period: presets and a custom range, kept in the address so a report can be bookmarked ---------- */
+const PRESETS = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['month', 'This month'], ['lastmonth', 'Last month']];
+function preset(k) {
+  const t = S.today, first = t.slice(0, 8) + '01';
+  switch (k) {
+    case 'today': return [t, t];
+    case 'yesterday': return [addD(t, -1), addD(t, -1)];
+    case '7': return [addD(t, -6), t];
+    case '30': return [addD(t, -29), t];
+    case 'month': return [first, t];
+    default: { const e = addD(first, -1); return [e.slice(0, 8) + '01', e]; }
+  }
+}
+function presets() {
+  const box = $('#presets'); box.replaceChildren();
+  for (const [k, label] of PRESETS) {
+    const on = S.today && (([a, b]) => a === S.from && b === S.to)(preset(k));
+    box.append(h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-p': k, onclick: () => { const [a, b] = preset(k); load('from=' + a + '&to=' + b); } }, T(label)));
+  }
+}
+$('#range').onsubmit = e => { e.preventDefault(); const a = $('#from').value, b = $('#to').value; if (a && b) load('from=' + a + '&to=' + b); };
+
+let seq = 0;
+async function load(q) {
+  const my = ++seq; $('#out').classList.add('busy');
+  let r, j = {};
+  try { r = await fetch('/staff/api/report?' + q); } catch (e) { return fail(my, T('No connection. Try again.')); }
+  try { j = await r.json(); } catch (e) {}
+  if (my !== seq) return;
+  if (r.status === 401) { location.reload(); return fail(my, T('Login needed')); }
+  if (!r.ok) return fail(my, j.error ? T(j.error) : T('Error') + ' ' + r.status);
+  S.r = j; S.today = j.today || S.today; S.from = j.from; S.to = j.to; S.more = {};
+  $('#from').value = j.from; $('#to').value = j.to; $('#from').max = $('#to').max = S.today;
+  $('#csv').href = '/staff/api/report.csv?from=' + j.from + '&to=' + j.to;
+  try { history.replaceState(null, '', '?from=' + j.from + '&to=' + j.to); } catch (e) {}
+  presets(); draw();
+}
+function fail(my, msg) {
+  if (my !== seq) return;
+  $('#out').classList.remove('busy');
+  const old = $('#out .note.warn.err'); if (old) old.remove();
+  if (!S.r) $('#out').replaceChildren();          /* nothing shown yet: the message takes the place of "Loading…" */
+  $('#out').prepend(h('p', { class: 'note warn err', role: 'alert' }, msg));
+}
+
+/* ---------- drawing ---------- */
+const PAY = { cash: 'Cash', credit: 'Credit card', debit: 'Debit card', bill: 'Charge to room', qris: 'QRIS', ovo: 'OVO', shopeepay: 'ShopeePay', gopay: 'GoPay', dana: 'DANA' };
+const CHANNEL = { tv: 'On the TV', tvwa: 'On the TV, sent by WhatsApp', phone: 'Phone call', whatsapp: 'WhatsApp message', desk: 'At the desk' };
+const CHARGE = { 'Service charge': 'Service charge', 'Tax': 'Tax' };
+function draw() {
+  const r = S.r, s = r.summary, out = $('#out');
+  out.classList.remove('busy'); out.replaceChildren();
+  const range = r.from === r.to ? dayLong(r.from) : dayLong(r.from) + ' – ' + dayLong(r.to);
+  out.append(h('p', { class: 'period' }, h('b', { id: 'period' }, range), ' · ', TN(r.days, '1 day', '{n} days'), r.to === S.today ? ' · ' + T('Today so far is included.') : '',
+    h('br'), h('span', { class: 'mu' }, T('Hotel days, Yogyakarta time. Each order counts on the day it was placed; a transfer on the day it was booked.'))));
+  const notes = [];
+  if (s.open.count) notes.push(T('Includes {n} not delivered yet ({a}).').replace('{n}', TN(s.open.count, '1 order', '{n} orders')).replace('{a}', rp(s.open.total)));
+  if (s.cancelled.count) notes.push(T('Cancelled or declined, not counted: {n} ({a}).').replace('{n}', TN(s.cancelled.count, '1 order', '{n} orders')).replace('{a}', rp(s.cancelled.total)));
+  if (notes.length) out.append(h('p', { class: 'note', id: 'notes' }, notes.join(' ')));
+  out.append(tiles(r));
+  if (!s.count) {
+    out.append(h('div', { class: 'empty', id: 'empty' }, h('h2', {}, T('No orders in this period.')), h('p', { class: 'mu' }, T('Orders placed on the TVs and taken by staff appear here.'))));
+    out.append(h('div', { class: 'grid' }, tvCard(r))); return;
+  }
+  out.append(chartCard(r));
+  out.append(h('div', { class: 'grid' }, dishCard(r), roomCard(r), transferCard(r), channelCard(r), payCard(r), tvCard(r)));
+}
+
+function tiles(r) {
+  const s = r.summary, p = r.previous, n = r.days;
+  let delta = null;
+  if (!p.total) delta = s.total ? h('span', { class: 'mu' }, n === 1 ? T('no sales the day before') : T('no sales in the {n} days before').replace('{n}', n)) : null;
+  else {
+    const d = Math.round((s.total - p.total) / p.total * 100), vs = n === 1 ? T('vs the day before') : T('vs the {n} days before').replace('{n}', n);
+    delta = d === 0 ? h('span', { class: 'mu' }, n === 1 ? T('same as the day before') : T('same as the {n} days before').replace('{n}', n))
+      : h('span', {}, h('span', { class: d > 0 ? 'd-up' : 'd-down' }, (d > 0 ? '▲ +' : '▼ ') + d.toLocaleString(loc()) + '%'), ' ', vs);
+  }
+  const tile = (id, label, value, ...sub) => h('div', { class: 'tile' + (id === 't-total' ? ' hero' : ''), id }, h('p', { class: 'lb' }, T(label)), h('div', { class: 'v' }, value), h('div', { class: 's' }, ...sub));
+  return h('div', { class: 'tiles' },
+    tile('t-total', 'Total sales', rp(s.total), TN(s.count, '1 order', '{n} orders'), delta ? h('br') : null, delta),
+    tile('t-food', 'Room service', rp(s.food.total), TN(s.food.count, '1 order', '{n} orders'), s.food.count ? ' · ' + T('average {a}').replace('{a}', rp(s.food.total / s.food.count)) : ''),
+    tile('t-tr', 'Airport & station transfers', rp(s.transfers.total), TN(s.transfers.count, '1 booking', '{n} bookings'), s.transfers.count ? ' · ' + TN(s.transfers.pax, '1 guest', '{n} guests') : ''),
+    tile('t-tv', 'Ordered on the TVs', rp(s.tv.total), T('{p} of sales').replace('{p}', pct(s.tv.total, s.total)), ' · ', TN(s.tv.count, '1 order', '{n} orders')));
+}
+
+/* one bar per day (a month per bar past two months), single series in one hue, hover or focus for the figures; the table under it has them all */
+function chartCard(r) {
+  const monthly = r.byDay.length > 62, rows = monthly ? r.byMonth.map(m => ({ ...m, key: m.month })) : r.byDay.map(d => ({ ...d, key: d.day }));
+  const box = h('div', { class: 'chart', id: 'chart' });
+  const label = k => monthly ? monthName(k) : dayLong(k), oneYear = r.from.slice(0, 4) === r.to.slice(0, 4);
+  const line = k => monthly ? monthName(k) : oneYear ? fmtD(k, { weekday: 'short', day: 'numeric', month: 'short' }) : dayLong(k);   /* the table leaves out a year the period line already gives */
+  const tb = h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, T(monthly ? 'Month' : 'Day')), h('th', { class: 'n opt' }, T('Orders')), h('th', { class: 'n' }, T('Room service')), h('th', { class: 'n' }, T('Transfers')), h('th', { class: 'n' }, T('Total')))),
+    h('tbody', {}, rows.map(x => h('tr', {}, h('td', {}, line(x.key)), h('td', { class: 'n opt' }, num(x.count)), h('td', { class: 'n' }, rp(x.food.total)), h('td', { class: 'n' }, rp(x.transfers.total)), h('td', { class: 'n' }, rp(x.total))))));
+  const card = h('section', { class: 'card', id: 's-days' }, h('h2', {}, T(monthly ? 'Sales per month' : 'Sales per day')), h('p', { class: 'mu' }, T('Everything charged to guests: dishes, service charge, tax and transfers.')), box,
+    h('details', { id: 'daytable', open: S.dayOpen ? '' : null, ontoggle: e => { S.dayOpen = e.target.open; } }, h('summary', {}, T('Show as a table')), h('div', { class: 'tw' }, tb)));
+  requestAnimationFrame(() => bars(box, rows, monthly, label));
+  return card;
+}
+function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+function bars(box, rows, monthly, label) {
+  const NS = 'http://www.w3.org/2000/svg', W = Math.max(280, Math.round(box.clientWidth || 600)), H = W < 500 ? 190 : 230;
+  const L = 50, R = 8, TOP = 20, B = 24, pw = W - L - R, ph = H - TOP - B, n = rows.length;
+  const max = Math.max(0, ...rows.map(x => x.total)), step = max ? niceStep(max / 4) : 1, top = max ? Math.ceil(max / step) * step : 4;
+  const y = v => TOP + ph - v / top * ph, slot = pw / n, bw = Math.max(2, Math.min(24, slot - 2));
+  const s = (tag, a, txt) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; return e; };
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': T(monthly ? 'Sales per month' : 'Sales per day') });
+  for (let v = 0; v <= top + 1e-9; v += step) {
+    svg.append(s('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v ? '#e6ebf0' : '#c9d3dd', 'stroke-width': 1, 'shape-rendering': 'crispEdges' }));
+    svg.append(s('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, max ? compact(v) : v ? '' : '0'));
+    if (!max) break;
+  }
+  const every = Math.max(1, Math.ceil(n * (monthly ? 56 : 46) / pw));
+  const best = max ? rows.reduce((a, x, i) => x.total > rows[a].total ? i : a, 0) : -1;
+  rows.forEach((x, i) => {
+    const cx = L + i * slot + slot / 2, x0 = cx - bw / 2, hgt = ph - (y(x.total) - TOP), rr = Math.min(4, bw / 2, hgt);
+    let bar = null;
+    if (x.total > 0) {
+      const yt = y(x.total), yb = TOP + ph;
+      bar = s('path', { class: 'bar', d: `M${x0},${yb}V${yt + rr}Q${x0},${yt} ${x0 + rr},${yt}H${x0 + bw - rr}Q${x0 + bw},${yt} ${x0 + bw},${yt + rr}V${yb}Z` });
+      svg.append(bar);
+    }
+    if (i % every === 0) svg.append(s('text', { x: cx, y: H - 6, 'text-anchor': 'middle' }, monthly ? monthShort(x.key) : dayShort(x.key)));
+    if (i === best) svg.append(s('text', { class: 'top', x: Math.min(W - R - 2, Math.max(L + 2, cx)), y: y(x.total) - 6, 'text-anchor': cx < L + 30 ? 'start' : cx > W - R - 30 ? 'end' : 'middle' }, compact(x.total)));
+    const hit = s('rect', { class: 'hit', x: L + i * slot, y: TOP, width: slot, height: ph, tabindex: 0, 'data-k': x.key,
+      'aria-label': label(x.key) + ': ' + rp(x.total) + ', ' + TN(x.count, '1 order', '{n} orders') });
+    const show = () => { if (bar) bar.classList.add('hi'); tip(hit, x, label); }, hide = () => { if (bar) bar.classList.remove('hi'); $('#tip').hidden = true; };
+    hit.addEventListener('pointerenter', show); hit.addEventListener('pointerleave', hide); hit.addEventListener('focus', show); hit.addEventListener('blur', hide);
+    svg.append(hit);
+  });
+  box.replaceChildren(svg);
+}
+function tip(el, x, label) {
+  const t = $('#tip');
+  t.replaceChildren(h('b', {}, rp(x.total)), h('div', {}, label(x.key)), x.count ? h('div', { class: 'mu' }, T('Room service') + ' ' + rp(x.food.total) + ' · ' + TN(x.food.count, '1 order', '{n} orders')) : h('div', { class: 'mu' }, T('Nothing sold this day.')),
+    x.transfers.count ? h('div', { class: 'mu' }, T('Transfers') + ' ' + rp(x.transfers.total) + ' · ' + TN(x.transfers.count, '1 booking', '{n} bookings')) : null);
+  t.hidden = false;
+  const b = el.getBoundingClientRect(), w = t.offsetWidth, hh = t.offsetHeight;
+  t.style.left = Math.max(6, Math.min(innerWidth - w - 6, b.left + b.width / 2 - w / 2)) + 'px';
+  t.style.top = Math.max(6, b.top - hh - 6) + 'px';
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const c = $('#chart'); if (c && S.r) { const monthly = S.r.byDay.length > 62; bars(c, monthly ? S.r.byMonth.map(m => ({ ...m, key: m.month })) : S.r.byDay.map(d => ({ ...d, key: d.day })), monthly, k => monthly ? monthName(k) : dayLong(k)); } }, 150); });
+
+/* a table that shows its first 12 lines, with a button for the rest */
+function table(id, cols, rows, foot) {
+  const all = !!S.more[id], shown = all || rows.length <= 12 ? rows : rows.slice(0, 10);
+  const wrap = h('div', {});
+  wrap.append(h('div', { class: 'tw' }, h('table', { id }, h('thead', {}, h('tr', {}, cols.map(c => h('th', { class: [c.n ? 'n' : '', c.o ? 'opt' : ''].join(' ').trim() || null }, T(c.t))))),
+    h('tbody', {}, shown.map(r => h('tr', {}, cols.map(c => h('td', { class: [c.n ? 'n' : '', c.o ? 'opt' : ''].join(' ').trim() || null }, c.v(r)))))), foot ? h('tfoot', {}, foot) : null)));
+  if (rows.length > 12) wrap.append(h('button', { type: 'button', class: 'btn more', onclick: () => { S.more[id] = !all; draw(); } }, all ? T('Show fewer') : T('Show all {n}').replace('{n}', rows.length)));
+  return wrap;
+}
+const share = (a, b) => h('div', { class: 'share' }, h('i', { style: `width:${b ? Math.round(a / b * 60) : 0}px` }), h('span', {}, pct(a, b)));
+const card = (id, title, sub, ...kids) => h('section', { class: 'card', id }, h('h2', {}, T(title)), sub ? h('p', { class: 'mu' }, T(sub)) : null, ...kids);
+
+function dishCard(r) {
+  const f = r.summary.food;
+  if (!f.count) return null;
+  const row = (l, a, cls) => h('tr', { class: cls }, h('td', { colspan: 2 }, l), h('td', { class: 'opt' }), h('td', { class: 'n' }, rp(a)), h('td', {}));
+  const foot = [row(T('Dish sales'), f.dishes, 'sub'), ...f.charges.map(c => row(CHARGE[c.label] ? T(CHARGE[c.label]) : c.label, c.amount, 'sub')), row(T('Room service total'), f.total)];
+  return card('s-dishes', 'Room service: what sold', 'Dish prices times quantity, before service charge and tax.',
+    table('t-dishes', [{ t: 'Dish', v: d => LANG === 'id' && d.nameId ? d.nameId : d.name }, { t: 'Sold', n: 1, v: d => num(d.qty) }, { t: 'Orders', n: 1, o: 1, v: d => num(d.count) },
+      { t: 'Sales', n: 1, v: d => rp(d.total) }, { t: 'Share', n: 1, v: d => share(d.total, f.dishes) }], r.dishes, foot));
+}
+function roomCard(r) {
+  return card('s-rooms', 'Rooms', 'What each room spent, highest first.',
+    table('t-rooms', [{ t: 'Room', v: x => x.room }, { t: 'Orders', n: 1, v: x => num(x.count) }, { t: 'Room service', n: 1, o: 1, v: x => rp(x.food.total) }, { t: 'Transfers', n: 1, o: 1, v: x => rp(x.transfers.total) },
+      { t: 'Total', n: 1, v: x => rp(x.total) }], r.rooms));
+}
+function transferCard(r) {
+  const t = r.summary.transfers;
+  return card('s-transfers', 'Airport & station transfers', 'Booked from the TVs. Each booking is one price, whatever the number of guests.',
+    t.count ? table('t-transfers', [{ t: 'Destination', v: x => x.dest }, { t: 'Bookings', n: 1, v: x => num(x.count) }, { t: 'Guests', n: 1, o: 1, v: x => num(x.pax) }, { t: 'Sales', n: 1, v: x => rp(x.total) }], r.destinations)
+      : h('p', { class: 'mu' }, T('No transfers booked in this period.')));
+}
+function channelCard(r) {
+  return card('s-channels', 'How the orders came in', null,
+    table('t-channels', [{ t: 'Ordered on', v: x => T(CHANNEL[x.channel] || x.channel) }, { t: 'Orders', n: 1, o: 1, v: x => num(x.count) }, { t: 'Sales', n: 1, v: x => rp(x.total) }, { t: 'Share', n: 1, v: x => share(x.total, r.summary.total) }], r.channels),
+    r.channels.some(x => x.channel === 'tvwa') ? h('p', { class: 'mu' }, T('"On the TV, sent by WhatsApp": the TV could not reach the hotel server, so the guest sent the order by WhatsApp and staff entered it.')) : null);
+}
+function payCard(r) {
+  return card('s-pay', 'How guests paid', 'What the runner recorded at the door, else what the guest chose when ordering.',
+    table('t-pay', [{ t: 'Paid with', v: x => T(PAY[x.method] || x.method) }, { t: 'Orders', n: 1, v: x => num(x.count) }, { t: 'Total', n: 1, v: x => rp(x.total) }], r.payments));
+}
+function tvCard(r) {
+  const fb = r.feedback;
+  return card('s-tv', 'Guests on the TVs', null, h('div', { class: 'facts' },
+    h('div', { id: 'f-req' }, h('span', { class: 'mu' }, T('Service requests sent')), h('b', {}, num(r.requests))),
+    h('div', { id: 'f-rate' }, h('span', { class: 'mu' }, T('Guest rating')), fb.count ? [h('b', {}, fb.average.toLocaleString(loc(), { maximumFractionDigits: 1 }) + ' ★'), h('span', { class: 'mu' }, fb.count === 1 ? T('from 1 rating') : T('from {n} ratings').replace('{n}', num(fb.count)))] : h('b', {}, T('No ratings yet')))));
+}
+
+$('#l-en').onclick = () => setLang('en'); $('#l-id').onclick = () => setLang('id');
+head();
+const q = new URLSearchParams(location.search);
+load(q.get('from') && q.get('to') ? 'from=' + encodeURIComponent(q.get('from')) + '&to=' + encodeURIComponent(q.get('to')) : 'last=7');
+</script>
+</body>
+</html>

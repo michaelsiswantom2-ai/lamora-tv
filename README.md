@@ -214,6 +214,19 @@ provider: your server creates the charge and returns the QR text; the provider's
 charges** (it has a hook, `data/gateway.mjs`, for your provider; without it staff are told to send a payment link). Re-check prices and totals on
 the server (the reference server does when `data/menu.json` exists): a TV cannot be trusted with the price.
 
+## Sales report: what room service and transfers earn
+`https://<your server>/staff/report` (login `staff`, English or Bahasa Indonesia, a desk computer or a phone) shows what was sold over a period:
+Today, Yesterday, Last 7 or 30 days, This month, Last month, or any dates (the address keeps them, so a report can be bookmarked).
+- **Four figures:** total sales (up or down on the same number of days before), room service (orders, average order), airport and station transfers (bookings, guests),
+  and **what was ordered on the TVs** with its share of sales: the TV's own orders, and the TV's WhatsApp messages that staff entered when the TV could not reach the server.
+  Orders taken by phone, typed-in WhatsApp messages and desk orders are counted in the total but not as the TV's.
+- **Sales per day** (per month past two months) as a chart with a table under it; **what sold** (each dish: quantity, orders, sales, share; then service charge, tax, total);
+  **rooms** (what each spent); **transfers by destination**; **how the orders came in**; **how guests paid** (what the runner recorded at the door, else what the guest chose);
+  service requests and the average rating.
+- **What counts:** every order that was not cancelled or declined, on the hotel day it was placed (a transfer on the day it was booked, not the day of the trip). Orders not delivered
+  yet are counted and the page says how many; cancelled ones are listed apart. Amounts are what the guest is charged (dishes, service charge and tax; a transfer's price).
+- **Download (CSV)** gives one line per order for Excel or the accountant. The charge-to-room list for the front desk stays at `/staff/api/charges.csv`.
+
 ## 6. Network and safety (do this before many rooms)
 - **Put the TVs on their own network / VLAN with client isolation**, not on the guest Wi-Fi: otherwise a guest's laptop can see the TVs.
 - **Turn ADB (network debugging) off after provisioning**, or limit it to the staff VLAN. Anyone who can reach port 5555 controls the TV.

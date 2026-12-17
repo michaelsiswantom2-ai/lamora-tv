@@ -1,0 +1,412 @@
+{
+ "_comment": "Sales report test data (report-test.mjs, verify_report.py): fixed past dates, so no check depends on the clock. Hotel days are UTC+7.",
+ "db": {
+  "seq": 0,
+  "orders": [
+   {
+    "id": "pmx1a003",
+    "at": "2026-11-30T16:59:00.000Z",
+    "room": "0516",
+    "stay": "",
+    "guest": "",
+    "type": "food",
+    "payment": "cash",
+    "online": false,
+    "status": "delivered",
+    "paymentStatus": "n/a",
+    "items": [
+     {
+      "name": "Fries",
+      "qty": 2,
+      "price": 27000
+     }
+    ],
+    "notes": [],
+    "sub": 54000,
+    "charges": [
+     {
+      "label": "Service charge",
+      "amount": 5400
+     },
+     {
+      "label": "Tax",
+      "amount": 5940
+     }
+    ],
+    "total": 65340,
+    "source": "phone",
+    "by": "fnb"
+   },
+   {
+    "id": "omx1a002",
+    "at": "2026-11-30T17:30:00.000Z",
+    "room": "0517",
+    "stay": "",
+    "guest": "",
+    "type": "food",
+    "payment": "bill",
+    "online": false,
+    "status": "preparing",
+    "paymentStatus": "n/a",
+    "items": [
+     {
+      "name": "Beef Soup",
+      "qty": 1,
+      "price": 96000
+     }
+    ],
+    "notes": [],
+    "sub": 96000,
+    "charges": [
+     {
+      "label": "Service charge",
+      "amount": 9600
+     },
+     {
+      "label": "Tax",
+      "amount": 10560
+     }
+    ],
+    "total": 116160
+   },
+   {
+    "id": "omx1a001",
+    "at": "2026-12-01T03:00:00.000Z",
+    "room": "0516",
+    "stay": "",
+    "guest": "",
+    "type": "food",
+    "payment": "cash",
+    "online": false,
+    "status": "delivered",
+    "paymentStatus": "n/a",
+    "items": [
+     {
+      "name": "Tofu Salad",
+      "qty": 2,
+      "price": 35000
+     },
+     {
+      "name": "Fries",
+      "qty": 1,
+      "price": 27000
+     }
+    ],
+    "notes": [],
+    "sub": 97000,
+    "charges": [
+     {
+      "label": "Service charge",
+      "amount": 9700
+     },
+     {
+      "label": "Tax",
+      "amount": 10670
+     }
+    ],
+    "total": 117370,
+    "collected": {
+     "at": "2026-12-01T03:40:00.000Z",
+     "by": "kitchen",
+     "method": "credit"
+    }
+   },
+   {
+    "id": "tmx1a006",
+    "at": "2026-12-01T08:00:00.000Z",
+    "room": "0516",
+    "stay": "",
+    "guest": "",
+    "type": "transfer",
+    "payment": "bill",
+    "online": false,
+    "status": "new",
+    "paymentStatus": "n/a",
+    "dest": "YIA Airport",
+    "price": 350000,
+    "total": 350000,
+    "pax": 2,
+    "date": "2026-12-05",
+    "time": "09:00",
+    "flight": ""
+   },
+   {
+    "id": "tmx1a007",
+    "at": "2026-12-02T01:00:00.000Z",
+    "room": "0517",
+    "stay": "",
+    "guest": "",
+    "type": "transfer",
+    "payment": "cash",
+    "online": false,
+    "status": "delivered",
+    "paymentStatus": "n/a",
+    "dest": "Tugu Station",
+    "price": 150000,
+    "total": 150000,
+    "pax": 3,
+    "date": "2026-12-05",
+    "time": "09:00",
+    "flight": ""
+   },
+   {
+    "id": "omx1a004",
+    "at": "2026-12-02T05:00:00.000Z",
+    "room": "0518",
+    "stay": "",
+    "guest": "",
+    "type": "food",
+    "payment": "qris",
+    "online": true,
+    "status": "delivered",
+    "paymentStatus": "n/a",
+    "items": [
+     {
+      "name": "Tofu Salad",
+      "qty": 1,
+      "price": 35000
+     }
+    ],
+    "notes": [],
+    "sub": 35000,
+    "charges": [
+     {
+      "label": "Service charge",
+      "amount": 3500
+     },
+     {
+      "label": "Tax",
+      "amount": 3850
+     }
+    ],
+    "total": 42350,
+    "source": "whatsapp",
+    "by": "staff"
+   },
+   {
+    "id": "omx1a005",
+    "at": "2026-12-02T06:00:00.000Z",
+    "room": "0516",
+    "stay": "",
+    "guest": "",
+    "type": "food",
+    "payment": "cash",
+    "online": false,
+    "status": "cancelled",
+    "paymentStatus": "n/a",
+    "items": [
+     {
+      "name": "Fries",
+      "qty": 1,
+      "price": 27000
+     }
+    ],
+    "notes": [],
+    "sub": 27000,
+    "charges": [
+     {
+      "label": "Service charge",
+      "amount": 2700
+     },
+     {
+      "label": "Tax",
+      "amount": 2970
+     }
+    ],
+    "total": 32670,
+    "reason": "Kitchen closed"
+   },
+   {
+    "id": "wmx1a009",
+    "at": "2026-12-02T10:00:00.000Z",
+    "room": "0517",
+    "stay": "",
+    "guest": "",
+    "type": "food",
+    "payment": "cash",
+    "online": false,
+    "status": "ready",
+    "paymentStatus": "n/a",
+    "items": [
+     {
+      "name": "Fries",
+      "qty": 1,
+      "price": 27000
+     }
+    ],
+    "notes": [],
+    "sub": 27000,
+    "charges": [
+     {
+      "label": "Service charge",
+      "amount": 2700
+     },
+     {
+      "label": "Tax",
+      "amount": 2970
+     }
+    ],
+    "total": 32670,
+    "source": "whatsapp",
+    "by": "fnb"
+   },
+   {
+    "id": "dmx1a008",
+    "at": "2026-11-25T05:00:00.000Z",
+    "room": "0518",
+    "stay": "",
+    "guest": "",
+    "type": "food",
+    "payment": "cash",
+    "online": false,
+    "status": "delivered",
+    "paymentStatus": "n/a",
+    "items": [
+     {
+      "name": "Beef Soup",
+      "qty": 1,
+      "price": 96000
+     }
+    ],
+    "notes": [],
+    "sub": 96000,
+    "charges": [
+     {
+      "label": "Service charge",
+      "amount": 9600
+     },
+     {
+      "label": "Tax",
+      "amount": 10560
+     }
+    ],
+    "total": 116160,
+    "source": "desk",
+    "by": "staff"
+   }
+  ],
+  "requests": [
+   {
+    "id": "rmx1a000",
+    "at": "2026-12-01T02:00:00.000Z",
+    "room": "0516",
+    "stay": "",
+    "guest": "",
+    "title": "Extra towels",
+    "dept": "Housekeeping",
+    "text": "",
+    "status": "done"
+   },
+   {
+    "id": "rmx1a001",
+    "at": "2026-12-02T02:00:00.000Z",
+    "room": "0516",
+    "stay": "",
+    "guest": "",
+    "title": "Extra towels",
+    "dept": "Housekeeping",
+    "text": "",
+    "status": "done"
+   },
+   {
+    "id": "rmx1a002",
+    "at": "2026-12-02T03:00:00.000Z",
+    "room": "0516",
+    "stay": "",
+    "guest": "",
+    "title": "Extra towels",
+    "dept": "Housekeeping",
+    "text": "",
+    "status": "done"
+   },
+   {
+    "id": "rmx1a003",
+    "at": "2026-11-20T03:00:00.000Z",
+    "room": "0516",
+    "stay": "",
+    "guest": "",
+    "title": "Extra towels",
+    "dept": "Housekeeping",
+    "text": "",
+    "status": "done"
+   }
+  ],
+  "feedback": [
+   {
+    "id": "fmx1a000",
+    "at": "2026-12-01T04:00:00.000Z",
+    "room": "0516",
+    "guest": "",
+    "rating": 5
+   },
+   {
+    "id": "fmx1a001",
+    "at": "2026-12-02T04:00:00.000Z",
+    "room": "0516",
+    "guest": "",
+    "rating": 4
+   },
+   {
+    "id": "fmx1a002",
+    "at": "2026-11-20T04:00:00.000Z",
+    "room": "0516",
+    "guest": "",
+    "rating": 1
+   }
+  ],
+  "messages": [],
+  "rooms": {},
+  "tvs": {},
+  "soldout": [],
+  "staysOn": false,
+  "audit": []
+ },
+ "menu": {
+  "cats": [
+   {
+    "n": "Appetizer",
+    "i": "Pembuka"
+   },
+   {
+    "n": "Soup",
+    "i": "Sup"
+   },
+   {
+    "n": "Western",
+    "i": "Barat"
+   }
+  ],
+  "items": [
+   {
+    "name": "Tofu Salad",
+    "cat": "Appetizer",
+    "price": 35000,
+    "nameId": "Salad Tahu"
+   },
+   {
+    "name": "Beef Soup",
+    "cat": "Soup",
+    "price": 96000,
+    "nameId": "Sup Daging"
+   },
+   {
+    "name": "Fries",
+    "cat": "Western",
+    "price": 27000,
+    "nameId": "Kentang Goreng"
+   }
+  ],
+  "charges": [
+   [
+    "Service charge",
+    0.1,
+    0
+   ],
+   [
+    "Tax",
+    0.1,
+    1
+   ]
+  ]
+ }
+}

@@ -90,6 +90,8 @@ Xiaomi TV yet.** This checklist is how you find out, on one TV, before you roll 
 - [ ] Idle: after 2 minutes on another screen it returns to Home; after 10 minutes the screensaver starts; any key wakes it.
 - [ ] The facts on screen (spa level, pool hours, breakfast times, emergency number, hospital) are correct. Walk the hotel and check.
 - [ ] Staff used the staff page for a real shift and did not need help.
+- [ ] Each evening the owner opens `/staff/report` (Today), and once at the end of the week (Last 7 days). The room-service total agrees with the kitchen's own count and the
+      charge-to-room list; "Ordered on the TVs" is the number to watch for the go/no-go. **Download (CSV)** opens in Excel.
 
 ## Go / no-go
 **Go** only if: every box above is ticked, free RAM stays above ______ MB with Netflix open, and one front-desk person and one
