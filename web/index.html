@@ -71,6 +71,7 @@ button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cu
 .slide{position:relative;height:3em;border-radius:3em;background:var(--chip);margin:1em 0;display:flex;align-items:center;justify-content:center;color:var(--mu)}
 .slide i{position:absolute;left:0;top:.4em;width:2.2em;height:2.2em;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .cols{display:flex;gap:2em}.cols>div{flex:1;min-width:0}.qb{display:flex;align-items:center;gap:.5em}.qb .chip{padding:.05em .7em}.stp{display:flex;align-items:center;gap:.7em;margin:.3em 0}.stp b{min-width:3.5em;text-align:center}.stp .chip{padding:.1em .9em}.card.off{opacity:.5}.qb .chip,.stp .chip{border:.08em solid var(--mu);font-size:1em}.box.wide{width:90%}
+.tx{display:block;width:100%;margin:.8em 0 0;padding:.45em 1em;border-radius:2em;border:.08em solid var(--mu);background:var(--chip);color:var(--tx);font:inherit;font-size:.9em}.tx::placeholder{color:var(--mu)}.li .st .chip{display:block;margin-top:.2em;padding:.1em .8em;font-weight:400;border:.08em solid var(--mu);color:var(--tx)}
 .pg{margin:.6em 0 0;font-size:.85em;color:var(--mu)}.pm{display:flex;flex-wrap:wrap;gap:.5em;margin:.3em 0 0}.pm .chip{font-size:.9em;border:.08em solid var(--mu)}.li{display:flex;justify-content:space-between;padding:.3em 0;border-bottom:1px solid var(--chip)}.li .lm{min-width:0;flex:1}.li .st{margin-left:1em;white-space:nowrap;align-self:center;color:var(--ac)}.li .st.dn{color:var(--mu)}.li .st .eta{display:block;font-weight:400;font-size:.8em;text-align:right}.ell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #toast{position:absolute;right:3%;bottom:15%;padding:.6em 1.2em;border-radius:2em;background:var(--solid);font-size:.9em;display:none;z-index:6}
 #ss{position:absolute;top:0;right:0;bottom:0;left:0;z-index:9;background:#05080d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}#ss b{font-size:6em}#sw{position:relative;display:flex;flex-direction:column;align-items:center}#ss .lg{width:9em;height:4.6em;padding:.45em;margin-bottom:.8em;border-radius:1.1em;background:#fff;display:flex;align-items:center;justify-content:center}#ss .lg img{max-width:100%;max-height:100%;object-fit:contain}
@@ -447,7 +448,8 @@ let MYG=0;   /* which opening of My orders is refreshing itself: a dialog closed
 async function myDlg(){
  const gen=++MYG;
  modal(`<h3>${ic('cart')} ${T2('My orders')}</h3><div id="myb"><p class="mu">${T2('Loading…')}</p></div>${X()}`,'myo');
- const draw=r=>{const b=$('#myb');if(gen==MYG&&S.modal=='myo'&&b)b.innerHTML=r?myBody(r):`<p class="mu">${T2('Could not load. Please try again.')}</p>`};
+ const draw=r=>{const b=$('#myb');if(gen==MYG&&S.modal=='myo'&&b){const f=document.activeElement.dataset.myr;b.innerHTML=r?myBody(r):`<p class="mu">${T2('Could not load. Please try again.')}</p>`;if(r)myRate(b,r);
+  if(f!==undefined){const x=$(`#myb [data-myr="${f}"]`);(x||$('#box [data-close]')).focus()}}};
  draw(await myLoad());
  const again=()=>setTimeout(async()=>{if(gen!=MYG||S.modal!='myo')return;draw(await myLoad());again()},15000);again()}
 
@@ -456,10 +458,51 @@ function rateDlg(){modal(`<h3>${ic('star')} ${T2('Rate your stay')}</h3><p>${T2(
 function thanks(n){const u=C.hotel.reviewUrl;modal(`<h3>${T2('Thank you!')}</h3>${u&&n>=4?`<div class="two"><div><p>${T2('Scan to tell others about your stay.')}</p>${X()}</div><div class="qr">${qr(u)}</div></div>`:`<p>${T2('We value your feedback.')}</p>${X()}`}`,'thx')}
 function rate(n){
  const o={id:rid('f'),type:'feedback',room:C.guest.room,guest:C.guest.name,rating:n};
- if(API){api('/feedback','POST',o).then(()=>thanks(n),()=>toast(t('Could not send. Please try again or dial')+' '+C.hotel.ext));return}
- const num=reqNum('Front desk');
- if(num)waDlg(`Feedback, Room ${o.room}${guestTxt()}\nRating ${n}/5\nRef ${o.id.toUpperCase()}`,num,rateDlg,()=>thanks(n),'Back');
- else thanks(n)}
+ if(API){api('/feedback','POST',o).then(()=>n>LOWR?thanks(n):whyDlg('s',(r,nt)=>{if(r.length||nt)api('/feedback','POST',Object.assign({},o,{reasons:r,note:nt})).catch(()=>{});thanks(n)}),()=>toast(t('Could not send. Please try again or dial')+' '+C.hotel.ext));return}
+ const num=reqNum('Front desk'),go=(r,nt)=>{
+ if(num)waDlg(`Feedback, Room ${o.room}${guestTxt()}\nRating ${n}/5${whyTxt('s',r,nt)}\nRef ${o.id.toUpperCase()}`,num,rateDlg,()=>thanks(n),'Back');
+ else thanks(n)};n>LOWR?go([],''):whyDlg('s',go)}
+
+/* ---------------- how was your order? (room service, once delivered) and why a rating was low ---------------- */
+/* 3 stars or less: quick reasons and an optional note. The codes are the server's (server/ratings.mjs REASONS); staff see them in words. */
+const LOWR=3,WHY={o:[['slow','Took too long'],['cold','Arrived cold'],['wrong','Wrong or missing item'],['taste','Taste'],['portion','Portion size'],['price','Price'],['delivery','Delivery service']],
+ s:[['clean','Cleanliness'],['noise','Noise'],['comfort','Bed or air conditioning'],['bath','Bathroom or hot water'],['wifi','Wi-Fi or TV'],['staff','Staff service'],['food','Breakfast or food'],['price','Price']]};
+Object.assign(ID,{'How was your order?':'Bagaimana pesanan Anda?','Not now':'Nanti saja','What went wrong?':'Apa yang kurang?','What could we do better?':'Apa yang bisa kami perbaiki?','Choose all that apply.':'Pilih semua yang sesuai.','Anything else? (optional)':'Ada lagi? (opsional)','Send':'Kirim',
+'Thank you for your rating.':'Terima kasih atas penilaian Anda.','Thank you for telling us. We will look into it.':'Terima kasih telah memberi tahu kami. Kami akan menindaklanjutinya.','You already rated this order.':'Anda sudah menilai pesanan ini.','Rate':'Nilai',
+'Took too long':'Terlalu lama','Arrived cold':'Sudah dingin saat tiba','Wrong or missing item':'Pesanan salah atau kurang','Taste':'Rasa','Portion size':'Ukuran porsi','Price':'Harga','Delivery service':'Layanan pengantaran',
+'Cleanliness':'Kebersihan','Noise':'Kebisingan','Bed or air conditioning':'Kasur atau AC','Bathroom or hot water':'Kamar mandi atau air panas','Wi-Fi or TV':'Wi-Fi atau TV','Staff service':'Pelayanan staf','Breakfast or food':'Sarapan atau makanan'});
+let WY=null,RO=null,RAT=0;const ASKED={};   /* the open "why" step; the order being rated; one pending check; orders already asked about on this page */
+const whyTxt=(k,r,nt)=>(r.length?'\nWhy: '+r.map(c=>WHY[k].find(x=>x[0]==c)[1]).join(', '):'')+(nt?'\nNote: '+nt:'');
+function whyDlg(k,send){WY={k,send,on:{}};
+ modal(`<h3>${ic('star')} ${T2(k=='o'?'What went wrong?':'What could we do better?')}</h3><p class="mu">${T2('Choose all that apply.')}</p><div class="pm">${WHY[k].map(([c,l])=>`<button class="chip" data-f data-why="${c}">${T2(l)}</button>`).join('')}</div><input class="tx" data-f data-down="#box [data-whygo]" id="whyn" maxlength="200" autocomplete="off" spellcheck="false" placeholder="${T2('Anything else? (optional)')}"><button class="btn" data-f data-whygo>${T2('Send')}</button>${X()}`,'why')}
+function whyGo(){const w=WY;if(!w)return;WY=null;const nt=$('#whyn').value.replace(/\s+/g,' ').trim().slice(0,200);w.send(WHY[w.k].map(x=>x[0]).filter(c=>w.on[c]),nt)}
+const ordTxt=o=>(o.items||[]).slice(0,3).map(i=>i.qty+'× '+t(i.name)).join(', ')+((o.items||[]).length>3?' +'+(o.items.length-3):'');
+/* auto: the TV asked by itself, so OK pressed by chance lands on "Not now", not on a star */
+function ordRateDlg(o,auto){RO=o;
+ modal(`<h3>${ic('star')} ${T2('How was your order?')}</h3><p class="mu">${esc(ordTxt(o))} · ${myTime(o.at)}</p><div class="pm">${[1,2,3,4,5].map(n=>`<button class="chip" data-f data-orate="${n}">${n} ★</button>`).join('')}</div><button class="btn" data-f data-oskip>${T2('Not now')}</button>`,'ro');
+ if(auto)$('#box [data-oskip]').focus()}
+const oPost=(o,b)=>api('/orders/'+encodeURIComponent(o.id)+'/rating','POST',b);
+function oRate(n){const o=RO;if(!o)return;RO=null;
+ const bad=e=>toast(e&&e.st==409&&e.b&&e.b.stars?t('You already rated this order.'):t('Could not send. Please try again or dial')+' '+C.hotel.ext,5000);
+ oPost(o,{stars:n}).then(()=>{o.rated=n;
+  if(n>LOWR){closeM();toast(t('Thank you for your rating.'),4000);return}
+  whyDlg('o',(r,nt)=>{closeM();toast(t('Thank you for telling us. We will look into it.'),5000);if(r.length||nt)oPost(o,{stars:n,reasons:r,note:nt}).catch(()=>{})})},e=>{closeM();bad(e)})}
+function oSkip(){const o=RO;RO=null;closeM();if(o&&o.rated==null){o.rated=0;oPost(o,{stars:0}).catch(()=>{})}}   /* "Not now" is remembered on the server: the TV does not ask again */
+/* After My orders loads: the newest delivered order not yet rated, once it has been in the room a while (time to eat), and not when the
+   guest is in another dialog or the screensaver is on (then: a look again in 5 minutes). Only orders delivered in the last 6 hours. */
+const RATE_AFTER=20*6e4,RATE_WIN=6*36e5;
+function rateAsk(r){if(!API||!r||!Array.isArray(r.orders))return r;clearTimeout(RAT);
+ const o=r.orders.find(x=>x.type=='food'&&x.status=='delivered'),a=o&&o.doneAt?Date.now()-Date.parse(o.doneAt):NaN;
+ if(!o||o.rated!=null||ASKED[o.id]||!(a<RATE_WIN))return r;
+ if(a<RATE_AFTER)RAT=setTimeout(()=>myLoad().then(rateAsk),RATE_AFTER-a+2e3);
+ else if(S.modal||!$('#ss').hidden)RAT=setTimeout(()=>rateAsk(MY),3e5);
+ else{ASKED[o.id]=1;ordRateDlg(o,1)}
+ return r}
+/* My orders: a Rate button under "Delivered" on each order not rated yet (also right at the door). Added to the drawn list, so the list
+   keeps its height; doneAt says the server takes ratings. */
+function myRate(b,r){for(const o of r.orders){if(o.type!='food'||o.status!='delivered'||!o.doneAt||o.rated)continue;
+ const li=[...b.querySelectorAll('.li')].find(x=>{const k=x.querySelector('.lm b');return k&&k.textContent==o.id.toUpperCase()});
+ if(li)li.querySelector('.st').insertAdjacentHTML('beforeend',`<button class="chip" data-f data-myr="${esc(o.id)}">★ ${T2('Rate')}</button>`)}}
 
 /* ---------------- Do Not Disturb ---------------- */
 function setDND(v,quiet){S.dnd=v;dndPill();
@@ -539,6 +582,11 @@ document.addEventListener('click',e=>{
  else if(d.promo!==undefined)promo(+d.promo);
  else if('rateopen' in d)rateDlg();
  else if(d.rate)rate(+d.rate);
+ else if(d.why&&WY){WY.on[d.why]=!WY.on[d.why];b.classList.toggle('on',!!WY.on[d.why])}
+ else if('whygo' in d)whyGo();
+ else if(d.orate)oRate(+d.orate);
+ else if('oskip' in d)oSkip();
+ else if(d.myr){const o=MY&&MY.orders.find(x=>x.id==d.myr);if(o){closeM();ordRateDlg(o)}}
  else if(d.tab!==undefined){S.tab=+d.tab;inf();$(`[data-tab="${d.tab}"]`).focus()}
  else if(d.app){
   const L=()=>toast(t('Launching')+' '+d.app+'…');
@@ -556,10 +604,12 @@ const foc=()=>$$(S.modal?'#box [data-f]':'.scr.on [data-f],#dock [data-f]').filt
 /* rows jump instantly: no scroll animation on a weak GPU */
 function center(el){const r=el.closest&&el.closest('.row');if(r)r.scrollLeft=el.offsetLeft-(r.clientWidth-el.offsetWidth)/2}
 function move(d){const c=document.activeElement,L=foc();if(!L.includes(c)){L[0]&&L[0].focus();return}
+ if(d=='D'&&c.dataset.down){const x=$(c.dataset.down);if(x){x.focus({preventScroll:true});return}}   /* a wide field names the button under it (else Down picks the one nearest its middle) */
  const a=c.getBoundingClientRect(),cx=a.left+a.width/2,cy=a.top+a.height/2;let best=null,bs=1e9;
  for(const el of L){if(el==c)continue;const b=el.getBoundingClientRect(),x=b.left+b.width/2-cx,y=b.top+b.height/2-cy;
   if(!(d=='L'?x<-4:d=='R'?x>4:d=='U'?y<-4:y>4))continue;
-  const h=d=='L'||d=='R',s=(h?Math.abs(x):Math.abs(y))+(h?Math.abs(y):Math.abs(x))*3;if(s<bs){bs=s;best=el}}
+  const h=d=='L'||d=='R',w=!h&&el.tagName=='INPUT'?Math.max(0,b.left-cx,cx-b.right):Math.abs(x);   /* a full-width field counts as right below whatever sits over it */
+  const s=(h?Math.abs(x):Math.abs(y))+(h?Math.abs(y):w)*3;if(s<bs){bs=s;best=el}}
  best&&best.focus({preventScroll:true})}
 /* a long dialog scrolls so the focused button stays visible (move() focuses without scrolling) */
 document.addEventListener('focusin',e=>{const el=e.target;center(el);if(el.dataset&&el.dataset.info!==undefined)info(+el.dataset.info);
@@ -576,13 +626,14 @@ addEventListener('keydown',e=>{
  if(S.modal=='dnd'&&document.activeElement.id=='sl'){
   if(k=='ArrowRight'){e.preventDefault();hold(true);return}
   if(k=='Enter'){e.preventDefault();if(++S.okc>=3){closeM();setDND(true)}else $('#okh').textContent='OK '+S.okc+'/3';return}}
- if(d){e.preventDefault();move(d)}else if(k=='Escape'||k=='Backspace'){e.preventDefault();back()}});
+ if(k=='Backspace'&&document.activeElement.tagName=='INPUT')return;
+ if(d){e.preventDefault();move(d)}else if(k=='Escape'||k=='Backspace'){e.preventDefault();S.modal=='ro'?oSkip():back()}});
 addEventListener('keyup',e=>{if(e.key=='ArrowRight')hold(false)});
 $('#m').addEventListener('pointerdown',e=>{if(e.target.closest('#sl'))hold(true)});
 addEventListener('pointerup',()=>hold(false));
 $('#ss').onclick=()=>$('#ss').hidden=true;
 /* nobody is watching: go back to Home after a while, then start the screensaver */
-['keydown','pointerdown'].forEach(ev=>addEventListener(ev,()=>{S.act=Date.now()},true));
+['keydown','pointerdown','input'].forEach(ev=>addEventListener(ev,()=>{S.act=Date.now()},true));
 const idle=()=>{const i=Date.now()-S.act;
  if(i>C.idle.ss){if($('#ss').hidden)A.ss()}
  else if(i>C.idle.home&&(S.scr!='home'||S.modal)){if(S.modal)closeM();show('home');focusHome()}};
@@ -702,7 +753,7 @@ dock();home();tick();ft();setInterval(ft,10000);
 if(new URLSearchParams(location.search).get('dnd')=='1')setDND(true,true);
 if(API){const c=cacheGet('content');if(c&&c.hotel){applyContent(c,1);CST='saved copy'}}
 if(SRV){const c=cacheGet('menu');if(c&&Array.isArray(c.items)&&c.items.length){applyMenu(c,1);MST='ok'}}
-loadMsgs();setInterval(loadMsgs,6e4);guestSync();setInterval(guestSync,6e4);setTimeout(myLoad,6e3);setInterval(()=>{if(API&&myActive()&&S.modal!='myo')myLoad()},45e3);beat();setInterval(beat,3e5);menuLoad(1);setTimeout(()=>{feeds();trainsLoad(1)},3000);setInterval(feeds,18e5);contentLoad();setInterval(contentLoad,12e4);setInterval(()=>{if(S.scr=='rs')menuLoad()},1e4);
+loadMsgs();setInterval(loadMsgs,6e4);guestSync();setInterval(guestSync,6e4);setTimeout(()=>myLoad().then(rateAsk),6e3);setInterval(()=>{if(API&&myActive()&&S.modal!='myo')myLoad().then(rateAsk)},45e3);beat();setInterval(beat,3e5);menuLoad(1);setTimeout(()=>{feeds();trainsLoad(1)},3000);setInterval(feeds,18e5);contentLoad();setInterval(contentLoad,12e4);setInterval(()=>{if(S.scr=='rs')menuLoad()},1e4);
 focusHome();
 </script>
 </body>

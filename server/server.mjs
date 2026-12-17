@@ -12,6 +12,7 @@ import { createFeeds } from './feeds.mjs';
 import { createMenu } from './menu.mjs';
 import { createContent } from './content.mjs';
 import { createBackups, pruneDb } from './ops.mjs';
+import { REASONS, rateOrder, addFeedback, kitchenRatings, recentRatings, words } from './ratings.mjs';
 import { makePrinter, parseAddr } from './printer.mjs';
 import { ROOM_RE, parseStay, parseList, applyList, checkIn, checkOut, stayForTv, messageCut } from './stays.mjs';
 
@@ -259,6 +260,13 @@ async function tvRoute(req, res, url) {
     const o = db.orders.find(x => x.id === m[1] && x.room === room);
     return o ? send(200, { id: o.id, status: o.status, payment: o.paymentStatus }) : send(404, { error: 'not found' });
   }
+  if (req.method === 'POST' && (m = /^\/orders\/([a-z0-9]{6,40})\/rating$/.exec(p))) {   // the guest rates a delivered room-service order (ratings.mjs)
+    const sid = stayId(), o = db.orders.find(x => x.id === m[1] && x.room === room);
+    const mine = o && (db.staysOn ? !!sid && o.stay === sid : Date.now() - Date.parse(o.at) < 24 * 3600e3);   // this stay's orders only, as on My orders
+    const [code, b, changed] = rateOrder(mine ? o : null, await body(req), now());
+    if (changed) save();
+    return send(code, b);
+  }
   if (req.method === 'POST' && p === '/requests') {
     const o = await body(req);
     if (!validId(o.id)) return send(400, { error: 'bad id' });
@@ -271,10 +279,9 @@ async function tvRoute(req, res, url) {
     return send(200, { id: o.id });
   }
   if (req.method === 'POST' && p === '/feedback') {
-    const o = await body(req), rating = int(o.rating, 1, 5);
-    if (!validId(o.id) || rating === null) return send(400, { error: 'bad feedback' });
-    if (!db.feedback.some(x => x.id === o.id)) { db.feedback.push({ id: o.id, at: now(), room, guest: str(o.guest, 60), rating }); save(); }
-    return send(200, { id: o.id });
+    const o = await body(req), [code, b, changed] = addFeedback(db.feedback, o, { room, guest: str(o.guest, 60), stay: stayId(), at: now() });   // a low rating's reasons follow under the same id
+    if (changed) save();
+    return send(code, b);
   }
   if (req.method === 'GET' && p === '/ping') return send(200, { ok: true, room, now: now() });
   if (req.method === 'GET' && p === '/my') {                // what this room ordered during the current stay, and where each order is now (no names, no staff details)
@@ -286,6 +293,7 @@ async function tvRoute(req, res, url) {
     const orders = db.orders.filter(mine).slice(-8).reverse().map(o => ({ id: o.id, at: o.at, type: o.type, status: o.status, total: o.total, pay: o.paymentStatus,
       ...(due(o) && ['new', 'preparing', 'ready'].includes(o.status) ? { due: due(o) } : {}),   // the time the guest was promised (the kitchen's, else the order taker's)
       ...(o.status === 'cancelled' && o.reason ? { reason: o.reason } : {}),
+      ...(o.type === 'food' && o.status === 'delivered' ? { doneAt: (o.times && o.times.delivered) || o.updated || o.at, ...(o.rating ? { rated: o.rating.stars } : {}) } : {}),   // the TV asks how it was (0 = "Not now")
       ...(o.type === 'food' ? { items: o.items.map(i => ({ name: i.name, qty: i.qty })) } : { dest: o.dest, date: o.date, time: o.time, pax: o.pax }) }));
     const requests = db.requests.filter(mine).slice(-8).reverse().map(q => ({ id: q.id, at: q.at, title: q.title, text: q.text, status: q.status }));
     return send(200, { orders, requests });
@@ -340,7 +348,8 @@ function kitchenState() {
   const t = Date.now(), day = hotelDay(now());
   const food = db.orders.filter(o => o.type === 'food');
   const view = o => ({ id: o.id, at: o.at, room: o.room, items: o.items, notes: o.notes || [], status: o.status, payment: o.payment, paymentStatus: o.paymentStatus, total: o.total, times: o.times || {},
-    source: o.source || 'tv', due: due(o) || null, print: o.print ? o.print.status : null });
+    source: o.source || 'tv', due: due(o) || null, print: o.print ? o.print.status : null,
+    rating: o.rating && o.rating.stars ? { stars: o.rating.stars, reasons: words('order', o.rating.reasons), note: o.rating.note || '' } : null });
   const active = food.filter(o => ['new', 'preparing', 'ready'].includes(o.status));
   const recent = food.filter(o => ['delivered', 'cancelled'].includes(o.status) && t - Date.parse(o.updated || o.at) < 3 * 3600e3).slice(-30);
   const today = food.filter(o => hotelDay(o.at) === day);
@@ -350,6 +359,7 @@ function kitchenState() {
     now: now(), orders: active.concat(recent).map(view), soldout: db.soldout, printer: printer ? { addr: printer.state.addr, ok: printer.state.last ? printer.state.last.ok : null, error: printer.state.last && !printer.state.last.ok ? printer.state.last.error : '' } : null,
     menu: menu ? menu.items.filter(i => !i.hidden).map(i => i.name).slice(0, 300) : null,
     stats: { today: today.filter(o => o.status !== 'cancelled').length, delivered: today.filter(o => o.status === 'delivered').length, cancelled: today.filter(o => o.status === 'cancelled').length, avgPrepMin: prep.length ? Math.round(prep.reduce((a, b) => a + b, 0) / prep.length) : null },
+    ratings: kitchenRatings(db, { now: now(), tzOffsetMin: TZ_OFFSET_MIN }),   // what guests said about their room service: today, and the last week's (no names)
   };
 }
 
@@ -561,7 +571,7 @@ async function staffRoute(req, res, url) {
   }
   if (req.method === 'GET' && p === '/staff/api/state') {
     const recent = a => a.slice(-300).reverse();
-    return json(res, 200, { orders: recent(db.orders), requests: recent(db.requests), feedback: recent(db.feedback), messages: recent(db.messages).slice(0, 30), rooms: db.rooms, tvs: db.tvs, now: now(), pms: !!pms, backup: backups.last() });
+    return json(res, 200, { orders: recent(db.orders), requests: recent(db.requests), feedback: recent(db.feedback), ratings: recentRatings(db), reasons: REASONS, messages: recent(db.messages).slice(0, 30), rooms: db.rooms, tvs: db.tvs, now: now(), pms: !!pms, backup: backups.last() });
   }
   if (req.method === 'GET' && p === '/staff/api/charges.csv') {
     const day = url.searchParams.get('date') || hotelDay(now());

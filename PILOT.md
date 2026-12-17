@@ -70,6 +70,8 @@ Xiaomi TV yet.** This checklist is how you find out, on one TV, before you roll 
 - [ ] An order placed on the room TV waits under "Needs confirming" until someone confirms it with a time; the TV then says when it will arrive. Decline a test order with a reason: the TV shows the reason.
 - [ ] Unplug the TV's network and order: the TV gives the WhatsApp message. Send it to the hotel's WhatsApp, paste it on the page, send; the order keeps the TV's reference. Plug the TV back in.
 - [ ] A runner opens `/staff/orders` on their own phone as `kitchen`: only the delivery list, no guest names. They deliver a tray and record how the guest paid (cash, card, QRIS, or charge to room).
+- [ ] About 20 minutes after that delivery the TV asks "How was your order?". Give 2 stars, tick a reason, and type a short note with the TV's on-screen keyboard
+      (**never tried on a real A32: check the keyboard opens and Back still works**). The kitchen board's Guest ratings button turns red; open it and read the note.
 
 ## Day 3: a guest's day (use a real colleague as the guest)
 - [ ] Check-in: the front desk opens `/staff/rooms`, presses **Check in** (name, language, departure date, optional welcome text). Within a minute the TV greets the guest by name, in their language.
