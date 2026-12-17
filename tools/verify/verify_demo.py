@@ -80,7 +80,34 @@ with sync_playwright() as pw:
 
 rest = stop(p)
 check("Ctrl+C stops the demo and says where its data stays", "Demo stopped" in rest and p.returncode == 0, rest[-300:])
-p, out2 = start()
+# a stand-in kitchen printer (raw TCP, as a network receipt printer on port 9100) for --printer
+import socket, threading
+printed = []
+psock = socket.socket(); psock.bind(("127.0.0.1", 0)); psock.listen(5); PPORT = psock.getsockname()[1]
+def printer_loop():
+    while True:
+        try: c, _ = psock.accept()
+        except OSError: return
+        data = b""
+        while True:
+            d = c.recv(4096)
+            if not d: break
+            data += d
+        printed.append(data); c.close()
+threading.Thread(target=printer_loop, daemon=True).start()
+
+p, out2 = start("--printer", f"127.0.0.1:{PPORT}", "--printer-cols", "32")
+check("--printer: the demo names the kitchen printer and the server uses it", f"Kitchen printer: 127.0.0.1:{PPORT} (32 characters per line)" in out2
+      and json.loads(get(B + "/staff/api/kitchen", "kitchen", logins.get("kitchen"))[1]).get("printer", {}).get("addr") == f"127.0.0.1:{PPORT}", out2[-600:])
+req = urllib.request.Request(B + "/orders", method="POST", headers={"Authorization": "Bearer " + toks["0516"], "Content-Type": "application/json"},
+      data=json.dumps({"id": "demoprint0001", "room": "0516", "type": "food", "payment": "cash", "items": [{"name": "Tofu Salad", "qty": 1, "price": 1}], "notes": []}).encode())
+urllib.request.urlopen(req, timeout=5).read()
+for _ in range(60):
+    if printed: break
+    time.sleep(0.1)
+tk = printed[0].decode("latin1") if printed else ""
+check("--printer: a new order prints on it, 32 characters wide (--printer-cols)", "ROOM 0516" in tk and "1 x Tofu Salad" in tk and "-" * 32 + "\n" in tk and "-" * 33 not in tk, repr(tk[:300]))
+psock.close()
 toks2 = dict(l.split(",") for l in open(os.path.join(DATA, "demo-rooms.csv")).read().split())
 check("a restart without --reset keeps the room tokens, so the old TV address still works", toks2 == toks and get(B + "/ping", token=toks["0516"])[0] == 200 and TVURL in out2)
 s = json.loads(get(B + "/staff/api/state", "staff", logins.get("staff"))[1])

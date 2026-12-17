@@ -67,7 +67,7 @@ step("weather + departures: mock providers -> server -> the TV page (verify_feed
 
 step("kitchen board server: roles, status flow, sold out, PowerPro posting hook, room-charge CSV, train timetable (kitchen-test.mjs)", ["node", os.path.join(V, "kitchen-test.mjs"), ROOT])
 step("kitchen board in a browser against the real server (verify_kitchen.py)", [sys.executable, os.path.join(V, "verify_kitchen.py"), ROOT, SHOTS])
-step("promised times and the kitchen ticket printer, with a stand-in network printer (printer-test.mjs)", ["node", os.path.join(V, "printer-test.mjs"), ROOT])
+step("promised times and the kitchen ticket printer, with a stand-in network printer, and the IT team's test print with its paper and cover status (printer-test.mjs)", ["node", os.path.join(V, "printer-test.mjs"), ROOT])
 step("menu editor server: logins, edits, pictures, undo history, what the TVs get, pricing (menu-test.mjs)", ["node", os.path.join(V, "menu-test.mjs"), ROOT])
 step("menu editor in a browser (desktop + phone) and the TV reading the menu and photos from it (verify_menu.py)", [sys.executable, os.path.join(V, "verify_menu.py"), ROOT, PAGE, SHOTS])
 step("room-service order taking server: phone, WhatsApp and desk orders, confirm with a time, decline with a reason, delivery and payment, roles (orders-test.mjs)", ["node", os.path.join(V, "orders-test.mjs"), ROOT])
@@ -80,7 +80,7 @@ step("guest stays: check-in/out, in-house list, what each TV is told, message sc
 step("front-desk Rooms page in a browser, and the TV greeting, forgetting and reloading by itself (verify_stay.py)", [sys.executable, os.path.join(V, "verify_stay.py"), ROOT, PAGE, SHOTS])
 
 step("check-out sign-out chain: server -> signout-worker.sh -> checkout.sh -> stub adb -> confirmation (verify_signout.py)", [sys.executable, os.path.join(V, "verify_signout.py"), ROOT])
-step("laptop demo (npm run demo): logins, sample data, the TV page ordering to the kitchen, restart, --lan (verify_demo.py)", [sys.executable, os.path.join(V, "verify_demo.py"), ROOT, SHOTS])
+step("laptop demo (npm run demo): logins, sample data, the TV page ordering to the kitchen, a stand-in kitchen printer (--printer), restart, --lan (verify_demo.py)", [sys.executable, os.path.join(V, "verify_demo.py"), ROOT, SHOTS])
 step("npm run tv against a stand-in adb: install, link to the demo, open as a room, and its error messages (verify_tv_helper.py)", [sys.executable, os.path.join(V, "verify_tv_helper.py"), ROOT])
 
 jar = os.environ.get("ANDROID_JAR")
