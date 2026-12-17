@@ -1,6 +1,6 @@
 # CLAUDE.md: Lamora TV (hotel Google TV launcher)
 
-Handoff for engineers and Claude Code. Read this first; details live in the docs listed at the end. State as of **2026-12-04, version 1.4** (with room-service order taking).
+Handoff for engineers and Claude Code. Read this first; details live in the docs listed at the end. State as of **2026-12-17, version 1.4** (with room-service order taking; Request Service tiles, Home app tiles and payment methods edited on `/staff/content`).
 
 ## What this is
 A guest-room TV system for **Lamora Sagan Yogyakarta** (a hotel in Yogyakarta, Indonesia; owner: Michael). It replaces a paid
@@ -25,7 +25,7 @@ sizes everything in `vw`, and `verify.py` checks layout at 1366×768, 1024×576@
 npm install                     # esbuild (the page build); package-lock.json is committed
 npm run build:dev               # web/index.html -> app/src/main/assets/index.html, placeholders allowed (test build)
 npm run build                   # same, but REFUSES while placeholder/sample content remains (release guard)
-npm test                        # python3 tools/verify/run-all.py: 29 steps, ~1,260 checks, ~6 min (needs python: playwright opencv-python-headless numpy)
+npm test                        # python3 tools/verify/run-all.py: 29 steps, ~1,300 checks, ~6 min (needs python: playwright opencv-python-headless numpy)
 npm run demo [-- --reset|--lan] # whole system on one laptop: server + demo logins + sample data + TV page (tools/demo.mjs)
 npm run tv -- <tv-ip>           # install newest APK on a TV, adb reverse to the demo, open as room 0516 (tools/tv.mjs; --help)
 ./gradlew assembleDebug         # test APK (debuggable, chrome://inspect works)   Windows: gradlew.bat
@@ -48,7 +48,8 @@ server/server.mjs         HTTP server, routes, logins, orders/requests/feedback/
 server/feeds.mjs          weather (MET Norway), flights (AeroDataBox or staff file), trains (hotel-kept timetable)
 server/menu.mjs           menu editor model: versions/history/restore, photos, Indonesian names, sold out, pricing rules
 server/content.mjs        hotel content editor model: name, logo, Wi-Fi, welcome, hours, promotions, Hotel Info tabs (+ which one lists the trains),
-                          transfer destinations and prices (the server bills them once kept here); versions/restore
+                          transfer destinations and prices (the server bills them once kept here), Request Service groups and tiles (optional price),
+                          Home app tiles, payment methods (PAY_METHODS: the only ones the server accepts); versions/restore
 server/content.example.json  what 'Start' loads = the page's built-in text (verify_content.py T0 keeps them equal)
 server/stays.mjs          guest stays: check-in/out, PMS in-house CSV import, what each TV is told, /my scoping
 server/ops.mjs            daily backups, pruning
@@ -83,8 +84,9 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 ### TV page (`web/index.html`)
 - `const C={...}` is the **CONFIG**: `sample`, `hotel` (name, ssid, portal user/pass, wa/orderWa/reqWa/deptWa, tel/ext, logo, web, ig…), `guest`,
   `apps` (tiles), `wx`, `fl`, `tr`, `promo`, `promoEve`, `idle`, `menuSrc` ('server'|'page'), `menu`, `food`, `kitchen` (hours), `charges`,
-  `pay`, `transfer`, `rcat`, `req`, `tabs`. With a server, `applyContent()` overwrites the hotel facts, logo, Wi-Fi, welcome, hours, `promo`, `promoEve`, `tabs`
-  and `transfer` from `GET /content` (staff edit them on `/staff/content`); CONFIG is the starting text and the fallback. A tab's third element (1/0) marks the tab
+  `pay`, `transfer`, `rcat`, `req`, `tabs`. With a server, `applyContent()` overwrites the hotel facts, logo, Wi-Fi, welcome, hours, `promo`, `promoEve`, `tabs`,
+  `transfer`, `rcat` + `req` (Request Service), `apps` (Home tiles) and `pay` from `GET /content` (staff edit them on `/staff/content`); CONFIG is the starting text and the fallback
+  (a part the server does not keep yet, sent as null/absent, falls back to CONFIG). A `req` entry's 7th element is an optional price (the guest confirms it first). A tab's third element (1/0) marks the tab
   that lists trains (`trainTab()`); built-in tabs without it fall back to the name "Getting Around".
 - State `S`, screen renderers `SCR={rs,rq,in:inf}` + `show(id)`; **Home is drawn by `home()`** (`show('home')` does not redraw it).
   Actions `A` (dock: home, notif, set, ss, dnd, wifi, wa, rs, rq, info, sys), dock `D`, modal `modal/closeM`.
@@ -133,9 +135,13 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
   **OpenSky and OpenFlights were rejected** (research/non-commercial terms, overnight batch data, static data), as were Open-Meteo
   (non-commercial free tier) and BMKG (needs written permission). Trains (Tugu, Lempuyangan) = a hotel-kept timetable, **never fares**.
   Panels hide when there is no data; nothing is faked.
-- **Hotel content:** staff edit name, logo, Wi-Fi, promotions, hours, Hotel Info and transfer prices at `/staff/content` (English or Bahasa Indonesia); whole-document saves with a base revision
+- **Hotel content:** staff edit name, logo, Wi-Fi, promotions, hours, Hotel Info, transfer prices, Request Service tiles, Home app tiles and payment methods at `/staff/content` (English or Bahasa Indonesia); whole-document saves with a base revision
   (409 on conflict). TVs keep `CONFIG` text until 'Start'. Transfer prices: `transfers` null = not kept here (TV list + `transfer.json` as before); a list = what TVs offer and what
   `priceTransfer` bills (hidden ones are refused). A new list waits while a guest has the transfer dialog open. One tab may carry `trains` (default: the tab named "Getting Around").
+  `requests`, `apps`, `payments` work the same way (null = the TVs keep CONFIG; content started before 2026-12-17 has null and the editor offers "Keep … here").
+  Request tiles belong to a group by group id; a price is shown on the tile, confirmed by the guest, and written on the request by the server from content (never the TV's figure), **not billed**.
+  App tiles cannot open the TV's settings, its home screen (launcher), the Play Store or this app. Payment methods are the 9 the server knows: staff rename, reorder within
+  room/online and hide them (no new kinds: each needs handling at the door); a hidden one is refused on `POST /orders`; at least one must stay visible. A new list waits while the order or transfer dialog is open.
 - **Menu:** F&B staff edit it themselves at `/staff/menu` (no coding): photos cropped to 2:1 on the phone, Indonesian names, sold out, history and restore.
 - **Payments:** cash or card at the door, or charge to the room. QRIS and e-wallets (OVO, ShopeePay…) are listed but there is **no gateway**.
   This is not a payment system.
@@ -193,8 +199,9 @@ the TV app list with its heartbeat version read through the bridge. 37 checks pe
 - The IT team (GitHub collaborators) is testing with TESTING.md: the laptop demo, then a test TV (`npm run tv`, Android Studio, or the GitHub APK).
 
 ## Open items
-- Hotel content editor (`/staff/content`) is built (staff login): name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices. Still in `CONFIG` only:
-  the app tiles, request types, payment methods. The staff pages other than the menu and content editors are English only.
+- Hotel content editor (`/staff/content`) is built (staff login): name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices, Request Service tiles
+  (with optional prices), Home app tiles, payment methods. Still in `CONFIG` only: per-department WhatsApp numbers (`deptWa`), service charge and tax, the idle timers.
+  The staff pages other than the menu, content and order-taking editors are English only. Request prices are not billed (a request is not an order).
 - Airport transfers on `/staff/orders` (a pasted transfer message is refused there for now).
 - Reasons for ratings of 3 stars or less; wake-up calls pushed into the PBX; a QRIS/e-wallet gateway; a PowerPro posting adapter (only the hook exists).
 - targetSdk 34 (fine for sideloading, outdated for Play); there is no lint gate in CI yet.

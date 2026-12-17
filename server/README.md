@@ -46,16 +46,26 @@ The hotel's own text on the TVs, changed on a web page with no coding, rebuild o
   Wi-Fi network, password and login-page username/password; the welcome message (English + Indonesian); breakfast hours and kitchen hours (the TV closes room-service ordering outside them; both empty = always open);
   **promotions** (title and text in both languages, the department and request title that the guest's **Book** sends, or the airport-transfer booking; every day or only the day before departure; hide; order; delete);
   the **Hotel Info** tabs and their lines (both languages, an optional Google Maps QR; `{ext}`, `{emg}`, `{hospital}` are filled in; one tab, ticked by staff, also lists the trains; until then the tab named "Getting Around");
-  the **airport and station transfers**: destination (both languages), one price per booking, hide, order.
+  the **airport and station transfers**: destination (both languages), one price per booking, hide, order;
+  **Request Service**: the groups (the chips across the top of the screen, both languages) and the tiles (emoji icon, group, title and text in both languages, the department it goes to,
+  or "opens the wake-up call" / "opens the transfer booking", an optional price, hide, order; each tile is one line until **Edit** opens it);
+  **app tiles** on Home: name, what it opens (an app by its package name, pasted Google Play addresses are cut to the package; the TV's own Live TV; an HDMI input by the id that the TV's
+  Diagnostics screen lists), hide, order; **payment methods**: the name the guest sees (both languages), order within "at the room" and "online", hide.
   The menu and its prices stay on `/staff/menu`. The page is in English or Bahasa Indonesia (EN/ID in the header, remembered on the device, shared with the menu editor).
 - **First time:** nothing is managed and `GET /content` answers 404, so the TVs keep the text built into the page. **Start from what the TVs show now** loads `server/content.example.json`
   (kept equal to the page's built-in text by `verify_content.py`) as version 1.
 - **Saving:** the page sends the whole content with the version it started from; if someone else saved in between the server answers 409 and the page says to reload, so nobody's change is silently lost.
   Problems (no hotel name, half-filled kitchen hours, a review link that is not https, a WhatsApp number without the country code, a tab with no name, two train tabs,
-  a transfer price that is not whole rupiah from 1.000 to 10.000.000, a destination listed twice) are refused with a sentence saying what to fix.
+  a transfer price that is not whole rupiah from 1.000 to 10.000.000, a destination listed twice, two request groups or requests with the same name, a request without a group,
+  a package name that is not one, a tile that would open the TV's settings, home screen or the Play Store, an HDMI tile without its id, every payment method hidden) are refused with a sentence saying what to fix.
 - **Transfer prices:** content saved before this existed, or a server that started from it, has `transfers: null`: the TVs keep their own list and the server bills `data/transfer.json` as before.
   **Keep the transfer prices here** copies what is billed today (`transfer.json`, else the TV's built-in list); after Save the TVs offer exactly the visible destinations and the server bills
   these prices (a hidden destination is refused). History lines name each change, e.g. `YIA Airport Rp 350.000 → Rp 375.000`. A TV whose guest has the booking dialog open switches when it closes.
+- **Request tiles, app tiles, payment methods:** like transfers, `null` until kept here (content started before they existed); **Keep … here** copies the page's built-in list.
+  A request tile's **price** is shown on the TV tile; the guest confirms it in a dialog before the request is sent; the server writes the staff's price (looked up by the tile's title,
+  never the TV's figure) on the request, where `/staff` and the guest's My orders show it. It is **not billed**: a request is not an order, so the front desk charges it as today.
+  **Payment methods** are the nine the server knows (`PAY_METHODS` in `content.mjs`: cash, credit, debit, bill, qris, ovo, shopeepay, gopay, dana); staff cannot add a new kind,
+  only rename, reorder and hide. `POST /orders` refuses a hidden one (400). Order taking on `/staff/orders` keeps its own list.
 - **Logo:** the page shrinks the picture to at most 600×300 on the phone or PC (PNG keeps transparency) and uploads it; the server accepts complete PNG or JPEG files of 40×20 to 1200×1200 px, 200 KB at most,
   stored as `data/content-img/<hash>.png|jpg` and served publicly at `/content-img/<name>` (cached for a year). The editor previews it in the TV's light (day) and dark (night) box.
 - **History:** every save is a version (last 40 in `data/content-history/`) with the login and a sentence such as `Changed hotel details, promotions (name "A" → "B")`; **Put back** restores one as a new version. Saves also go to the audit trail.
