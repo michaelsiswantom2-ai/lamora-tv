@@ -46,6 +46,12 @@ section.card>p.mu{margin:0 0 .8rem}
 .ith{display:flex;align-items:center;gap:.4rem;margin:0 0 .5rem;flex-wrap:wrap}.ith b{flex:1;min-width:8rem}
 .ith button{min-width:2.3rem;height:2.3rem;border:1px solid var(--line);border-radius:.5rem;background:#fff}
 .ith button.arm{background:var(--red);color:#fff;border-color:var(--red);padding:0 .6rem}
+h3.sub{margin:.9rem 0 .5rem;font-size:1rem}
+.r1{display:flex;flex-wrap:wrap;gap:0 .7rem;align-items:flex-end;border:1px solid var(--line);border-radius:.7rem;padding:.6rem .8rem 0;margin:0 0 .6rem;background:#fbfcfd}
+.r1.dim{opacity:.6}.r1 .f{flex:1 1 11rem}.r1 .ck{margin:0 0 .75rem}
+.mv{display:flex;gap:.4rem;margin:0 0 .75rem}.mv button,.ith button.ed{min-width:2.3rem;height:2.3rem;border:1px solid var(--line);border-radius:.5rem;background:#fff;padding:0 .6rem}
+.ith button.ed{font-weight:600;color:var(--acd)}.ith .mv{margin:0}
+.ith b small{font-weight:400;color:var(--mu)}
 .chips{display:flex;gap:.45rem;overflow-x:auto;padding-bottom:.4rem;margin-bottom:.7rem}
 .chip{flex:none;padding:.4rem .95rem;border-radius:2rem;border:1px solid var(--line);background:#fff;font-size:.92rem}
 .chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -73,7 +79,7 @@ section.card>p.mu{margin:0 0 .8rem}
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const S = { has: false, content: null, start: null, transferStart: null, history: [], tab: 0, dirty: false, tvs: 0, tvsLatest: 0 };
+const S = { has: false, content: null, start: null, transferStart: null, starts: null, history: [], tab: 0, dirty: false, tvs: 0, tvsLatest: 0 };
 let D = null;   // the working copy that the form edits; sent whole on Save
 
 /* ---------- language: English or Bahasa Indonesia (shared with the menu editor; the browser language is the first guess) ---------- */
@@ -126,6 +132,30 @@ const ID = {
  'Nothing changed.':'Tidak ada yang berubah.','Saved. The TVs will show it within 2 minutes.':'Tersimpan. TV akan menampilkannya dalam 2 menit.',
  'That file is not a picture the browser can open. Use a PNG or JPEG.':'File itu bukan gambar yang bisa dibuka browser. Pakai PNG atau JPEG.','That picture is too small for a logo.':'Gambar itu terlalu kecil untuk logo.',
  'Logo ready. Press Save to send it to the TVs.':'Logo siap. Tekan Simpan untuk mengirimnya ke TV.','Logo':'Logo',
+ 'Request Service':'Permintaan Layanan','App tiles':'Ubin aplikasi','Payments':'Pembayaran','Payment methods':'Metode pembayaran',
+ 'Hotel name, logo, contacts, Wi-Fi, welcome message, hours, promotions, the Hotel Info screens, transfer prices, Request Service, app tiles and payment methods.':'Nama hotel, logo, kontak, Wi-Fi, pesan sambutan, jam, promosi, layar Info Hotel, harga antar-jemput, Permintaan Layanan, ubin aplikasi dan metode pembayaran.',
+ "The tiles on the TV's Request Service screen. Pressing one sends the request to the department you choose, or opens the wake-up call or the transfer booking. The groups are the buttons across the top of that screen.":'Ubin di layar Permintaan Layanan pada TV. Menekan satu ubin mengirim permintaan ke bagian yang Anda pilih, atau membuka panggilan bangun pagi atau pemesanan antar-jemput. Grup adalah tombol di bagian atas layar itu.',
+ 'The request types are still the ones built into the TV app.':'Jenis permintaan masih bawaan aplikasi TV.','Keep the request types here':'Atur jenis permintaan di sini',
+ 'Press Save to send the request types to the TVs.':'Tekan Simpan untuk mengirim jenis permintaan ke TV.',
+ 'Groups':'Grup','Requests':'Permintaan','Group name':'Nama grup','Group name (Indonesian)':'Nama grup (bahasa Indonesia)','New group':'Grup baru','＋ Add a group':'＋ Tambah grup',
+ 'New request':'Permintaan baru','＋ Add a request':'＋ Tambah permintaan','Icon (an emoji)':'Ikon (emoji)','Group':'Grup',
+ 'Text (keep it short)':'Teks (singkat saja)','Text (Indonesian)':'Teks (bahasa Indonesia)','When the guest presses it':'Saat tamu menekannya',
+ 'Open the wake-up call':'Buka panggilan bangun pagi','Price (rupiah, optional)':'Harga (rupiah, opsional)',
+ 'A price is optional (empty = free). The tile shows it and the guest confirms it before the request is sent. Staff see it on the request; it is not billed by itself.':'Harga boleh kosong (gratis). Ubin menampilkan harga dan tamu menyetujuinya sebelum permintaan dikirim. Staf melihatnya di permintaan; harga tidak ditagih otomatis.',
+ 'Edit':'Ubah','Close':'Tutup','Hide':'Sembunyikan','opens the wake-up call':'membuka panggilan bangun pagi','opens the transfer booking':'membuka pemesanan antar-jemput',
+ 'free':'gratis','No request is offered. The TV then asks the guest to call the front desk.':'Tidak ada permintaan yang ditawarkan. TV lalu meminta tamu menghubungi resepsionis.',
+ 'Move the requests in this group to another group first.':'Pindahkan dulu permintaan di grup ini ke grup lain.',
+ 'The tiles along the bottom of the TV home screen. A tile shows only on TVs where its app is installed. "Rate your stay" is always last.':'Ubin di bagian bawah layar utama TV. Ubin hanya tampil di TV yang memasang aplikasinya. "Nilai masa inap Anda" selalu terakhir.',
+ 'The app tiles are still the ones built into the TV app.':'Ubin aplikasi masih bawaan aplikasi TV.','Keep the app tiles here':'Atur ubin aplikasi di sini','Press Save to send the app tiles to the TVs.':'Tekan Simpan untuk mengirim ubin aplikasi ke TV.',
+ 'New tile':'Ubin baru','＋ Add an app tile':'＋ Tambah ubin aplikasi','Name on the tile':'Nama di ubin','Opens':'Membuka','An app on the TV':'Aplikasi di TV',"The TV's own Live TV":'TV Langsung bawaan TV','An HDMI input':'Input HDMI',
+ 'Package name':'Nama paket',"Package name: from the app's Google Play address, the part after id= (like com.netflix.ninja). You can paste the whole address. Several, separated by commas: the first one installed opens.":'Nama paket: dari alamat Google Play aplikasi, bagian setelah id= (misalnya com.netflix.ninja). Anda bisa menempelkan alamat lengkapnya. Beberapa, dipisah koma: yang pertama terpasang yang dibuka.',
+ "Live TV apps to try after the TV's own channel list (optional)":'Aplikasi TV langsung yang dicoba setelah daftar saluran bawaan TV (opsional)',
+ 'HDMI input id':'ID input HDMI',"Shown on the TV's Diagnostics screen (on Home, press Up Up Down Down Left Right).":'Tampil di layar Diagnostik TV (di layar utama, tekan Atas Atas Bawah Bawah Kiri Kanan).',
+ 'No app tile. The home screen then shows only "Rate your stay".':'Tidak ada ubin aplikasi. Layar utama hanya menampilkan "Nilai masa inap Anda".',
+ 'How a guest can pay for room service and transfers on the TV. These are the ways of paying the hotel system knows: hide the ones the hotel does not take. QRIS and e-wallets have no payment gateway yet, so staff send the guest a payment link.':'Cara tamu membayar layanan kamar dan antar-jemput di TV. Ini cara pembayaran yang dikenal sistem hotel: sembunyikan yang tidak diterima hotel. QRIS dan dompet digital belum punya gateway pembayaran, jadi staf mengirim tautan pembayaran ke tamu.',
+ 'The payment methods are still the ones built into the TV app.':'Metode pembayaran masih bawaan aplikasi TV.','Keep the payment methods here':'Atur metode pembayaran di sini','Press Save to send the payment methods to the TVs.':'Tekan Simpan untuk mengirim metode pembayaran ke TV.',
+ 'Paid at the room or on the bill':'Dibayar di kamar atau lewat tagihan','Paid online with the phone':'Dibayar online lewat ponsel','Name the guest sees':'Nama yang dilihat tamu','Name (Indonesian)':'Nama (bahasa Indonesia)',
+ 'Every payment method is hidden. Show at least one.':'Semua metode pembayaran disembunyikan. Tampilkan paling sedikit satu.',
 };
 /* the server's answers (a refused save can hold several sentences) */
 const SID = {
@@ -135,7 +165,9 @@ const SID = {
  'Kitchen hours need both times, written like 06:30 and 22:30 (or leave both empty).':'Jam dapur perlu kedua waktu, ditulis seperti 06:30 dan 22:30 (atau kosongkan keduanya).',
  'Every promotion needs a title.':'Setiap promosi harus punya judul.','Every Hotel Info tab needs a name.':'Setiap tab Info Hotel harus punya nama.','Keep at least one Hotel Info tab.':'Sisakan paling sedikit satu tab Info Hotel.',
  'Only one Hotel Info tab can show the train times.':'Hanya satu tab Info Hotel yang bisa menampilkan jadwal kereta.','Every transfer destination needs a name.':'Setiap tujuan antar-jemput harus punya nama.',
- 'The logo was not found. Upload it again.':'Logo tidak ditemukan. Unggah lagi.','The logo file is too big. Use a smaller picture.':'File logo terlalu besar. Pakai gambar yang lebih kecil.','That version is no longer kept.':'Versi itu sudah tidak disimpan.'
+ 'The logo was not found. Upload it again.':'Logo tidak ditemukan. Unggah lagi.','The logo file is too big. Use a smaller picture.':'File logo terlalu besar. Pakai gambar yang lebih kecil.','That version is no longer kept.':'Versi itu sudah tidak disimpan.',
+ 'Every request group needs a name.':'Setiap grup permintaan harus punya nama.','A request group cannot be called "All": the TV already shows that one.':'Grup permintaan tidak boleh bernama "All": TV sudah menampilkannya.',
+ 'Every request needs a title.':'Setiap permintaan harus punya judul.','Every app tile needs a name.':'Setiap ubin aplikasi harus punya nama.','Every payment method needs a name.':'Setiap metode pembayaran harus punya nama.','Keep at least one way to pay.':'Sisakan paling sedikit satu cara membayar.'
 };
 let LANG; try { LANG = localStorage.getItem('lang'); } catch (e) {}
 if (LANG !== 'id' && LANG !== 'en') LANG = /^id/i.test(navigator.language || '') ? 'id' : 'en';
@@ -145,6 +177,10 @@ function TS(m) {
   if (LANG !== 'id') return m;
   m = String(m); for (const k in SID) m = m.split(k).join(SID[k]);
   return m.replace(/"([^"]+)": the price must be a whole number of rupiah, from 1\.000 to 10\.000\.000\./g, '"$1": harga harus bilangan bulat rupiah, dari 1.000 sampai 10.000.000.')
+    .replace(/There are two request groups called "([^"]+)"\./g, 'Ada dua grup permintaan bernama "$1".').replace(/There are two requests called "([^"]+)"\./g, 'Ada dua permintaan bernama "$1".').replace(/"([^"]+)": choose its group\./g, '"$1": pilih grupnya.')
+    .replace(/"([^"]+)": the package name looks wrong\. Copy it from the app's Google Play address \(the part after id=, like com\.netflix\.ninja\)\./g, '"$1": nama paket tampaknya salah. Salin dari alamat Google Play aplikasi (bagian setelah id=, misalnya com.netflix.ninja).')
+    .replace(/"([^"]+)": the TV's settings, its home screen and the Play Store cannot be guest tiles\./g, '"$1": pengaturan TV, layar utamanya dan Play Store tidak boleh menjadi ubin tamu.')
+    .replace(/"([^"]+)": enter the app's package name\./g, '"$1": isi nama paket aplikasinya.').replace(/"([^"]+)": enter the HDMI input's id \(shown on the TV's Diagnostics screen\)\./g, '"$1": isi ID input HDMI (tampil di layar Diagnostik TV).')
     .replace(/The destination "([^"]+)" is listed twice\./g, 'Tujuan "$1" tercantum dua kali.').replace(/There are two tabs called "([^"]+)"\./g, 'Ada dua tab bernama "$1".').replace(/A line in "([^"]+)" needs a title\./g, 'Satu baris di "$1" harus punya judul.');
 }
 function head() {
@@ -169,7 +205,7 @@ const when = s => { try { return new Date(s).toLocaleString(LANG === 'id' ? 'id-
 const rp = n => 'Rp ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const copy = o => JSON.parse(JSON.stringify(o));
 function counts(j) { S.tvs = j.tvs || 0; S.tvsLatest = j.tvsLatest || 0; }
-function take(j) { S.loaded = true; S.has = !!j.has; S.content = j.content; S.start = j.start; S.transferStart = j.transferStart || null; S.history = j.history || []; counts(j); D = S.content ? copy(S.content) : null; setDirty(false); }
+function take(j) { S.loaded = true; S.has = !!j.has; S.content = j.content; S.start = j.start; S.transferStart = j.transferStart || null; S.starts = j.starts || null; S.history = j.history || []; counts(j); D = S.content ? copy(S.content) : null; setDirty(false); }
 function setDirty(v) { S.dirty = v; $('#dirty').hidden = !v; $('#save').disabled = !v; $('#save').hidden = !S.has; }
 addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -185,13 +221,13 @@ function draw() {
   const m = $('#main');
   if (!S.has) {
     $('#h-sub').textContent = T('The TVs show the text built into the TV app.');
-    m.innerHTML = `<div class="empty"><h2>${T("Edit the hotel's TV content here")}</h2><p>${T('Hotel name, logo, contacts, Wi-Fi, welcome message, hours, promotions, the Hotel Info screens and transfer prices.')}<br>${T('Right now the TVs show the text built into the app. Start here and every change reaches the TVs within 2 minutes, with no rebuild and no reinstall.')}</p><button class="btn pri" id="start">${T('Start from what the TVs show now')}</button></div>`;
+    m.innerHTML = `<div class="empty"><h2>${T("Edit the hotel's TV content here")}</h2><p>${T('Hotel name, logo, contacts, Wi-Fi, welcome message, hours, promotions, the Hotel Info screens, transfer prices, Request Service, app tiles and payment methods.')}<br>${T('Right now the TVs show the text built into the app. Start here and every change reaches the TVs within 2 minutes, with no rebuild and no reinstall.')}</p><button class="btn pri" id="start">${T('Start from what the TVs show now')}</button></div>`;
     setDirty(false); return;
   }
   const h = S.history[0];
   $('#h-sub').textContent = `${T('Version')} ${S.content.rev}` + (h ? ` · ${T('saved')} ${when(h.at)} ${T('by')} ${h.by}` : '');
   m.innerHTML = `<p class="note"><b id="tvn">${esc(tvLine())}</b> ${T('TVs check every 2 minutes. A TV that is switched off gets the changes when it starts.')}<br>${T('Changes reach the TVs within 2 minutes after you press')} <b>${T('Save and send to TVs')}</b>. ${T('The menu and its prices are edited in the')} <a href="/staff/menu">${T('Menu editor')}</a>. ${T('Indonesian fields are optional: when empty, the TV shows the English text.')}</p>
-  <nav class="jump"><a href="#s-hotel">${T('Hotel')}</a><a href="#s-wifi">${T('Wi-Fi')}</a><a href="#s-welcome">${T('Welcome & hours')}</a><a href="#s-promo">${T('Promotions')}</a><a href="#s-info">${T('Hotel Info')}</a><a href="#s-tr">${T('Transfers')}</a><a href="#s-hist">${T('History')}</a></nav>
+  <nav class="jump"><a href="#s-hotel">${T('Hotel')}</a><a href="#s-wifi">${T('Wi-Fi')}</a><a href="#s-welcome">${T('Welcome & hours')}</a><a href="#s-promo">${T('Promotions')}</a><a href="#s-info">${T('Hotel Info')}</a><a href="#s-tr">${T('Transfers')}</a><a href="#s-req">${T('Request Service')}</a><a href="#s-apps">${T('App tiles')}</a><a href="#s-pay">${T('Payments')}</a><a href="#s-hist">${T('History')}</a></nav>
   <section class="card" id="s-hotel"><h2>${T('Hotel')}</h2><p class="mu">${T('Shown at the top of every screen, in the footer and on the screensaver.')}</p>
    <div class="logo"><div class="lgs"><div class="lgbox" id="lgbox"></div><div class="lgbox dk" id="lgbox2"></div></div><div><input type="file" id="lgfile" accept="image/png,image/jpeg" hidden><button class="btn" type="button" id="lgpick">${T('Upload logo')}</button> <button class="btn bad" type="button" id="lgdel"${D.hotel.logo ? '' : ' hidden'}>${T('Remove logo')}</button><p class="mu">${T('PNG with a transparent background looks best. The TV shows it in a light box by day and a dark box at night (both shown here).')}</p></div></div>
    <div class="grid">${txt('hotel.name', 'Hotel name', { max: 40 })}${txt('hotel.city', 'City (next to the weather)', { max: 40 })}</div>
@@ -212,8 +248,11 @@ function draw() {
   <section class="card" id="s-promo"><h2>${T('Promotions')}</h2><p class="mu">${T('Shown on the TV home screen, one after another. The guest presses Book to send a request to staff.')}</p><div id="promos"></div><button class="btn" type="button" id="addpromo">${T('＋ Add a promotion')}</button></section>
   <section class="card" id="s-info"><h2>${T('Hotel Info')}</h2><p class="mu">${esc(T('The tabs of the Hotel Info screen. In any text, {ext}, {emg} and {hospital} are replaced with the extension, emergency number and hospital above.'))}</p><div id="tabs"></div></section>
   <section class="card" id="s-tr"><h2>${T('Airport & station transfers')}</h2><p class="mu">${T('The places a guest can book a car to from the TV, with one price per booking whatever the number of passengers. The guest pays exactly this price: no service charge or tax is added. The hotel server bills these prices.')}</p><div id="trs"></div></section>
+  <section class="card" id="s-req"><h2>${T('Request Service')}</h2><p class="mu">${T("The tiles on the TV's Request Service screen. Pressing one sends the request to the department you choose, or opens the wake-up call or the transfer booking. The groups are the buttons across the top of that screen.")}</p><div id="rqs"></div></section>
+  <section class="card" id="s-apps"><h2>${T('App tiles')}</h2><p class="mu">${esc(T('The tiles along the bottom of the TV home screen. A tile shows only on TVs where its app is installed. "Rate your stay" is always last.'))}</p><div id="aps"></div></section>
+  <section class="card" id="s-pay"><h2>${T('Payment methods')}</h2><p class="mu">${T('How a guest can pay for room service and transfers on the TV. These are the ways of paying the hotel system knows: hide the ones the hotel does not take. QRIS and e-wallets have no payment gateway yet, so staff send the guest a payment link.')}</p><div id="pys"></div></section>
   <section class="card" id="s-hist"><h2>${T('History')}</h2><p class="mu">${T('The last 40 versions. Putting one back saves it as a new version, so it can be undone too.')}</p><div id="hist"></div></section>`;
-  drawLogo(); drawPromos(); drawTabs(); drawTr(); drawHist(); setDirty(S.dirty);
+  drawLogo(); drawPromos(); drawTabs(); drawTr(); drawReq(); drawApps(); drawPay(); drawHist(); setDirty(S.dirty);
 }
 function drawLogo() {
   const b = $('#lgbox'); b.textContent = '';
@@ -221,7 +260,70 @@ function drawLogo() {
   if (D.hotel.logo) for (const x of [b, b2]) { const i = new Image(); i.src = '/content-img/' + D.hotel.logo; i.alt = T('Logo'); x.appendChild(i); } else b.textContent = b2.textContent = T('No logo yet');
   $('#lgdel').hidden = !D.hotel.logo;
 }
-const DEPTS = ['Front desk', 'Housekeeping', 'FnB', 'Food & drink', 'Concierge', 'Transport', 'Engineering', 'Security'];
+const DEPTS = ['Front desk', 'Housekeeping', 'FnB', 'Food & drink', 'Concierge', 'Transport', 'Shuttle', 'Engineering', 'Security'];
+const deptSel = (k, v) => `<div class="f"><label for="${k}">${T('Request goes to')}</label><select id="${k}" data-k="${k}">${[...new Set(DEPTS.concat(v || []))].map(d => `<option${d === v ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></div>`;
+const sel = (k, label, opts, v) => `<div class="f"><label for="${k}">${esc(T(label))}</label><select id="${k}" data-k="${k}">${opts.map(([val, l]) => `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(T(l))}</option>`).join('')}</select></div>`;
+// a list not kept here yet (content started before it existed): one button copies the list the TVs show today
+const notKept = (what, id) => `<p class="note warn">${T(`The ${what} are still the ones built into the TV app.`)}</p><button class="btn pri" type="button" id="${id}">${T(`Keep the ${what} here`)}</button>`;
+const unsaved = (k, what) => (S.content[k] ? '' : `<p class="note">${T(`Press Save to send the ${what} to the TVs.`)}</p>`);
+// the card headings: kept in step while typing
+const ONLINE = ['qris', 'ovo', 'shopeepay', 'gopay', 'dana'];
+function heading(k) {
+  let m;
+  if ((m = /^requests\.items\.(\d+)/.exec(k))) { const r = D.requests.items[+m[1]]; return (r.icon ? r.icon + ' ' : '') + (r.title || T('New request')); }
+  if ((m = /^requests\.groups\.(\d+)/.exec(k))) return D.requests.groups[+m[1]].name || T('New group');
+  if ((m = /^apps\.(\d+)/.exec(k))) return D.apps[+m[1]].label || T('New tile');
+  if ((m = /^payments\.(\d+)/.exec(k))) return D.payments[+m[1]].label || '—';
+  return '';
+}
+const hd = (k, extra) => `<b><span class="hn">${esc(heading(k))}</span>${extra ? `<small>${extra}</small>` : ''}</b>`;
+const EMO = ['🧺', '🛁', '🧴', '🧻', '🛏️', '🧹', '👕', '❄️', '💡', '🚰', '📶', '📺', '🔧', '🔌', '🧊', '☕', '🍽️', '⏰', '🕐', '🧳', '🚕', '🚐', '🔑', '🛎️', '👶', '💊', '🌡️', '🅿️'];
+const OPEN = new WeakSet();   // the request cards that are open for editing (the others show one line each)
+const mvs = (kind, i, n, o = {}) => `<span class="mv"><button type="button" data-up="${kind}:${i}" title="${T('Move up')}" aria-label="${T('Move up')}"${o.first ?? !i ? ' disabled' : ''}>↑</button><button type="button" data-dn="${kind}:${i}" title="${T('Move down')}" aria-label="${T('Move down')}"${o.last ?? i >= n - 1 ? ' disabled' : ''}>↓</button>${o.noDel ? '' : `<button type="button" data-del="${kind}:${i}" title="${T('Delete')}" aria-label="${T('Delete')}">🗑</button>`}</span>`;
+function drawReq() {
+  if (!D.requests) { $('#rqs').innerHTML = S.starts && S.starts.requests ? notKept('request types', 'rqstart') : ''; return; }
+  const G = D.requests.groups, L = D.requests.items, gname = id => (G.find(g => g.id === id) || {}).name || '?';
+  $('#rqs').innerHTML = unsaved('requests', 'request types') + `<datalist id="emo">${EMO.map(e => `<option value="${e}">`).join('')}</datalist>` +
+    `<h3 class="sub">${T('Groups')}</h3>` + G.map((g, i) => { const k = 'requests.groups.' + i; return `<div class="r1">${txt(k + '.name', 'Group name', { max: 40 })}${txt(k + '.nameId', 'Group name (Indonesian)', { max: 40 })}${mvs('groups', i, G.length)}</div>`; }).join('') +
+    `<button class="btn" type="button" id="addgroup">${T('＋ Add a group')}</button>` +
+    `<h3 class="sub">${T('Requests')}</h3><p class="mu">${T('A price is optional (empty = free). The tile shows it and the guest confirms it before the request is sent. Staff see it on the request; it is not billed by itself.')}</p>` +
+    (L.some(r => !r.hidden) ? '' : `<p class="note warn">${T('No request is offered. The TV then asks the guest to call the front desk.')}</p>`) +
+    L.map((r, i) => {
+      const k = 'requests.items.' + i, plain = !r.kind, open = OPEN.has(r);
+      return `<div class="it${r.hidden ? ' dim' : ''}"><div class="ith">${hd(k, ` · <span data-gn="${esc(r.group)}">${esc(gname(r.group))}</span><span data-rqp="${i}">${plain && r.price ? ' · ' + rp(r.price) : ''}</span>${r.kind ? ' · ' + T(r.kind === '@wake' ? 'opens the wake-up call' : 'opens the transfer booking') : ''}${r.hidden ? ' · ' + T('hidden') : ''}`)}<button type="button" class="ed" data-ed="${i}" aria-expanded="${open}">${T(open ? 'Close' : 'Edit')}</button>${mvs('reqs', i, L.length)}</div>` + (!open ? '' :
+      `<div class="grid"><div class="f"><label for="${k}.icon">${T('Icon (an emoji)')}</label><input type="text" id="${k}.icon" data-k="${k}.icon" value="${esc(r.icon)}" maxlength="16" list="emo" autocomplete="off"></div>
+      <div class="f"><label for="${k}.group">${T('Group')}</label><select id="${k}.group" data-k="${k}.group">${G.some(g => g.id === r.group) ? '' : '<option value="" selected>—</option>'}${G.map(g => `<option value="${esc(g.id)}"${g.id === r.group ? ' selected' : ''}>${esc(g.name || T('New group'))}</option>`).join('')}</select></div>
+      ${txt(k + '.title', 'Title', { max: 60 })}${txt(k + '.titleId', 'Title (Indonesian)', { max: 60 })}${txt(k + '.text', 'Text (keep it short)', { max: 100, area: 1 })}${txt(k + '.textId', 'Text (Indonesian)', { max: 100, area: 1 })}
+      ${sel(k + '.kind', 'When the guest presses it', [['', 'Send a request to staff'], ['@wake', 'Open the wake-up call'], ['@transfer', 'Open the airport & station transfer booking']], r.kind)}
+      ${plain ? deptSel(k + '.dept', r.dept) + txt(k + '.price', 'Price (rupiah, optional)', { max: 12, num: 1, ph: '150000' }) : ''}</div>
+      ${ck(k + '.hidden', 'Hide from the TVs for now')}`) + '</div>';
+    }).join('') + `<button class="btn" type="button" id="addreq"${G.length ? '' : ' disabled'}>${T('＋ Add a request')}</button>`;
+}
+function drawApps() {
+  if (!D.apps) { $('#aps').innerHTML = S.starts && S.starts.apps ? notKept('app tiles', 'apstart') : ''; return; }
+  const n = D.apps.length;
+  $('#aps').innerHTML = unsaved('apps', 'app tiles') + `<p class="mu">${T("Package name: from the app's Google Play address, the part after id= (like com.netflix.ninja). You can paste the whole address. Several, separated by commas: the first one installed opens.")}</p>` +
+    (D.apps.some(a => !a.hidden) ? '' : `<p class="note warn">${esc(T('No app tile. The home screen then shows only "Rate your stay".'))}</p>`) +
+    D.apps.map((a, i) => {
+      const k = 'apps.' + i;
+      return `<div class="it${a.hidden ? ' dim' : ''}"><div class="ith">${hd(k, a.hidden ? ' · ' + T('hidden') : '')}${mvs('apps', i, n)}</div>
+      <div class="grid">${txt(k + '.label', 'Name on the tile', { max: 24 })}${sel(k + '.open', 'Opens', [['app', 'An app on the TV'], ['live', "The TV's own Live TV"], ['input', 'An HDMI input']], a.open)}</div>
+      ${a.open === 'input' ? txt(k + '.input', 'HDMI input id', { max: 120, hint: "Shown on the TV's Diagnostics screen (on Home, press Up Up Down Down Left Right)." })
+        : txt(k + '.pkg', a.open === 'live' ? "Live TV apps to try after the TV's own channel list (optional)" : 'Package name', { max: 200, ph: 'com.netflix.ninja' })}
+      ${ck(k + '.hidden', 'Hide from the TVs for now')}</div>`;
+    }).join('') + `<button class="btn" type="button" id="addapp">${T('＋ Add an app tile')}</button>`;
+}
+function drawPay() {
+  if (!D.payments) { $('#pys').innerHTML = S.starts && S.starts.payments ? notKept('payment methods', 'pystart') : ''; return; }
+  const P = D.payments, grp = m => (ONLINE.includes(m) ? 'online' : 'room');
+  $('#pys').innerHTML = unsaved('payments', 'payment methods') + (P.some(m => !m.hidden) ? '' : `<p class="note warn">${T('Every payment method is hidden. Show at least one.')}</p>`) +
+    P.map((m, i) => {
+      const k = 'payments.' + i, g = grp(m.method), first = !i || grp(P[i - 1].method) !== g, last = i === P.length - 1 || grp(P[i + 1].method) !== g;
+      // the TV shows the two groups apart, so a method moves only within its group; a method cannot be deleted (the server knows only these), only hidden
+      return (first ? `<h3 class="sub">${T(g === 'room' ? 'Paid at the room or on the bill' : 'Paid online with the phone')}</h3>` : '') +
+        `<div class="r1${m.hidden ? ' dim' : ''}">${txt(k + '.label', 'Name the guest sees', { max: 30 })}${txt(k + '.labelId', 'Name (Indonesian)', { max: 30 })}${ck(k + '.hidden', 'Hide')}${mvs('pays', i, P.length, { first, last, noDel: true })}</div>`;
+    }).join('');
+}
 function drawPromos() {
   const n = D.promos.length;
   $('#promos').innerHTML = (n ? '' : `<p class="mu">${T('No promotions. The home screen then shows only the departures (if any).')}</p>`) + D.promos.map((p, i) => {
@@ -261,7 +363,15 @@ document.addEventListener('input', e => {
   const k = e.target.dataset && e.target.dataset.k; if (!k || !D) return;
   let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
   if (/^transfers\.\d+\.price$/.test(k)) { const d = v.replace(/\D/g, ''); v = d ? Number(d) : ''; const s = document.querySelector(`[data-rp="${k.split('.')[1]}"]`); if (s) s.textContent = d ? rp(v) : '—'; }
+  if (/^requests\.items\.\d+\.price$/.test(k)) { const d = v.replace(/\D/g, ''); v = d ? Number(d) : null; const s = document.querySelector(`[data-rqp="${k.split('.')[2]}"]`); if (s) s.textContent = v ? ' · ' + rp(v) : ''; }
+  if (/^apps\.\d+\.pkg$/.test(k)) { const m = /[?&]id=([\w.]+)/.exec(v); if (m) { v = m[1]; e.target.value = v; } }   // a pasted Google Play address: keep the package name only
   set(k, v); setDirty(true);
+  if (/^requests\.items\.\d+\.(kind|group|hidden)$/.test(k) || /^apps\.\d+\.(open|hidden)$/.test(k) || /^payments\.\d+\.hidden$/.test(k)) return k.startsWith('requests') ? drawReq() : k.startsWith('apps') ? drawApps() : drawPay();
+  if (/^(requests\.items\.\d+\.(title|icon)|requests\.groups\.\d+\.name|apps\.\d+\.label|payments\.\d+\.label)$/.test(k)) {
+    const c = e.target.closest('.it'), h = c && c.querySelector('.hn'); if (h) h.textContent = heading(k);
+    if (k.startsWith('requests.groups')) { const g = D.requests.groups[+k.split('.')[2]]; document.querySelectorAll(`[data-gn="${g.id}"],#rqs option[value="${g.id}"]`).forEach(x => { x.textContent = g.name || T('New group'); }); }
+    return;
+  }
   if (/^promos\.\d+\.hidden$/.test(k)) return drawPromos();
   if (/^transfers\.\d+\.hidden$/.test(k)) return drawTr();
   if (/^tabs\.\d+\.trains$/.test(k)) { if (v) D.tabs.forEach((t, j) => { if (j !== S.tab) t.trains = false; }); return drawTabs(); }   // only one tab lists the trains
@@ -277,6 +387,7 @@ document.addEventListener('change', e => {
 });
 const armed = new Set();
 const focusId = id => { const f = document.getElementById(id); f && f.focus(); };
+const newGid = () => { let id; do id = Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0'); while (D.requests.groups.some(g => g.id === id)); return id; };
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
@@ -289,16 +400,22 @@ document.addEventListener('click', async e => {
   if (b.id === 'addtab') { D.tabs.push({ name: '', nameId: '', trains: false, items: [] }); S.tab = D.tabs.length - 1; setDirty(true); drawTabs(); return focusId('tabs.' + S.tab + '.name'); }
   if (b.id === 'additem') { D.tabs[S.tab].items.push({ title: '', text: '', titleId: '', textId: '', map: false }); setDirty(true); drawTabs(); return focusId(`tabs.${S.tab}.items.${D.tabs[S.tab].items.length - 1}.title`); }
   if (b.id === 'trstart') { D.transfers = copy(S.transferStart || []); setDirty(true); drawTr(); return; }
+  if (b.id === 'rqstart' || b.id === 'apstart' || b.id === 'pystart') { const k = { rqstart: 'requests', apstart: 'apps', pystart: 'payments' }[b.id]; D[k] = copy(S.starts[k]); setDirty(true); return k === 'requests' ? drawReq() : k === 'apps' ? drawApps() : drawPay(); }
+  if (b.id === 'addgroup') { D.requests.groups.push({ id: newGid(), name: '', nameId: '' }); setDirty(true); drawReq(); return focusId('requests.groups.' + (D.requests.groups.length - 1) + '.name'); }
+  if (b.id === 'addreq') { const G = D.requests.groups, r = { group: G[G.length - 1].id, icon: '', title: '', titleId: '', text: '', textId: '', dept: 'Front desk', kind: '', price: null, hidden: false }; D.requests.items.push(r); OPEN.add(r); setDirty(true); drawReq(); return focusId('requests.items.' + (D.requests.items.length - 1) + '.title'); }
+  if (b.id === 'addapp') { D.apps.push({ label: '', open: 'app', pkg: '', input: '', hidden: false }); setDirty(true); drawApps(); return focusId('apps.' + (D.apps.length - 1) + '.label'); }
   if (b.id === 'addtr') { D.transfers.push({ dest: '', destId: '', price: '', hidden: false }); setDirty(true); drawTr(); return focusId('transfers.' + (D.transfers.length - 1) + '.dest'); }
   if (d.tab !== undefined) { S.tab = +d.tab; drawTabs(); return; }
+  if (d.ed !== undefined) { const r = D.requests.items[+d.ed]; OPEN.has(r) ? OPEN.delete(r) : OPEN.add(r); drawReq(); const f = OPEN.has(r) ? document.getElementById(`requests.items.${d.ed}.title`) : document.querySelector(`[data-ed="${d.ed}"]`); f && f.focus(); return; }
   if (d.restore) { if (S.dirty) return say(T('Save or reload first: you have unsaved changes.'), 1); try { take(await call('/staff/api/content', { op: 'restore', rev: +d.restore })); draw(); say(T('Version {n} is back on the TVs.').replace('{n}', d.restore)); } catch (x) { say(x.message, 1); } return; }
   const mv = d.up || d.dn || d.del; if (!mv) return;
-  const [kind, si] = mv.split(':'), i = +si, list = kind === 'items' ? D.tabs[S.tab].items : D[kind];
+  const [kind, si] = mv.split(':'), i = +si, list = kind === 'items' ? D.tabs[S.tab].items : kind === 'groups' ? D.requests.groups : kind === 'reqs' ? D.requests.items : kind === 'pays' ? D.payments : D[kind];
+  if (d.del && kind === 'groups' && D.requests.items.some(r => r.group === list[i].id)) return say(T('Move the requests in this group to another group first.'), 1);
   if (d.del) {   // delete needs a second press
     if (!armed.has(mv)) { armed.add(mv); b.classList.add('arm'); b.textContent = T('Delete?'); setTimeout(() => { armed.delete(mv); if (b.isConnected) { b.classList.remove('arm'); b.textContent = '🗑'; } }, 4000); return; }
     armed.delete(mv); list.splice(i, 1);
   } else { const j = i + (d.up ? -1 : 1); if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; if (kind === 'tabs') S.tab = j; }
-  setDirty(true); kind === 'promos' ? drawPromos() : kind === 'transfers' ? drawTr() : drawTabs();
+  setDirty(true); kind === 'promos' ? drawPromos() : kind === 'transfers' ? drawTr() : kind === 'groups' || kind === 'reqs' ? drawReq() : kind === 'apps' ? drawApps() : kind === 'pays' ? drawPay() : drawTabs();
 });
 async function save() {
   const bt = $('#save'); bt.disabled = true;
