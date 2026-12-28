@@ -12,12 +12,21 @@
 //   hours:  { breakfast, kitchenOpen, kitchenClose },
 //   promos: [{ id, title, text, titleId, textId, dept, ask, when: 'always'|'eve', hidden }],
 //   tabs:   [{ id, name, nameId, trains, items: [{ title, text, titleId, textId, map }] }],
-//   transfers: null | [{ id, dest, destId, price, hidden }] }
+//   transfers: null | [{ id, dest, destId, price, hidden }],
+//   requests: null | { groups: [{ id, name, nameId }], items: [{ id, group, icon, title, titleId, text, textId, dept, kind: ''|'@wake'|'@transfer', price, hidden }] },
+//   apps:     null | [{ id, label, open: 'app'|'live'|'input', pkg, input, hidden }],
+//   payments: null | [{ method, label, labelId, hidden }] }
 //   - a tab with trains:true also lists the next trains on the TV (only one may). Older files without the flag: the tab called "Getting Around".
 //   - transfers null = the airport/station transfer prices are not kept here (the TVs keep theirs, the server bills transfer.json).
 //     As a list, they are the destinations the TVs offer and the prices the server bills; hidden ones are neither offered nor billed.
 //   - logo is the file name of a PNG or JPEG in data/content-img/ (the page has already resized it); served at /content-img/<name>.
 //   - a promotion's ask is the title of the request the guest's "Book" sends to dept, or '@transfer' (opens the transfer booking).
+//   - requests, apps, payments null = not kept here: the TVs keep the lists built into the page (CONFIG req/rcat, apps, pay). As lists, they
+//     replace them on every TV. requests: the Request Service tiles and their groups (the chips across the top); an item's group is a group id;
+//     kind '@wake' opens the wake-up call, '@transfer' the transfer booking; price (rupiah, or null) is shown on the tile, confirmed by the
+//     guest and written on the request for staff (it is not billed: a request is not an order). apps: the Home tiles; open 'app' starts the
+//     first installed package of pkg, 'live' the TV's own Live TV, 'input' an HDMI input by its TV input id. payments: which of the ways of
+//     paying the server knows (PAY_METHODS) the TVs offer, in what order and under what name; hidden ones are neither offered nor accepted.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -27,12 +36,20 @@ const BAD_NAME = /^(__proto__|constructor|prototype)$/i;   // would clash with t
 const IMG_RE = /^[0-9a-f]{16}\.(png|jpg)$/;
 const ID_RE = /^[0-9a-f]{8}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const MAX_IMG = 200 * 1024, KEEP = 40, ORPHAN_MS = 3600e3, MAX_PROMOS = 12, MAX_TABS = 10, MAX_ITEMS = 16, MAX_TRANSFERS = 12;
+const MAX_IMG = 200 * 1024, KEEP = 40, ORPHAN_MS = 3600e3, MAX_PROMOS = 12, MAX_TABS = 10, MAX_ITEMS = 16, MAX_TRANSFERS = 12, MAX_GROUPS = 10, MAX_REQS = 30, MAX_APPS = 12;
+// the ways of paying the hotel system knows: [method, group, name]. 'room' = paid at the room or on the bill, 'online' = paid with the phone
+// (no payment gateway yet: staff send a link). The server accepts no other method; staff choose which of these the TVs offer.
+export const PAY_METHODS = [['cash', 'room', 'Cash'], ['credit', 'room', 'Credit card'], ['debit', 'room', 'Debit card'], ['bill', 'room', 'Charge to room'],
+  ['qris', 'online', 'QRIS'], ['ovo', 'online', 'OVO'], ['shopeepay', 'online', 'ShopeePay'], ['gopay', 'online', 'GoPay'], ['dana', 'online', 'DANA']];
+const PAY_GROUP = Object.fromEntries(PAY_METHODS.map(m => [m[0], m[1]]));
+const PKG_RE = /^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, INPUT_RE = /^[\w.\/:-]{3,120}$/;
+// a guest tile must not open the TV's settings, its own home screen (a way out of the hotel screen), the Play Store or this app itself
+const NO_TILE = /settings|launcher|^com\.android\.vending$|^com\.lamorasagan\.tv$/i;
 const HOTEL = { name: 40, city: 40, addr: 140, web: 80, ig: 40, tel: 30, ext: 10, emergency: 10, hospital: 60, reviewUrl: 200, wa: 20, orderWa: 20, reqWa: 20 };
 const WIFI = { ssid: 32, pass: 63, user: 40, portalPass: 40 };
 const T = { title: 60, text: 200, dept: 40, ask: 60, name: 40 };
 // what each part of the page is called in the history ("Changed: promotions, Wi-Fi")
-const PART = { hotel: 'hotel details', wifi: 'Wi-Fi', welcome: 'welcome message', hours: 'hours', promos: 'promotions', tabs: 'Hotel Info', transfers: 'transfer prices' };
+const PART = { hotel: 'hotel details', wifi: 'Wi-Fi', welcome: 'welcome message', hours: 'hours', promos: 'promotions', tabs: 'Hotel Info', transfers: 'transfer prices', requests: 'Request Service', apps: 'app tiles', payments: 'payment methods' };
 const rp = n => 'Rp ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 const err = (status, error) => ({ ok: false, status, error });
@@ -111,8 +128,69 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
         transfers.push(d); words.push(d.dest);
       }
     }
+    // ---- Request Service: groups (the chips on the TV) and the tiles ----
+    let requests = null;
+    if (raw.requests && typeof raw.requests === 'object' && !Array.isArray(raw.requests)) {
+      const gids = new Set(), groups = [], items = [];
+      for (const x of (Array.isArray(raw.requests.groups) ? raw.requests.groups : []).slice(0, MAX_GROUPS)) {
+        if (!x || typeof x !== 'object') continue;
+        let id = typeof x.id === 'string' && ID_RE.test(x.id) && !gids.has(x.id) ? x.id : newId(); while (gids.has(id)) id = newId();
+        const g = { id, name: clean(x.name, T.name), nameId: clean(x.nameId, T.name) };
+        if (!g.name) { if (strict) problems.push('Every request group needs a name.'); continue; }
+        if (/^(all|semua)$/i.test(g.name)) { if (strict) problems.push('A request group cannot be called "All": the TV already shows that one.'); continue; }
+        if (groups.some(k => k.name.toLowerCase() === g.name.toLowerCase())) { if (strict) problems.push(`There are two request groups called "${g.name}".`); continue; }
+        gids.add(id); groups.push(g); words.push(g.name);
+      }
+      for (const x of (Array.isArray(raw.requests.items) ? raw.requests.items : []).slice(0, MAX_REQS)) {
+        if (!x || typeof x !== 'object') continue;
+        const kind = x.kind === '@wake' || x.kind === '@transfer' ? x.kind : '';
+        const r = { id: uid(x.id), group: typeof x.group === 'string' ? x.group : '', icon: clean(x.icon, 16), title: clean(x.title, T.title), titleId: clean(x.titleId, T.title),
+          text: clean(x.text, 100), textId: clean(x.textId, 100), dept: clean(x.dept, T.dept), kind, price: null, hidden: !!x.hidden };
+        if (!r.title) { if (strict) problems.push('Every request needs a title.'); continue; }
+        if (items.some(k => k.title.toLowerCase() === r.title.toLowerCase())) { if (strict) problems.push(`There are two requests called "${r.title}".`); continue; }
+        if (!gids.has(r.group)) { if (strict) problems.push(`"${r.title}": choose its group.`); if (!groups.length) continue; r.group = groups[0].id; }
+        if (!r.dept) r.dept = 'Front desk';
+        if (!kind && x.price !== null && x.price !== undefined && x.price !== '' && x.price !== 0) {
+          if (Number.isInteger(x.price) && x.price >= 1000 && x.price <= 1e7) r.price = x.price;
+          else if (strict) problems.push(`"${r.title}": the price must be a whole number of rupiah, from 1.000 to 10.000.000.`);
+        }
+        items.push(r); words.push(r.title, r.text);
+      }
+      requests = { groups, items };
+    }
+    // ---- Home tiles: the apps on the TV (and its own Live TV, or an HDMI input) ----
+    let apps = null;
+    if (Array.isArray(raw.apps)) {
+      apps = [];
+      for (const x of raw.apps.slice(0, MAX_APPS)) {
+        if (!x || typeof x !== 'object') continue;
+        const open = x.open === 'live' || x.open === 'input' ? x.open : 'app';
+        const pk = (typeof x.pkg === 'string' ? x.pkg : '').split(',').map(v => v.trim()).filter(Boolean).slice(0, 4);
+        const a = { id: uid(x.id), label: clean(x.label, 24), open, pkg: pk.join(','), input: open === 'input' ? clean(x.input, 120) : '', hidden: !!x.hidden };
+        if (!a.label) { if (strict) problems.push('Every app tile needs a name.'); continue; }
+        if (pk.some(v => !PKG_RE.test(v) || v.length > 100)) { if (strict) problems.push(`"${a.label}": the package name looks wrong. Copy it from the app's Google Play address (the part after id=, like com.netflix.ninja).`); continue; }
+        if (pk.some(v => NO_TILE.test(v))) { if (strict) problems.push(`"${a.label}": the TV's settings, its home screen and the Play Store cannot be guest tiles.`); continue; }
+        if (open === 'app' && !pk.length) { if (strict) problems.push(`"${a.label}": enter the app's package name.`); continue; }
+        if (open === 'input' && !INPUT_RE.test(a.input)) { if (strict) problems.push(`"${a.label}": enter the HDMI input's id (shown on the TV's Diagnostics screen).`); continue; }
+        apps.push(a);
+      }
+    }
+    // ---- payment methods: which of the known ones the TVs offer, in what order, under what name ----
+    let payments = null;
+    if (Array.isArray(raw.payments)) {
+      payments = [];
+      for (const x of raw.payments) {
+        if (!x || typeof x !== 'object' || !PAY_GROUP[x.method] || payments.some(k => k.method === x.method)) continue;
+        const pm = { method: x.method, label: clean(x.label, 30), labelId: clean(x.labelId, 30), hidden: !!x.hidden };
+        if (!pm.label) { if (strict) problems.push('Every payment method needs a name.'); pm.label = PAY_METHODS.find(m => m[0] === pm.method)[2]; }
+        payments.push(pm); words.push(pm.label);
+      }
+      for (const m of PAY_METHODS) if (!payments.some(k => k.method === m[0])) payments.push({ method: m[0], label: m[2], labelId: '', hidden: true });   // always the whole list, so a hidden one can be shown again
+      payments = payments.filter(k => PAY_GROUP[k.method] === 'room').concat(payments.filter(k => PAY_GROUP[k.method] === 'online'));   // the TV shows the two groups apart
+      if (strict && !payments.some(k => !k.hidden)) problems.push('Keep at least one way to pay.');
+    }
     if (words.concat(welcome.en).some(s => BAD_NAME.test(s))) problems.push('Please choose other words (that text is reserved).');
-    const doc = { rev: Number.isInteger(raw.rev) && raw.rev >= 0 ? raw.rev : 0, updated: typeof raw.updated === 'string' ? raw.updated : '', hotel, wifi, welcome, hours, promos, tabs, transfers };
+    const doc = { rev: Number.isInteger(raw.rev) && raw.rev >= 0 ? raw.rev : 0, updated: typeof raw.updated === 'string' ? raw.updated : '', hotel, wifi, welcome, hours, promos, tabs, transfers, requests, apps, payments };
     return { doc, problems: [...new Set(problems)] };
   }
   function current() { try { const r = normalize(JSON.parse(fs.readFileSync(file, 'utf8'))); return r.doc && r.doc.hotel.name ? r.doc : null; } catch { return null; } }
@@ -171,7 +249,7 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
     const c = current();
     if (op.op === 'start') {
       if (c) return err(409, 'The hotel content is already managed here.');
-      const d = sample(); if (!d) return err(404, 'The starting content file is missing.');
+      const d = sample(); if (!d) return err(404, 'The starting content file is missing.');   // with the request types, app tiles and payment methods built into the page
       d.transfers = transferStart();
       return { ok: true, content: commit(d, 'Started from what the TVs showed', by) };
     }
@@ -187,6 +265,9 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
       if (doc.hotel.logo !== c.hotel.logo) extra.push(doc.hotel.logo ? 'new logo' : 'logo removed');
       if (doc.transfers && !c.transfers) extra.push('transfer prices now kept here');
       else if (doc.transfers && c.transfers) for (const d of doc.transfers) { const o = c.transfers.find(x => x.id === d.id); if (o && o.price !== d.price) extra.push(`${d.dest} ${rp(o.price)} → ${rp(d.price)}`); else if (!o) extra.push(`new destination ${d.dest} ${rp(d.price)}`); }
+      for (const [k, what] of [['requests', 'request types'], ['apps', 'app tiles'], ['payments', 'payment methods']]) if (doc[k] && !c[k]) extra.push(what + ' now kept here');
+      if (doc.requests && c.requests) for (const r of doc.requests.items) { const o = c.requests.items.find(x => x.id === r.id), pr = v => (v ? rp(v) : 'free');
+        if (o && o.price !== r.price) extra.push(`${r.title} ${pr(o.price)} → ${pr(r.price)}`); else if (!o && r.price) extra.push(`new request ${r.title} ${rp(r.price)}`); }
       return { ok: true, content: commit(doc, 'Changed ' + parts.map(k => PART[k]).join(', ') + (extra.length ? ' (' + extra.join(', ') + ')' : ''), by) };
     }
     if (op.op === 'restore') {
@@ -203,15 +284,38 @@ export function createContent({ dataDir, now = () => new Date().toISOString(), s
   function tvView(clientRev) {
     const c = current(); if (!c) return null;
     if (clientRev !== undefined && +clientRev === c.rev) return { rev: c.rev, same: true };
+    let requests;
+    if (c.requests) {   // groups go by name on the TV; a group with nothing to show is left out
+      const items = c.requests.items.filter(r => !r.hidden), gname = Object.fromEntries(c.requests.groups.map(g => [g.id, g.name]));
+      requests = { groups: c.requests.groups.filter(g => items.some(r => r.group === g.id)).map(g => [g.name, g.nameId]),
+        items: items.map(({ id, hidden, group, price, ...r }) => ({ ...r, group: gname[group], ...(price ? { price } : {}) })) };
+    }
     return { rev: c.rev, hotel: c.hotel, wifi: c.wifi, welcome: c.welcome, hours: c.hours,
       promos: c.promos.filter(p => !p.hidden).map(({ id, hidden, ...p }) => p),
       tabs: c.tabs.filter(t => t.items.length || t.trains).map(({ id, ...t }) => t),
-      ...(c.transfers ? { transfers: c.transfers.filter(d => !d.hidden).map(({ id, hidden, ...d }) => d) } : {}) };
+      ...(c.transfers ? { transfers: c.transfers.filter(d => !d.hidden).map(({ id, hidden, ...d }) => d) } : {}),
+      ...(requests ? { requests } : {}),
+      ...(c.apps ? { apps: c.apps.filter(a => !a.hidden).map(a => ({ label: a.label, pkg: a.pkg, input: a.open === 'live' ? '@live' : a.input })) } : {}),
+      ...(c.payments ? { payments: c.payments.filter(m => !m.hidden).map(({ hidden, ...m }) => ({ ...m, group: PAY_GROUP[m.method] })) } : {}) };
+  }
+  // the parts a hotel that started before they existed does not keep here yet: what the editor offers to start them from (the page's built-in lists)
+  function starts() {
+    const c = current(), s = c && (!c.requests || !c.apps || !c.payments) ? sample() : null; if (!s) return null;
+    return { requests: c.requests ? null : s.requests, apps: c.apps ? null : s.apps, payments: c.payments ? null : s.payments };
+  }
+  // the payment methods the TVs may use: null while not kept here (then every known one, as before)
+  function payMethods() {
+    const c = current(); return c && c.payments ? new Set(c.payments.filter(m => !m.hidden).map(m => m.method)) : null;
+  }
+  // the price staff put on a request type (written on the request; a request is not billed), or 0
+  function requestPrice(title) {
+    const c = current(), r = c && c.requests && c.requests.items.find(x => !x.hidden && !x.kind && x.title === title);
+    return r && r.price ? r.price : 0;
   }
   // the transfer prices the server bills: null while they are not kept here (then transfer.json, or the TV's own price, as before)
   function transferPrices() {
     const c = current(); if (!c || !c.transfers) return null;
     return Object.fromEntries(c.transfers.filter(d => !d.hidden).map(d => [d.dest, d.price]));
   }
-  return { current, apply, saveLogo, imgFile, history, tvView, normalize, hasContent: () => !!current(), sample, transferStart, transferPrices };
+  return { current, apply, saveLogo, imgFile, history, tvView, normalize, hasContent: () => !!current(), sample, transferStart, transferPrices, starts, payMethods, requestPrice };
 }

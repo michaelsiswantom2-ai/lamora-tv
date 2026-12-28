@@ -159,9 +159,10 @@ from a phone, tablet or PC. Nobody edits `CONFIG` or rebuilds the app for a pric
 - **Delivery:** the runners' list on their phones (login `kitchen`, no guest names): what is ready, what to collect at the door, and "Delivered" with how the guest paid.
 - Logins: `staff` or `fnb` for taking and confirming orders. Details and the API: `server/README.md`.
 
-## Hotel content: name, logo, Wi-Fi, promotions, Hotel Info, transfer prices (no coding)
+## Hotel content: name, logo, Wi-Fi, promotions, Hotel Info, transfer prices, request and app tiles, payment methods (no coding)
 `https://<your server>/staff/content`, staff login. The hotel name, logo, contacts, Wi-Fi details, welcome message, breakfast and kitchen hours, the **promotions** on the home screen
-the **Hotel Info** tabs and the **airport and station transfer prices** (which the server then bills) are edited here, in English and (optionally) Indonesian, and reach every TV within
+the **Hotel Info** tabs, the **airport and station transfer prices** (which the server then bills), the **Request Service** tiles and their groups (with an optional price the guest
+confirms), the **Home app tiles** (an app by its package name, the TV's Live TV, or an HDMI input) and the **payment methods** the TVs offer are edited here, in English and (optionally) Indonesian, and reach every TV within
 2 minutes: no rebuild, no reinstall. The page itself can be switched to Bahasa Indonesia, and it says how many TVs already show the latest version.
 Press **Start from what the TVs show now** once; until then the TVs show the text built into `CONFIG`. Every save is a version that can be put back. Details: server/README.md.
 `CONFIG` still holds the starting text and what a TV without a server shows; the release build still asks for a logo file in `CONFIG` (a logo set on the content page replaces it on every TV that reaches the server).

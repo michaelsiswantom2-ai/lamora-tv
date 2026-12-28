@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createFeeds } from './feeds.mjs';
 import { createMenu } from './menu.mjs';
-import { createContent } from './content.mjs';
+import { createContent, PAY_METHODS } from './content.mjs';
 import { createBackups, pruneDb } from './ops.mjs';
 import { makePrinter, parseAddr } from './printer.mjs';
 import { ROOM_RE, parseStay, parseList, applyList, checkIn, checkOut, stayForTv, messageCut } from './stays.mjs';
@@ -202,8 +202,8 @@ function priceTransfer(o) {
   return price === null || !dest ? { error: 'bad destination' } : { dest, price };
 }
 
-const PAY = new Set(['cash', 'credit', 'debit', 'bill', 'qris', 'ovo', 'shopeepay', 'gopay', 'dana']);
-const ONLINE = new Set(['qris', 'ovo', 'shopeepay', 'gopay', 'dana']);
+const PAY = new Set(PAY_METHODS.map(m => m[0]));                               // cash credit debit bill qris ovo shopeepay gopay dana
+const ONLINE = new Set(PAY_METHODS.filter(m => m[1] === 'online').map(m => m[0]));
 
 // ---------- TV endpoints ----------
 async function tvRoute(req, res, url) {
@@ -223,7 +223,7 @@ async function tvRoute(req, res, url) {
     if (str(o.room, 20) !== room) return send(403, { error: 'room does not match this TV' });
     if (vacant()) return send(403, { error: 'this room has no guest checked in' });
     const pay = str(o.payment, 20);
-    if (!PAY.has(pay)) return send(400, { error: 'bad payment method' });
+    if (!(contentStore.payMethods() || PAY).has(pay)) return send(400, { error: 'bad payment method' });   // once staff keep the payment methods on /staff/content, a hidden one is refused
     const rec = { id: o.id, at: now(), room, stay: stayId(), guest: str(o.guest, 60), type: o.type === 'transfer' ? 'transfer' : 'food', payment: pay, online: ONLINE.has(pay), status: 'new', paymentStatus: ONLINE.has(pay) ? 'pending' : 'n/a' };
     if (rec.type === 'food') {
       const r = priceFood(o); if (r.error) return send(r.status || 400, r.soldOut ? { error: r.error, soldOut: r.soldOut } : { error: r.error });
@@ -266,7 +266,8 @@ async function tvRoute(req, res, url) {
       if (str(o.room, 20) !== room) return send(403, { error: 'room does not match this TV' });
       if (vacant()) return send(403, { error: 'this room has no guest checked in' });
       const title = str(o.title, 80); if (!title) return send(400, { error: 'no title' });
-      db.requests.push({ id: o.id, at: now(), room, stay: stayId(), guest: str(o.guest, 60), title, dept: str(o.dept, 40), text: str(o.text, 200), status: 'new' }); save();
+      const price = contentStore.requestPrice(title);   // the price staff put on this request type (the TV's own figure is not trusted); not billed
+      db.requests.push({ id: o.id, at: now(), room, stay: stayId(), guest: str(o.guest, 60), title, dept: str(o.dept, 40), text: str(o.text, 200), ...(price ? { price } : {}), status: 'new' }); save();
     }
     return send(200, { id: o.id });
   }
@@ -287,7 +288,7 @@ async function tvRoute(req, res, url) {
       ...(due(o) && ['new', 'preparing', 'ready'].includes(o.status) ? { due: due(o) } : {}),   // the time the guest was promised (the kitchen's, else the order taker's)
       ...(o.status === 'cancelled' && o.reason ? { reason: o.reason } : {}),
       ...(o.type === 'food' ? { items: o.items.map(i => ({ name: i.name, qty: i.qty })) } : { dest: o.dest, date: o.date, time: o.time, pax: o.pax }) }));
-    const requests = db.requests.filter(mine).slice(-8).reverse().map(q => ({ id: q.id, at: q.at, title: q.title, text: q.text, status: q.status }));
+    const requests = db.requests.filter(mine).slice(-8).reverse().map(q => ({ id: q.id, at: q.at, title: q.title, text: q.text, status: q.status, ...(q.price ? { price: q.price } : {}) }));
     return send(200, { orders, requests });
   }
   if (req.method === 'GET' && p === '/guest') {            // who is in this room: the TV shows the name, language, welcome text and departure-day offers, and forgets the guest at check-out
@@ -536,9 +537,10 @@ async function staffRoute(req, res, url) {
   if (role !== 'staff') return json(res, 403, { error: 'the kitchen login only opens the kitchen board' });
 
   // ----- everything else: staff only -----
-  // the hotel content editor: name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices (the server bills them)
+  // the hotel content editor: name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices (the server bills them),
+  // Request Service tiles (with prices written on the request), Home app tiles, payment methods (a hidden one is refused)
   if (p === '/staff/content' || p === '/staff/content/' || p.startsWith('/staff/api/content')) {
-    const state = () => { const c = contentStore.current(), tvs = Object.values(db.tvs); return { has: !!c, content: c, start: c ? null : contentStore.sample(), transferStart: c && !c.transfers ? contentStore.transferStart() : null, history: contentStore.history(), tvs: tvs.length, tvsLatest: c ? tvs.filter(t => t.crev === c.rev).length : 0 }; };
+    const state = () => { const c = contentStore.current(), tvs = Object.values(db.tvs); return { has: !!c, content: c, start: c ? null : contentStore.sample(), transferStart: c && !c.transfers ? contentStore.transferStart() : null, starts: contentStore.starts(), history: contentStore.history(), tvs: tvs.length, tvsLatest: c ? tvs.filter(t => t.crev === c.rev).length : 0 }; };
     if (req.method === 'GET' && (p === '/staff/content' || p === '/staff/content/')) {
       res.writeHead(200, { ...PAGE_HEADERS, 'Content-Security-Policy': PAGE_HEADERS['Content-Security-Policy'].replace("connect-src 'self';", "connect-src 'self'; img-src 'self' data: blob:;") });
       return res.end(fs.readFileSync(path.join(HERE, 'content.html')));
@@ -546,7 +548,7 @@ async function staffRoute(req, res, url) {
     if (req.method === 'GET' && p === '/staff/api/content') return json(res, 200, state());
     if (req.method === 'POST' && (p === '/staff/api/content' || p === '/staff/api/content/logo')) {
       if (req.headers['x-staff'] !== '1' || !/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 400, { error: 'bad request' });
-      const logo = p.endsWith('/logo'), o = await body(req, logo ? 300 * 1024 : 128 * 1024);
+      const logo = p.endsWith('/logo'), o = await body(req, logo ? 300 * 1024 : 192 * 1024);
       if (logo) { const r = contentStore.saveLogo(o.data); return r.ok ? json(res, 200, { img: r.img }) : json(res, r.status, { error: r.error }); }
       const r = contentStore.apply(o, role);
       if (!r.ok) return json(res, r.status, { error: r.error });
