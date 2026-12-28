@@ -85,6 +85,22 @@ Optional, and off until the front desk uses it: until the first check-in the TVs
 - An **audit trail** (last 500 changes: who, what, when) is shown on the Rooms page; **daily backups** of the data folder (and the menu pictures, hard-linked) are written by hotel day and the oldest are pruned.
 - Roles: the Rooms page and guest names need the `staff` login. The kitchen and F&B logins cannot see them.
 
+## The bill and express check-out (`server/bill.mjs`)
+Needs guest stays (a room with nobody checked in has no bill and cannot ask to check out).
+- **The bill** of a stay is worked out when asked, never stored: room-service and transfer orders charged to the room (`payment: 'bill'`, not cancelled), charges the front desk adds
+  (`db.charges`: minibar, laundry, damage…), and confirmed stay extras (`db.upsells` with `status: 'confirmed'`, such as a late check-out). Each line has `{id, at, kind, label, amount}`;
+  food lines add `items`, transfers `dest/date/time`, and an order not delivered yet has `open: true`. **The room rate and the deposit are not on it**: they stay in the PMS.
+- `GET /bill` (TV token): `{stay, lines, count, total, xco}` (the last 40 lines; `count` and `total` cover all of them). `POST /checkout {id, settle, leave, total}` (TV token):
+  the guest asks to check out. `settle` is `deposit` (the deposit or card from check-in) or `desk`, `leave` is `HH:MM`, and `total` must equal the bill the server works out now
+  (409 with the new `total` when it changed, so the guest is shown the new bill). It makes a front-desk request "Express check-out" and marks the room (`xco`). `{cancel: true}` takes it back.
+  `GET /guest` carries `xco` so a TV that restarts still shows "Check-out requested".
+- **The Rooms page** shows the room as "Check-out requested" (with a filter and a count in the tab title). **Bill & check out** shows every line, lets staff add a charge or take one off
+  (`POST /staff/api/rooms/{room}/charge {label, amount}`, `.../void {id}`; only charges added there can be taken off), and checks out with how it was settled
+  (`.../checkout {settled, total}`; `settled` is deposit, card, cash, qris, company or none, and none is refused when something is owed). A check-out with a stale `total` is refused (409)
+  so nobody settles a bill that changed underneath them. Each check-out is kept in `db.checkouts` (bill lines, total, how it was settled, whether the guest asked from the TV).
+- Check-out signs the TV out as before. The TV that asked shows "Thank you for staying with us" in the guest's language, then goes back to the welcome screen.
+- Tests: `tools/verify/bill-test.mjs` (server) and `verify_bill.py` (the TV dialog with the D-pad, at three screen sizes and in Indonesian, and the Rooms page on a desk and a phone).
+
 ## Kitchen board (`/staff/kitchen`)
 Open it on a tablet or a screen in the kitchen, sign in as `kitchen` (or `staff`), tap **Start** once (browsers only allow sound after a tap), and leave it. Recommended set-up:
 - A 10-inch or larger tablet or a small monitor in landscape, plugged in, screen timeout off, the page in full screen (button at the top). A cheap Android tablet is enough.

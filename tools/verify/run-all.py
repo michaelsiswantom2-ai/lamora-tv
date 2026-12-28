@@ -78,6 +78,8 @@ step("hotel content editor in a browser (desktop + phone, English + Indonesian) 
 
 step("guest stays: check-in/out, in-house list, what each TV is told, message scoping, REQUIRE_STAY, audit trail, restart, daily backups (stay-test.mjs)", ["node", os.path.join(V, "stay-test.mjs"), ROOT])
 step("front-desk Rooms page in a browser, and the TV greeting, forgetting and reloading by itself (verify_stay.py)", [sys.executable, os.path.join(V, "verify_stay.py"), ROOT, PAGE, SHOTS])
+step("room bill and express check-out server: what is on a stay's bill, extra charges, the guest asking, the front desk settling, what each side is told (bill-test.mjs)", ["node", os.path.join(V, "bill-test.mjs"), ROOT])
+step("express check-out in a browser: the bill on the TV with the D-pad, the request on the Rooms page, settling, the TV saying goodbye, Indonesian, three TV screen sizes (verify_bill.py)", [sys.executable, os.path.join(V, "verify_bill.py"), ROOT, PAGE, SHOTS])
 
 step("check-out sign-out chain: server -> signout-worker.sh -> checkout.sh -> stub adb -> confirmation (verify_signout.py)", [sys.executable, os.path.join(V, "verify_signout.py"), ROOT])
 step("laptop demo (npm run demo): logins, sample data, the TV page ordering to the kitchen, restart, --lan (verify_demo.py)", [sys.executable, os.path.join(V, "verify_demo.py"), ROOT, SHOTS])

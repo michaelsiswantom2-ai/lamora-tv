@@ -51,6 +51,7 @@ server/content.mjs        hotel content editor model: name, logo, Wi-Fi, welcome
                           transfer destinations and prices (the server bills them once kept here); versions/restore
 server/content.example.json  what 'Start' loads = the page's built-in text (verify_content.py T0 keeps them equal)
 server/stays.mjs          guest stays: check-in/out, PMS in-house CSV import, what each TV is told, /my scoping
+server/bill.mjs           a stay's bill (charge-to-room orders, desk charges, confirmed extras), express check-out asked on the TV, settled on /staff/rooms
 server/ops.mjs            daily backups, pruning
 server/printer.mjs        kitchen ticket printer: ESC/POS over TCP 9100 (KITCHEN_PRINTER), one ticket at a time
 server/{staff,kitchen,menu,rooms,content,orders}.html   staff pages (plain HTML/JS, served by the server); orders = order taking + runners
@@ -105,7 +106,7 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 ### Server
 - Logins (HTTP Basic, env passwords; each must be 8+ characters and different from the others): `staff` (everything), `kitchen` (kitchen board and the
   runners' Delivery list on `/staff/orders`; sees no names), `fnb` (menu editor, kitchen board, order taking). TV tokens map to one room; **only SHA-256 hashes are stored** (`tokens.json`).
-- TV endpoints (Bearer token): `POST /orders /requests /feedback /heartbeat`, `GET /menu /content /soldout /weather /flights /trains /guest /my /ping`.
+- TV endpoints (Bearer token): `POST /orders /requests /feedback /heartbeat`, `GET /menu /content /soldout /weather /flights /trains /guest /my /ping /bill`, `POST /checkout`.
   Staff: `/staff`, `/staff/kitchen`, `/staff/menu`, `/staff/rooms`, `/staff/content`, `/staff/orders` + `/staff/api/*` (state, kitchen, menu, rooms, rooms/import, messages,
   signouts, report, charges.csv, orders). Staff writes need the `X-Staff: 1` header. CORS `*` (token-auth only).
 - Orders are idempotent by `id`; **prices are recomputed on the server** from `data/menu.json` / `data/transfer.json`; sold-out returns 409.
@@ -140,6 +141,9 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - **Payments:** cash or card at the door, or charge to the room. QRIS and e-wallets (OVO, ShopeePay…) are listed but there is **no gateway**.
   This is not a payment system.
 - **Guest stays are opt-in** (`db.staysOn` turns on at the first check-in) and `REQUIRE_STAY` is off by default. `/my` shows only the current stay's items.
+- **Express check-out** (needs stays): the TV shows the stay's bill (charge-to-room orders, charges the desk adds, confirmed extras; **never the room rate or deposit**, which stay in the PMS)
+  and the guest asks to check out (settle with the deposit/card from check-in, or at the desk; a leaving time). The desk settles it on `/staff/rooms` (Bill & check out, records how it was paid) and
+  the normal check-out runs. The TV never takes a payment. A bill that changed since it was shown is refused (409) on both sides.
 - **Streaming sign-out at check-out goes through `adb`** (`checkout.sh` / `signout-worker.sh`); Android gives a page no way to sign another app out.
 - The **build refuses placeholders** (`C.sample`, fake WhatsApp/phone numbers, an empty logo, demo passwords) unless you pass `--dev`.
 - **Signing:** the TEST key for every build unless `keystore.properties` or `LAMORA_KEYSTORE*` env vars give the hotel key. A TV moving from
@@ -169,6 +173,7 @@ Build guard steps (dev build; strict build refuses; real-values builds; real-val
 → `verify_wa.py` (WhatsApp) → `verify_star.py` (249 checks: home, tiles, i18n walk, notifications, DND, Wi-Fi, requests, wake-up, My orders…)
 → `verify_server.py` → `feeds-test.mjs` + `verify_feeds.py` → `kitchen-test.mjs` + `verify_kitchen.py` + `printer-test.mjs` → `menu-test.mjs` + `verify_menu.py`
 → `orders-test.mjs` + `verify_orders.py` (order taking: desk, tablet, phone; the TV's real WhatsApp message) → `content-test.mjs` + `verify_content.py` → `stay-test.mjs` + `verify_stay.py`
+→ `bill-test.mjs` + `verify_bill.py` (express check-out, the bill, the Rooms page)
 → `verify_signout.py` (stub adb) → `verify_demo.py` → `verify_tv_helper.py` (stub adb) → Java compile.
 `perf.py` measures page memory and timing (see the hardware notes in README). `verify_tv_emulator.py` runs on GitHub only (real adb, Android TV
 emulator): `npm run tv` installs the debug APK, launcher resolution, the WebView page via DevTools, the D-pad, an order to the demo kitchen,

@@ -2,7 +2,8 @@
 // each TV asks for its own room's stay (GET /guest) and shows the guest's name, language, welcome text and departure-day offers.
 // At check-out the TV forgets the guest by itself (name, cart, Do Not Disturb, theme, language, messages). No dependencies.
 //
-// db.rooms[room] = { dnd, dndAt, stay: {id, guest, sal, lang, arrive, depart, msg, at, by} | undefined, outAt, signout: {at} | undefined, reload: n }
+// db.rooms[room] = { dnd, dndAt, stay: {id, guest, sal, lang, arrive, depart, msg, at, by} | undefined, outAt, signout: {at} | undefined, reload: n,
+//                    xco: the guest's express check-out from the TV, waiting for the front desk (bill.mjs) | undefined }
 import crypto from 'node:crypto';
 
 export const ROOM_RE = /^[A-Za-z0-9._-]{1,20}$/;
@@ -35,7 +36,7 @@ export const stayForTv = s => (s ? { id: s.id, guest: s.guest, sal: s.sal, lang:
 /** Start a stay in a room (replaces the previous guest: the room is checked out first). */
 export function checkIn(db, room, stay) {
   const r = (db.rooms[room] ||= {});
-  r.stay = stay; r.dnd = false; r.dndAt = stay.at; db.staysOn = true;   // a sign-out still waiting from the previous guest stays: the worker must clear that guest's streaming accounts
+  r.stay = stay; r.dnd = false; r.dndAt = stay.at; db.staysOn = true; delete r.xco;   // a sign-out still waiting from the previous guest stays: the worker must clear that guest's streaming accounts
   if (r.outAt === undefined) r.outAt = '';
   return r;
 }
@@ -44,6 +45,11 @@ export function checkIn(db, room, stay) {
 export function checkOut(db, room, nowIso) {
   const r = (db.rooms[room] ||= {});
   const had = r.stay || null;
+  if (r.xco) {                                                         // an express check-out the guest asked for on the TV is answered by this check-out
+    const q = (db.requests || []).find(x => x.id === r.xco.req);
+    if (q && q.status !== 'done') { q.status = 'done'; q.updated = nowIso; }
+    delete r.xco;
+  }
   delete r.stay; r.dnd = false; r.dndAt = nowIso; r.outAt = nowIso; r.signout = { at: nowIso }; db.staysOn = true;
   return had;
 }
