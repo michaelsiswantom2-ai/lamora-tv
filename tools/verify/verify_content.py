@@ -1,5 +1,6 @@
 """The hotel content editor in a real browser against the real server, and the TV page reading the content from it
-(including transfer prices billed by the server, the train tab, the TV count and the Indonesian page).
+(including transfer prices billed by the server, the train tab, the TV count, the Indonesian page, and the Request Service tiles,
+Home app tiles and payment methods staff keep there).
 Usage: verify_content.py <project dir> <built TV page> <shots dir>"""
 import atexit, base64, hashlib, json, os, subprocess, sys, tempfile, time, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -48,13 +49,17 @@ with sync_playwright() as p:
     # ============ the starting content is what the page has built in (they must not drift apart) ============
     ex = json.load(open(proj + "/server/content.example.json", encoding="utf-8"))
     t0 = b.new_page(); t0.goto("file://" + PAGE + "?kiosk=1"); t0.wait_for_timeout(300)
-    built = t0.evaluate("({h:C.hotel,promo:C.promo.concat(C.promoEve).map(p=>p.slice(0,4)),tabs:C.tabs.map(t=>[t[0],t[1].map(i=>[i[0],i[1],!!i[2]]),trainTab(t)]),msg:C.guest.msg,k:C.kitchen,bf:F.breakfast,tr:C.transfer})")
+    built = t0.evaluate("({h:C.hotel,promo:C.promo.concat(C.promoEve).map(p=>p.slice(0,4)),tabs:C.tabs.map(t=>[t[0],t[1].map(i=>[i[0],i[1],!!i[2]]),trainTab(t)]),msg:C.guest.msg,k:C.kitchen,bf:F.breakfast,tr:C.transfer,req:C.req,rcat:C.rcat,apps:C.apps,pay:C.pay})")
     t0.close()
     same = (built["h"]["name"] == ex["hotel"]["name"] and built["h"]["ssid"] == ex["wifi"]["ssid"] and built["msg"] == ex["welcome"]["en"] and built["bf"] == ex["hours"]["breakfast"]
             and built["k"] == {"open": ex["hours"]["kitchenOpen"], "close": ex["hours"]["kitchenClose"]}
             and built["promo"] == [[x["title"], x["text"], x["dept"], x["ask"]] for x in ex["promos"]]
             and built["tabs"] == [[t["name"], [[i["title"], i["text"], i["map"]] for i in t["items"]], t["trains"]] for t in ex["tabs"]]
-            and built["tr"] == [[x["dest"], x["price"]] for x in ex["transfers"]])
+            and built["tr"] == [[x["dest"], x["price"]] for x in ex["transfers"]]
+            and built["rcat"] == ["All"] + [g["name"] for g in ex["requests"]["groups"]]
+            and built["req"] == [[next(g["name"] for g in ex["requests"]["groups"] if g["id"] == r["group"]), r["icon"], r["title"], r["text"], r["dept"]] + ([r["kind"]] if r["kind"] else []) for r in ex["requests"]["items"]]
+            and built["apps"] == [[a["label"], a["pkg"], "@live" if a["open"] == "live" else a["input"]] for a in ex["apps"]]
+            and built["pay"] == [[m["method"], m["label"], "online" if m["method"] in ("qris", "ovo", "shopeepay", "gopay", "dana") else "room"] for m in ex["payments"]])
     check("T0 server/content.example.json (what 'Start' loads) matches the text built into the page; update both together", same)
 
     # ============ the TV before the content is managed on the server ============
@@ -128,12 +133,50 @@ with sync_playwright() as p:
     check("E11d Add a destination puts the cursor in its name", pg.evaluate("document.activeElement.dataset.k") == "transfers.2.dest")
     pg.fill("[data-k='transfers.2.dest']", "Prambanan Temple"); pg.fill("[data-k='transfers.2.destId']", "Candi Prambanan"); pg.fill("[data-k='transfers.2.price']", "450000")
     check("E11e the new destination's heading follows its name and price while typing", pg.locator("#trs .it").nth(2).locator(".ith b").inner_text() == "Prambanan Temple · Rp 450.000")
+    # --- Request Service tiles: groups, a priced request, a hidden one ---
+    check("E22 Request Service, app tiles and payments are on the page: 6 group rows, 14 requests on one line each, 5 app tiles, 9 payment methods in two groups",
+          pg.locator("#rqs .r1").count() == 6 and pg.locator("#rqs .it").count() == 14 and pg.locator("#rqs .it input").count() == 0 and pg.locator("#aps .it").count() == 5
+          and pg.locator("#pys .r1").count() == 9 and pg.locator("#pys h3").all_inner_texts() == ["Paid at the room or on the bill", "Paid online with the phone"])
+    pg.fill("[data-k='requests.groups.0.name']", "Room care")
+    check("E23 renaming a group renames it on its requests' lines as you type", pg.locator("#rqs .it").nth(0).locator(".ith b").inner_text() == "🧺 Change linen · Room care", pg.locator("#rqs .it").nth(0).locator(".ith b").inner_text())
+    pg.locator("[data-del='groups:5']").click(); pg.wait_for_timeout(100)
+    check("E24 a group that still has requests cannot be deleted; the page says what to do", pg.locator("#rqs .r1").count() == 6 and "Move the requests in this group" in pg.inner_text("#toast"))
+    pg.click("#addgroup"); pg.wait_for_timeout(100)
+    check("E25 Add a group puts the cursor in its name", pg.evaluate("document.activeElement.dataset.k") == "requests.groups.6.name")
+    pg.fill("[data-k='requests.groups.6.name']", "Extras"); pg.fill("[data-k='requests.groups.6.nameId']", "Tambahan")
+    pg.click("#addreq"); pg.wait_for_timeout(100)
+    k = "requests.items.14"
+    check("E26 Add a request opens it with the cursor in its title, in the last group", pg.evaluate("document.activeElement.dataset.k") == k + ".title" and pg.input_value(f"[data-k='{k}.group']") == pg.evaluate("D.requests.groups[6].id"))
+    pg.fill(f"[data-k='{k}.icon']", "🛏️"); pg.fill(f"[data-k='{k}.title']", "Extra bed"); pg.fill(f"[data-k='{k}.titleId']", "Tempat tidur tambahan")
+    pg.fill(f"[data-k='{k}.text']", "A rollaway bed, per night."); pg.fill(f"[data-k='{k}.textId']", "Tempat tidur lipat, per malam.")
+    pg.select_option(f"[data-k='{k}.dept']", "Housekeeping"); pg.fill(f"[data-k='{k}.price']", "200.000")
+    check("E27 the request's line follows its icon, title, group and price while typing", pg.locator("#rqs .it").nth(14).locator(".ith b").inner_text() == "🛏️ Extra bed · Extras · Rp 200.000" and pg.evaluate("D.requests.items[14].price") == 200000, pg.locator("#rqs .it").nth(14).locator(".ith b").inner_text())
+    pg.locator("[data-ed='5']").click(); pg.wait_for_timeout(100)
+    pg.check("[data-k='requests.items.5.hidden']"); pg.wait_for_timeout(100)
+    check("E28 Edit opens a request; hiding it greys its line and says so", "hidden" in pg.locator("#rqs .it").nth(5).inner_text() and "dim" in pg.locator("#rqs .it").nth(5).get_attribute("class"))
+    pg.locator("[data-ed='7']").click(); pg.wait_for_timeout(100)
+    check("E29 the wake-up call opens its own screen: no department and no price to fill in", pg.locator("[data-k='requests.items.7.kind']").input_value() == "@wake" and pg.locator("[data-k='requests.items.7.price']").count() == 0 and pg.locator("[data-k='requests.items.7.dept']").count() == 0)
+    # --- app tiles: a pasted Google Play address, moved to the front; one hidden ---
+    pg.click("#addapp"); pg.wait_for_timeout(100)
+    pg.fill("[data-k='apps.5.label']", "Vidio"); pg.fill("[data-k='apps.5.pkg']", "https://play.google.com/store/apps/details?id=com.vidio.android.tv&hl=en")
+    check("E30 a pasted Google Play address becomes the package name", pg.input_value("[data-k='apps.5.pkg']") == "com.vidio.android.tv" and pg.evaluate("D.apps[5].pkg") == "com.vidio.android.tv")
+    for i in range(5, 0, -1): pg.locator(f"[data-up='apps:{i}']").click(); pg.wait_for_timeout(50)
+    pg.check("[data-k='apps.3.hidden']")
+    pg.select_option("[data-k='apps.4.open']", "input"); pg.wait_for_timeout(100)
+    check("E31 the up arrow moves a tile to the front; an HDMI tile asks for the input's id instead of a package", pg.evaluate("D.apps.map(a=>a.label)") == ["Vidio", "Live TV", "Spotify", "Prime Video", "Netflix", "YouTube"] and pg.locator("[data-k='apps.4.input']").count() == 1 and pg.locator("[data-k='apps.4.pkg']").count() == 0)
+    pg.select_option("[data-k='apps.4.open']", "app"); pg.wait_for_timeout(100)
+    # --- payment methods: one hidden, one renamed ---
+    pg.check("[data-k='payments.5.hidden']"); pg.fill("[data-k='payments.3.label']", "Room bill"); pg.fill("[data-k='payments.3.labelId']", "Tagihan kamar")
+    check("E32 a payment method moves only within its group (the first of each cannot go up), and cannot be deleted, only hidden",
+          pg.is_disabled("[data-up='pays:0']") and pg.is_disabled("[data-up='pays:4']") and pg.is_disabled("[data-dn='pays:3']") and pg.locator("[data-del^='pays:']").count() == 0 and pg.evaluate("D.payments[5].method+D.payments[5].hidden") == "ovotrue")
     pg.screenshot(path=f"{shots}/content_edited.png", full_page=True)
 
     pg.click("#save"); pg.wait_for_timeout(800)
     st = api("/staff/api/content")
     check("E12 Save sends it all: version 2, the toast says when the TVs show it, Save turns off again", st["content"]["rev"] == 2 and "within 2 minutes" in pg.inner_text("#toast") and pg.is_disabled("#save") and "Version 2" in pg.inner_text("#h-sub"), pg.inner_text("#toast"))
     check("E13 the history on the page says what changed", "hotel details" in pg.inner_text("#hist") and "new logo" in pg.inner_text("#hist") and pg.locator("[data-restore='1']").count() == 1)
+    check("E13c ... and the Request Service, app tiles and payment methods, with the new request's price", "Request Service, app tiles, payment methods" in pg.inner_text("#hist") and "new request Extra bed Rp 200.000" in pg.inner_text("#hist"), pg.inner_text("#hist")[:300])
+    check("E13d after saving, every request is on one line again", pg.locator("#rqs .it input").count() == 0 and pg.locator("#rqs .it").count() == 15)
     check("E13b ... including each transfer price change", "transfer prices" in pg.inner_text("#hist") and "YIA Airport Rp 375.000 → Rp 400.000" in pg.inner_text("#hist") and "new destination Prambanan Temple Rp 450.000" in pg.inner_text("#hist"), pg.inner_text("#hist")[:300])
 
     # --- a mistake is explained and nothing is lost ---
@@ -154,10 +197,10 @@ with sync_playwright() as p:
     # --- Bahasa Indonesia ---
     ph.on("dialog", lambda d: d.accept())   # the reload below leaves a refused change behind
     ph.click("#l-id"); ph.wait_for_timeout(200)
-    check("E18 ID switches the page to Bahasa Indonesia (header, sections, labels), and it still fits a phone", ph.inner_text("#h-t") == "Konten hotel" and ph.inner_text("#save") == "Simpan dan kirim ke TV" and ph.inner_text("#s-tr h2") == "Antar-jemput bandara & stasiun" and "Nama hotel" in ph.inner_text("#s-hotel") and ph.evaluate("document.documentElement.lang") == "id" and ph.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    check("E18 ID switches the page to Bahasa Indonesia (header, sections, labels), and it still fits a phone", ph.inner_text("#h-t") == "Konten hotel" and ph.inner_text("#save") == "Simpan dan kirim ke TV" and ph.inner_text("#s-tr h2") == "Antar-jemput bandara & stasiun" and ph.inner_text("#s-req h2") == "Permintaan Layanan" and ph.inner_text("#s-pay h2") == "Metode pembayaran" and "Dibayar online lewat ponsel" in ph.inner_text("#s-pay") and "Nama hotel" in ph.inner_text("#s-hotel") and ph.evaluate("document.documentElement.lang") == "id" and ph.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
     ph.screenshot(path=f"{shots}/content_phone_id.png")
-    ph.fill("[data-k='hotel.name']", ""); ph.fill("[data-k='hotel.orderWa']", "0812 3456 7890"); ph.click("#save"); ph.wait_for_timeout(400)
-    check("E19 the server's reasons for refusing a save are shown in Indonesian too", "Hotel harus punya nama." in ph.inner_text("#toast") and "Nomor WhatsApp diawali kode negara" in ph.inner_text("#toast"), ph.inner_text("#toast"))
+    ph.fill("[data-k='hotel.name']", ""); ph.fill("[data-k='hotel.orderWa']", "0812 3456 7890"); ph.fill("[data-k='apps.1.pkg']", "bad package"); ph.click("#save"); ph.wait_for_timeout(400)
+    check("E19 the server's reasons for refusing a save are shown in Indonesian too", "Hotel harus punya nama." in ph.inner_text("#toast") and "Nomor WhatsApp diawali kode negara" in ph.inner_text("#toast") and '"Live TV": nama paket tampaknya salah' in ph.inner_text("#toast"), ph.inner_text("#toast"))
     ph.reload(); ph.wait_for_timeout(500)
     check("E20 the language choice is remembered", ph.inner_text("#h-t") == "Konten hotel")
     check("E17 no script errors on the editor page", not errs, errs)
@@ -182,10 +225,25 @@ with sync_playwright() as p:
     tv2.evaluate("transferDlg()"); tv2.wait_for_timeout(200)
     chips = tv2.locator("#box [data-tr^='dest:']").all_inner_texts()
     check("T13 the transfer booking offers the staff's destinations and prices, not the hidden one", chips == ["YIA Airport · Rp400.000", "Prambanan Temple · Rp450.000"], chips)
+    pays = tv2.locator("#box [data-trpay]").all_inner_texts()
+    check("T19 the guest is offered the staff's payment methods, in their order and names, without the hidden one", pays == ["Cash", "Credit card", "Debit card", "Room bill", "QRIS", "ShopeePay", "GoPay", "DANA"], pays)
     tv2.evaluate("C.transfer[1][1]=1000;S.tr.dest=1;bookTr()"); tv2.wait_for_timeout(600)
     od = [o for o in api("/staff/api/state")["orders"] if o.get("type") == "transfer"]
     check("T14 the server bills the staff's price even if a TV sends another one", any(o["dest"] == "Prambanan Temple" and o["total"] == 450000 for o in od), od[-1:])
     tv2.evaluate("closeM()")
+    tv2.evaluate("show('home')"); tv2.evaluate("home()")
+    tiles = tv2.locator("#tiles .tile").all_inner_texts()
+    check("T16 Home shows the staff's app tiles in their order (the new one first, the hidden one gone), then Rate your stay", tiles[:5] == ["Vidio", "Live TV", "Spotify", "Netflix", "YouTube"] and "Rate your stay" in tiles[5] and len(tiles) == 6, tiles)
+    tv2.evaluate("show('rq')"); tv2.wait_for_timeout(200)
+    rqt = tv2.inner_text("#rq")
+    check("T17 Request Service shows the renamed and the new group, the new priced request with its price, not the hidden request", "Room care" in tv2.inner_text("#rq .chips") and "Extras" in tv2.inner_text("#rq .chips") and "Weak Wi-Fi" not in rqt and "Extra bed" in rqt and "Extras · Rp200.000" in rqt, rqt[:300])
+    tv2.screenshot(path=f"{shots}/content_tv_requests.png")
+    tv2.evaluate("[...document.querySelectorAll('#rq [data-req]')].find(b=>b.textContent.includes('Extra bed')).click()"); tv2.wait_for_timeout(200)
+    check("T18 a request with a price is confirmed first: the dialog shows the price and the remote's focus is on Send", tv2.evaluate("S.modal") == "rqp" and "Rp200.000" in tv2.inner_text("#box") and tv2.evaluate("'rqgo' in document.activeElement.dataset"), tv2.inner_text("#box")[:200])
+    tv2.screenshot(path=f"{shots}/content_tv_request_price.png")
+    tv2.keyboard.press("Enter"); tv2.wait_for_timeout(500)
+    rq = api("/staff/api/state")["requests"]
+    check("T18b Enter sends it: staff get the request with the price they set", tv2.evaluate("S.modal") is None and "Request sent" in tv2.inner_text("#toast") and any(r["title"] == "Extra bed" and r.get("price") == 200000 and r["dept"] == "Housekeeping" for r in rq), rq[:1])
     tv2.evaluate("show('home')"); tv2.evaluate("home()")
     tv2.evaluate("promo(0)"); tv2.wait_for_timeout(500)
     rq = api("/staff/api/state")["requests"]
@@ -199,6 +257,9 @@ with sync_playwright() as p:
     check("T11 the new kitchen hours apply: at 23:00 the kitchen is closed and says it opens at 07:00", tv3.evaluate("kitchenOpen()") is False and "07:00" in tv3.evaluate("closedMsg()"))
     tv3.evaluate("closeM();transferDlg()"); tv3.wait_for_timeout(200)
     check("T15 in Bahasa Indonesia the destination shows the Indonesian name staff typed", "Candi Prambanan" in tv3.inner_text("#box"), tv3.inner_text("#box")[:200])
+    check("T20 ... and the payment method's Indonesian name", "Tagihan kamar" in tv3.inner_text("#box"), tv3.locator("#box [data-trpay]").all_inner_texts())
+    tv3.evaluate("closeM();show('rq')"); tv3.wait_for_timeout(200)
+    check("T21 in Bahasa Indonesia Request Service shows the Indonesian group and request names staff typed", "Tambahan" in tv3.inner_text("#rq .chips") and "Tempat tidur tambahan" in tv3.inner_text("#rq"), tv3.inner_text("#rq")[:300])
     tv3.evaluate("closeM()")
 
     # ============ the TV keeps the last good copy ============
@@ -212,7 +273,9 @@ with sync_playwright() as p:
     pg.locator("[data-restore='1']").click(); pg.wait_for_timeout(700)
     tv.evaluate("contentLoad()"); tv.wait_for_timeout(700)
     check("R1 putting back version 1 on the editor puts the old name back on the TVs", "back on the TVs" in pg.inner_text("#toast") and tv.inner_text("#brand") == "LAMORA SAGAN")
+    check("R2b ... and the payment methods they see (OVO comes back only after the dialog closes)", tv.evaluate("!C.pay.some(p=>p[0]=='ovo')&&PPY.some(p=>p[0]=='ovo')"))
     check("R2 a guest who is booking a transfer keeps the prices they see until they close the dialog; then the new ones apply", tv.evaluate("C.transfer[0][1]") == 400000 and tv.evaluate("closeM(),C.transfer.map(d=>d[1])") == [375000, 95000], tv.evaluate("C.transfer"))
+    check("R2c the old payment methods and request tiles are back", tv.evaluate("C.pay.some(p=>p[0]=='ovo')&&C.pay.some(p=>p[1]=='Charge to room')&&C.req.some(r=>r[2]=='Weak Wi-Fi')&&!C.req.some(r=>r[2]=='Extra bed')"))
     tv.evaluate("C.transfer=[]"); tv.evaluate("transferDlg()"); tv.wait_for_timeout(100)
     check("R3 with no destination offered, the TV asks the guest to call the front desk instead of an empty booking", tv.evaluate("S.modal") != "tr" and "call the front desk" in tv.inner_text("#toast"), tv.inner_text("#toast"))
     check("R4 no script errors on the TV", not tv.errs, tv.errs)

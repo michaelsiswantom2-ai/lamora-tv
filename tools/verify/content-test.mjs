@@ -1,5 +1,6 @@
 // End-to-end test of the hotel content editor's server side: logins, start, save, conflicts, checks, logo, history/restore, what the TVs get,
-// transfer prices (kept here and billed by the server), the train tab, how many TVs have the latest version.
+// transfer prices (kept here and billed by the server), the train tab, how many TVs have the latest version,
+// Request Service tiles (groups, prices written on the request), Home app tiles, payment methods (a hidden one is refused).
 // It starts the real server on a free port with a temp data folder.   node tools/verify/content-test.mjs <project dir>
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -50,6 +51,35 @@ check('pngInfo refuses a cut-off PNG, a JPEG-looking start and text', !pngInfo(p
   const c = createContent({ dataDir: d, samplePath: path.join(proj, 'server/content.example.json'), transferFile: path.join(d, 'transfer.json') });
   const r = c.apply({ op: 'start' });
   check('start with the server\'s old price file (transfer.json): the transfer list starts from it, so what is billed does not jump', r.ok && r.content.transfers.map(x => x.dest + '=' + x.price).join() === 'YIA Airport=375000,Tugu Railway Station=95000' && JSON.stringify(c.transferPrices()) === '{"YIA Airport":375000,"Tugu Railway Station":95000}', JSON.stringify(r.content && r.content.transfers));
+}
+
+{
+  // ---- Request Service tiles, app tiles, payment methods: the model on its own ----
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'content-lists-'));
+  const c = createContent({ dataDir: d, samplePath: path.join(proj, 'server/content.example.json') });
+  const s = c.sample();
+  check('the starting content has the page\'s 6 request groups and 14 requests, 5 app tiles and 9 payment methods', s.requests.groups.length === 6 && s.requests.items.length === 14 && s.apps.length === 5 && s.payments.length === 9 && s.requests.items.every(r => s.requests.groups.some(g => g.id === r.group)), JSON.stringify([s.requests.groups.length, s.requests.items.length, s.apps.length, s.payments.length]));
+  check('... the wake-up call, the transfer, late check-out and room upgrade open their own screens, and nothing has a price yet', s.requests.items.find(r => r.title === 'Wake-up call').kind === '@wake' && s.requests.items.find(r => r.title === 'Airport & station transfer').kind === '@transfer' && s.requests.items.find(r => r.title === 'Late check-out').kind === '@late' && s.requests.items.find(r => r.title === 'Room upgrade').kind === '@upgrade' && s.requests.items.every(r => r.price === null));
+  const base = { hotel: { name: 'H' }, tabs: [{ name: 'T', items: [{ title: 'i' }] }] };
+  const g = [{ id: 'aaaaaaaa', name: 'Room' }, { id: 'bbbbbbbb', name: 'Extras', nameId: 'Tambahan' }];
+  const rq = c.normalize({ ...base, requests: { groups: [...g, { name: 'All' }, { name: 'room' }, { name: '' }], items: [
+    { group: 'aaaaaaaa', icon: '🧺', title: 'Linen', text: 'Fresh linen' }, { group: 'bbbbbbbb', title: 'Extra bed', price: 200000 }, { group: 'bbbbbbbb', title: 'extra bed' },
+    { group: 'nope0000', title: 'Lost' }, { group: 'aaaaaaaa', title: '' }, { group: 'aaaaaaaa', title: 'Cheap', price: 500 }, { group: 'aaaaaaaa', title: 'Wake', kind: '@wake', price: 90000 }, { group: 'aaaaaaaa', title: 'Odd', kind: 'rm -rf' }] } }, { strict: true });
+  check('requests: a group called "All", two groups or two requests with the same name, a request without a title or with an unknown group, and a price under Rp 1.000 are all refused in plain words',
+    ['cannot be called "All"', 'two request groups called "room"', 'Every request group needs a name.', 'two requests called "extra bed"', '"Lost": choose its group.', 'Every request needs a title.', '"Cheap": the price must be a whole number of rupiah'].every(x => rq.problems.some(p => p.includes(x))), JSON.stringify(rq.problems));
+  check('requests: a priced request keeps its price; the wake-up call cannot have one; an unknown action is a plain request to the front desk',
+    rq.doc.requests.items.find(r => r.title === 'Extra bed').price === 200000 && rq.doc.requests.items.find(r => r.title === 'Wake').price === null && rq.doc.requests.items.find(r => r.title === 'Odd').kind === '' && rq.doc.requests.items.find(r => r.title === 'Odd').dept === 'Front desk', JSON.stringify(rq.doc.requests.items));
+  const ap = c.normalize({ ...base, apps: [{ label: 'Vidio', pkg: 'com.vidio.android.tv' }, { label: 'Bad', pkg: 'not a package' }, { label: 'Settings', pkg: 'com.android.tv.settings' }, { label: 'Home', pkg: 'com.google.android.apps.tv.launcherx' },
+    { label: 'Store', pkg: 'com.android.vending' }, { label: 'Empty', open: 'app', pkg: '' }, { label: 'HDMI 1', open: 'input', input: '' }, { label: 'Game', open: 'input', input: 'com.mediatek.tvinput/.hdmi.HDMIInputService/HW2' }, { label: '', pkg: 'com.x.y' }, { label: 'TV', open: 'live', pkg: '' }] }, { strict: true });
+  check('app tiles: a package name that is not one, the TV\'s settings, home screen or Play Store, an app without a package, an input without its id, a tile without a name are refused',
+    ['"Bad": the package name looks wrong', '"Settings": the TV\'s settings', '"Home": the TV\'s settings', '"Store": the TV\'s settings', '"Empty": enter the app\'s package name.', '"HDMI 1": enter the HDMI input\'s id', 'Every app tile needs a name.'].every(x => ap.problems.some(p => p.includes(x))) && ap.doc.apps.map(a => a.label).join() === 'Vidio,Game,TV', JSON.stringify([ap.problems, ap.doc.apps]));
+  const py = c.normalize({ ...base, payments: [{ method: 'qris', label: 'QRIS' }, { method: 'bill', label: 'Room bill', labelId: 'Tagihan kamar' }, { method: 'bitcoin', label: 'BTC' }, { method: 'bill', label: 'again' }, { method: 'cash', label: 'Cash', hidden: true }] }, { strict: true });
+  check('payments: only the methods the server knows, each once; the missing ones are added hidden; the room ones come first (the TV shows the groups apart)',
+    py.doc.payments.map(m => m.method + (m.hidden ? '-' : '')).join() === 'bill,cash-,credit-,debit-,qris,ovo-,shopeepay-,gopay-,dana-' && py.doc.payments[0].label === 'Room bill' && !py.problems.length, JSON.stringify([py.doc.payments, py.problems]));
+  const none = c.normalize({ ...base, payments: [{ method: 'cash', label: 'Cash', hidden: true }] }, { strict: true });
+  check('payments: hiding every way to pay is refused', none.problems.includes('Keep at least one way to pay.'));
+  const old = c.normalize(base);
+  check('a file saved before these lists existed: none of them is kept here (null), so the TVs keep their own', old.doc.requests === null && old.doc.apps === null && old.doc.payments === null);
 }
 
 // ---------- the server ----------
@@ -154,6 +184,48 @@ t = await tv();
 check('the train tab keeps its train times when renamed, and stays on the TV with no lines of its own (the trains are its lines)', r.s === 200 && t.j.tabs.some(x => x.name === 'Transport' && x.trains && x.items.length === 0));
 tabs = JSON.parse(JSON.stringify(r.j.content.tabs)); tabs[0].trains = true;
 check('two tabs that list the trains are refused', (await edit({ op: 'save', base: r.j.content.rev, content: { ...r.j.content, tabs } })).j.error.includes('Only one Hotel Info tab'));
+// ----- Request Service tiles, app tiles, payment methods -----
+t = await tv();
+check('the TV gets the request groups and tiles by name (no editor ids, no hidden flags), the app tiles (Live TV as @live) and the payment methods with their group',
+  t.j.requests.groups.length === 6 && t.j.requests.groups[0].join() === 'Room,Kamar' && t.j.requests.items.length === 14 && t.j.requests.items[0].group === 'Room' && t.j.requests.items.every(x => !('id' in x) && !('hidden' in x) && !('price' in x))
+  && t.j.apps.map(a => a.label + ':' + a.input).join() === 'Live TV:@live,Spotify:,Prime Video:,Netflix:,YouTube:' && t.j.payments.length === 9 && t.j.payments.find(m => m.method === 'ovo').group === 'online' && t.j.payments[0].group === 'room', JSON.stringify(t.j.requests.groups));
+cur = (await state()).content;
+const RQ = JSON.parse(JSON.stringify(cur.requests)), room = RQ.groups.find(x => x.name === 'Room');
+RQ.groups.push({ name: 'Extras', nameId: 'Tambahan' });
+r = await edit({ op: 'save', base: cur.rev, content: { ...cur, requests: RQ } });
+const extras = r.j.content.requests.groups.find(x => x.name === 'Extras');
+check('a new request group gets an id from the server', r.s === 200 && /^[0-9a-f]{8}$/.test(extras.id) && (await tv()).j.requests.groups.every(x => x[0] !== 'Extras'), JSON.stringify(extras));
+cur = r.j.content;
+const RQ2 = JSON.parse(JSON.stringify(cur.requests));
+RQ2.items.push({ group: extras.id, icon: '🛏️', title: 'Extra bed', titleId: 'Tempat tidur tambahan', text: 'A rollaway bed for one more guest, per night.', textId: 'Tempat tidur lipat untuk satu tamu lagi, per malam.', dept: 'Housekeeping', kind: '', price: 200000, hidden: false });
+RQ2.items.find(x => x.title === 'Weak Wi-Fi').hidden = true;
+RQ2.items.find(x => x.title === 'City shuttle').price = 50000;
+RQ2.items.find(x => x.title === 'Late check-out').price = 150000;   // a tile that opens the late check-out offer has no price of its own (the offer has them)
+const AP = JSON.parse(JSON.stringify(cur.apps)); AP.unshift({ label: 'Vidio', open: 'app', pkg: 'com.vidio.android.tv', input: '', hidden: false }); AP.find(a => a.label === 'Prime Video').hidden = true;
+const PY = JSON.parse(JSON.stringify(cur.payments)); PY.find(m => m.method === 'ovo').hidden = true; PY.find(m => m.method === 'bill').label = 'Room bill';
+r = await edit({ op: 'save', base: cur.rev, content: { ...cur, requests: RQ2, apps: AP, payments: PY } });
+check('saving new tiles, prices and payment names: the history names each part and each request price', r.s === 200 && /^Changed Request Service, app tiles, payment methods \(City shuttle free → Rp 50\.000, new request Extra bed Rp 200\.000\)$/.test(r.j.history[0].summary), r.j.history && r.j.history[0].summary);
+t = await tv();
+check('the TV gets them: the new group and priced request, the hidden ones left out, the new app first, OVO not offered, the new name',
+  t.j.requests.groups.map(x => x[0]).join() === 'Room,Repairs,Food & drink,Front desk,Transport,Safety,Extras' && t.j.requests.items.some(x => x.title === 'Extra bed' && x.group === 'Extras' && x.price === 200000 && x.titleId === 'Tempat tidur tambahan')
+  && !t.j.requests.items.some(x => x.title === 'Weak Wi-Fi') && t.j.requests.items.find(x => x.title === 'City shuttle').price === 50000 && !('price' in t.j.requests.items.find(x => x.title === 'Late check-out'))
+  && t.j.apps.map(a => a.label).join() === 'Vidio,Live TV,Spotify,Netflix,YouTube' && !t.j.payments.some(m => m.method === 'ovo') && t.j.payments.find(m => m.method === 'bill').label === 'Room bill', JSON.stringify(t.j.apps));
+const food = pay => call('POST', '/orders', { token: TOK, body: { id: 'pm' + (++ordN) + 'abcdef', type: 'transfer', room: '0516', dest: 'YIA Airport', date: '2026-12-01', time: '10:30', pax: 1, price: 1, total: 1, payment: pay } });
+const ovo = await food('ovo'), cash = await food('cash');
+check('an order paid with a method staff hid is refused; one the TVs offer is taken', ovo.s === 400 && /payment method/.test(ovo.j.error) && cash.s === 200, JSON.stringify([ovo.s, cash.s]));
+const ask = (title, price) => call('POST', '/requests', { token: TOK, body: { id: 'rq' + (++ordN) + 'abcdef', room: '0516', title, dept: 'Housekeeping', text: 'x', price } });
+const a1 = await ask('Extra bed', 1), a2 = await ask('Change linen', 99000), a3 = await ask('Spa booking', 500000);
+let reqs = (await call('GET', '/staff/api/state', { auth: SA })).j.requests;
+const got = id => reqs.find(x => x.id === id) || {};
+check('a request for a priced tile carries the staff\'s price (not the TV\'s); a free tile and a promotion\'s request carry none', a1.s === 200 && got(a1.j.id).price === 200000 && !('price' in got(a2.j.id)) && !('price' in got(a3.j.id)), JSON.stringify([got(a1.j.id), got(a2.j.id)]));
+const my = (await call('GET', '/my', { token: TOK })).j;
+check('the guest\'s My orders list shows the price of the request', my.requests.find(x => x.id === a1.j.id).price === 200000);
+const page2 = (await call('GET', '/staff', { auth: SA })).buf.toString();
+check('the staff page shows a request\'s price', /r\.price\?el\('span','tag',fmt\(r\.price\)\)/.test(page2));
+const badApp = await edit({ op: 'save', base: r.j.content.rev, content: { ...r.j.content, apps: [...r.j.content.apps, { label: 'Settings', open: 'app', pkg: 'com.android.tv.settings' }] } });
+check('a tile that would open the TV\'s settings is refused, and nothing changes', badApp.s === 400 && /cannot be guest tiles/.test(badApp.j.error) && (await state()).content.rev === r.j.content.rev);
+const used = JSON.parse(JSON.stringify(r.j.content.requests)); used.groups = used.groups.filter(x => x.name !== 'Extras');
+check('removing a group that still has requests is refused (the request would lose its group)', (await edit({ op: 'save', base: r.j.content.rev, content: { ...r.j.content, requests: used } })).j.error.includes('"Extra bed": choose its group.'));
 await call('POST', '/heartbeat', { token: TOK, body: { room: '0516', version: '1.4', crev: r.j.content.rev } });
 st = await state();
 check('the editor knows how many TVs show the latest version (from the heartbeat)', st.tvs === 1 && st.tvsLatest === 1, JSON.stringify([st.tvs, st.tvsLatest]));
@@ -204,14 +276,19 @@ check('after a restart the TV gets the same content', (await tv()).j.rev === cur
 
 // ----- a hotel that started before transfer prices were kept here (its content.json has none) -----
 fs.writeFileSync(path.join(DATA, 'transfer.json'), JSON.stringify({ 'YIA Airport': 360000 }));
-const f2 = JSON.parse(fs.readFileSync(path.join(DATA, 'content.json'), 'utf8')); delete f2.transfers; for (const x of f2.tabs) delete x.trains;
+const f2 = JSON.parse(fs.readFileSync(path.join(DATA, 'content.json'), 'utf8')); delete f2.transfers; delete f2.requests; delete f2.apps; delete f2.payments; for (const x of f2.tabs) delete x.trains;
 fs.writeFileSync(path.join(DATA, 'content.json'), JSON.stringify(f2));
 st = await state(); t = await tv();
 check('older content: transfers are not kept here, the TV gets none (it keeps its own), the editor is offered the prices billed today', st.content.transfers === null && !('transfers' in t.j) && JSON.stringify(st.transferStart.map(d => [d.dest, d.price])) === '[["YIA Airport",360000]]', JSON.stringify(st.transferStart));
+check('older content: the request tiles, app tiles and payment methods are not kept here, the TV gets none of them, the editor is offered the page\'s lists to start from',
+  st.content.requests === null && st.content.apps === null && st.content.payments === null && !('requests' in t.j) && !('apps' in t.j) && !('payments' in t.j) && st.starts.requests.items.length === 14 && st.starts.apps.length === 5 && st.starts.payments.length === 9, JSON.stringify(st.starts && Object.keys(st.starts)));
+check('older content: every known payment method is taken, as before', (await food('ovo')).s === 200);
 const b4 = await book('YIA Airport', 1);
 check('older content: transfers are billed from transfer.json as before', b4.s === 200 && await billed(b4.j.id) === 360000);
 r = await edit({ op: 'save', base: st.content.rev, content: { ...st.content, transfers: st.transferStart } });
 check('taking the prices over: the history says so and the TV gets them', r.s === 200 && /transfer prices now kept here/.test(r.j.history[0].summary) && (await tv()).j.transfers[0].price === 360000 && (await state()).transferStart === null);
+r = await edit({ op: 'save', base: r.j.content.rev, content: { ...r.j.content, requests: st.starts.requests, apps: st.starts.apps, payments: st.starts.payments } });
+check('taking the three lists over: the history says so, the TV gets them, nothing is left to start from', r.s === 200 && /request types now kept here, app tiles now kept here, payment methods now kept here/.test(r.j.history[0].summary) && (await tv()).j.requests.items.length === 14 && (await state()).starts === null, r.j.history && r.j.history[0].summary);
 srv2.kill();
 
 console.log(`\n${pass} checks passed${fail ? ', ' + fail + ' FAILED' : ''}`);

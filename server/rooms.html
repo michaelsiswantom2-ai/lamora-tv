@@ -18,7 +18,7 @@ main{padding:0 1em 2em}
 .rm{font-weight:700;font-size:1.15em}
 .mu{color:var(--mu);font-size:.9em}.bad{color:var(--bad)}.ok{color:var(--ok)}.warn{color:var(--warn)}
 .tag{display:inline-block;padding:0 .55em;border-radius:1em;background:var(--ln);font-size:.8em;margin:.1em .25em .1em 0}
-.tag.dnd{background:#ffd9a8}.tag.dep{background:#ffe9a8}.tag.over{background:#f3c1c1}.tag.vac{background:#e3e8ee;color:var(--mu)}
+.tag.dnd{background:#ffd9a8}.tag.upw{background:#ffe9a8}.tag.upc{background:#cdebd6}.tag.dep{background:#ffe9a8}.tag.over{background:#f3c1c1}.tag.vac{background:#e3e8ee;color:var(--mu)}
 .act button{font:inherit;border:1px solid var(--ac);background:#fff;color:var(--ac);border-radius:6px;padding:.2em .7em;margin:.15em .3em .15em 0;cursor:pointer}
 .act button.p{background:var(--ac);color:#fff}.act button.d{border-color:var(--bad);color:var(--bad)}
 .empty{padding:2em;text-align:center;color:var(--mu)}
@@ -37,10 +37,13 @@ label{display:block;margin:.6em 0 .15em;font-size:.9em;color:var(--mu)}
 .err{color:var(--bad);margin:.6em 0 0;min-height:1.2em}
 table{border-collapse:collapse;width:100%;font-size:.9em}td,th{border-bottom:1px solid var(--ln);padding:.25em .4em;text-align:left}
 .log{font-size:.85em;color:var(--mu);padding:0 1em 2em}.log div{border-top:1px solid var(--ln);padding:.2em 0}
+#ups{margin:0 1em .8em;background:#fff;border-radius:10px;padding:.7em .9em;box-shadow:0 1px 3px rgba(0,0,0,.1);border-left:4px solid var(--warn)}
+#ups h2{font-size:1em;margin:0 0 .4em}#ups .it{display:flex;flex-wrap:wrap;gap:.2em .8em;align-items:center;border-top:1px solid var(--ln);padding:.45em 0}#ups .it>div{flex:1 1 16em;min-width:0}
+#ups .done{opacity:.8}.picks{display:flex;flex-wrap:wrap;gap:.3em;margin:.4em 0 0}
 @media (max-width:760px){.row{grid-template-columns:1fr 1fr}.row.head{display:none}}
 </style></head><body>
 <header><h1>Lamora TV · Rooms</h1><a href="/staff">Orders</a><a href="/staff/kitchen">Kitchen board</a><a href="/staff/menu">Menu editor</a><a href="/staff/content">Hotel content</a><button class="chip" id="imp">Import in-house list</button></header>
-<div class="bar" id="flt"></div><div class="sum" id="sum"></div>
+<div class="bar" id="flt"></div><div class="sum" id="sum"></div><section id="ups" hidden></section>
 <main><div class="row head"><span>Room</span><span>Guest</span><span>Stay</span><span>TV</span><span></span></div><div id="list"></div></main>
 <div class="log"><b>Recent activity</b><div id="aud"></div></div>
 <div id="ov"><div id="box"></div></div>
@@ -62,7 +65,7 @@ function draw(){
  const rooms=D.rooms,cnt=k=>rooms.filter(match[k]).length;
  $('#flt').replaceChildren(...FILTERS.map(([k,l])=>{const b=el('button','chip'+(F===k?' on':''),l+' '+cnt(k));b.onclick=()=>{F=k;draw()};return b}),Object.assign(el('input'),{type:'search',placeholder:'Room or guest',value:Q,oninput:e=>{Q=e.target.value;list()}}));
  $('#sum').textContent=rooms.length+' rooms · '+cnt('occ')+' occupied · '+cnt('dep')+' leave today'+(cnt('over')?' · '+cnt('over')+' overdue':'')+' · TVs offline: '+cnt('off')+(D.backup?' · last backup '+D.backup:' · no backup yet')+(D.staysOn?'':' · the front desk has not used check-in yet: TVs keep the guest set on the TV itself');
- list();
+ list();ups();
  $('#aud').replaceChildren(...D.audit.map(a=>el('div','',new Date(a.at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+a.by+' · '+a.what)));
 }
 function list(){
@@ -77,7 +80,7 @@ function rowEl(r){
  row.append(el('span','',s?el('b','',(s.sal?s.sal+' ':'')+s.guest):el('span','tag vac','Vacant'),s?el('div','mu',(s.lang==='id'?'Bahasa Indonesia':s.lang==='en'?'English':'language: guest chooses')+(s.msg?' · welcome text set':'')):'',r.signout?el('div','warn','Streaming apps of the previous guest are not signed out yet'):''));
  row.append(s?el('span','',dshort(s.arrive)+' → '+(s.depart?dshort(s.depart):'?'),' ',st==='dep'?el('span','tag dep','leaves today'):st==='over'?el('span','tag over','overdue'):''):el('span','mu',r.outDay?'Checked out '+dshort(r.outDay):''));
  const tv=r.tv;
- row.append(el('span','',tv?el('span',online(r)?'ok':'bad',online(r)?'Online':'Offline '+ago(tv.ageSec)):el('span','bad','Never seen'),tv?el('div','mu','v'+(tv.version||'?')+(tv.errs?' · '+tv.errs+' page errors':'')):'',r.dnd?el('span','tag dnd','Do Not Disturb'):'',r.openOrders?el('span','tag',r.openOrders+' open order'+(r.openOrders>1?'s':'')):'',r.openRequests?el('span','tag',r.openRequests+' open request'+(r.openRequests>1?'s':'')):''));
+ row.append(el('span','',tv?el('span',online(r)?'ok':'bad',online(r)?'Online':'Offline '+ago(tv.ageSec)):el('span','bad','Never seen'),tv?el('div','mu','v'+(tv.version||'?')+(tv.errs?' · '+tv.errs+' page errors':'')):'',r.dnd?el('span','tag dnd','Do Not Disturb'):'',r.openOrders?el('span','tag',r.openOrders+' open order'+(r.openOrders>1?'s':'')):'',r.openRequests?el('span','tag',r.openRequests+' open request'+(r.openRequests>1?'s':'')):'',...(r.upsells||[]).map(u=>el('span','tag '+(u.status==='new'?'upw':'upc'),(u.kind==='late'?'late check-out '+u.until:'upgrade: '+u.name)+(u.status==='new'?' · waiting':' · confirmed')))));
  const a=el('span','act');
  if(s){a.append(btn('Edit',()=>stayDlg(r,true)),btn('Message',()=>msgDlg(r)),btn('Check out',()=>outDlg(r),'d'))}
  else a.append(btn('Check in',()=>stayDlg(r,false),'p'));
@@ -106,6 +109,36 @@ function stayDlg(r,edit){
   catch(e){err.textContent=e.message;ok.disabled=false}};
  box.replaceChildren(el('h2','',(edit?'Edit the stay in room ':'Check in to room ')+r.room),field('Guest name',guest),el('div','two',field('Salutation',sal),field('TV language',lang)),el('div','two',field('Arrival',arr),field('Departure',dep)),field('Welcome text (optional)',msg),err,el('div','btns',ok,btn('Cancel',close)));
  open();guest.focus();
+}
+/* ---------- late check-out and room upgrades the guests asked for on the TV: the front desk confirms or declines each one ---------- */
+const rp=n=>'Rp'+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const hm=iso=>new Date(iso).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function ups(){
+ const U=D.upsells||{waiting:[],answered:[]},p=$('#ups');
+ if(!U.waiting.length&&!U.answered.length){p.hidden=true;return}
+ p.hidden=false;
+ const who=u=>el('div','',el('b','','Room '+u.room+' · '+u.label+' · '+rp(u.amount)),el('div','mu',(u.guest||'')+' · asked '+hm(u.at)+(u.kind==='upgrade'?' · '+u.nights+(u.nights===1?' night':' nights')+' × '+rp(u.per):'')));
+ const W=U.waiting.map(u=>{const a=el('span','act',btn('Confirm',()=>okDlg(u),'p'),btn('Decline',()=>noDlg(u),'d'));const it=el('div','it',who(u),a);it.dataset.up=u.id;return it});
+ const A=U.answered.slice(0,8).map(u=>{const it=el('div','it done',el('div','',el('span',u.status==='confirmed'?'ok':'bad',u.status==='confirmed'?'Confirmed':'Declined'),' · Room '+u.room+' · '+u.label+(u.status==='confirmed'?' · '+rp(u.amount)+' on the room bill'+(u.pms==='posted'?' (posted to the PMS)':u.pms==='failed'?' (PMS posting failed: post it by hand)':''):''),el('div','mu',(u.status==='declined'&&u.reason?'Reason: '+u.reason+' · ':u.note?'Note: '+u.note+' · ':'')+(u.answered?hm(u.answered.at)+' · '+u.answered.by:''))));
+  if(u.status==='confirmed')it.append(el('span','act',btn('Take back',()=>noDlg(u,true))));it.dataset.up=u.id;return it});
+ p.replaceChildren(el('h2','',U.waiting.length?'Late check-out & upgrades: '+U.waiting.length+' waiting for an answer':'Late check-out & upgrades'),...(U.waiting.length?W:[el('div','mu','Nothing is waiting. Each one asked on a TV shows here.')]),...(A.length?[el('div','mu',el('b','','Answered (guests in the rooms now)'))].concat(A):[]));
+}
+function okDlg(u){
+ const note=Object.assign(el('input'),{type:'text',maxLength:120,placeholder:'Optional, e.g. Housekeeping comes at 14:30'}),err=el('div','err'),ok=el('button','p','Confirm');
+ ok.onclick=async()=>{err.textContent='';ok.disabled=true;try{await call('/staff/api/upsells/'+u.id+'/confirm',{note:note.value});close();load()}catch(e){err.textContent=e.message;ok.disabled=false}};
+ box.replaceChildren(el('h2','','Confirm for room '+u.room+'?'),el('p','',u.label+' for '+(u.guest||'the guest')+'.'),
+  el('p','',rp(u.amount)+' goes on the room bill'+(D.pms?' and is posted to the PMS folio now.':'. It is on the day\'s room-charges list (charges.csv) for the PMS.')+' The guest sees the answer on the TV.'),
+  u.kind==='upgrade'?el('p','mu','Moving the guest to the new room is done as usual (key card, PMS). This records the charge only.'):'',
+  field('Note for the guest (optional, shown on the TV)',note),err,el('div','btns',ok,btn('Cancel',close)));open();note.focus();
+}
+function noDlg(u,back){
+ const why=Object.assign(el('input'),{type:'text',maxLength:120,placeholder:'The guest sees this on the TV'}),err=el('div','err'),ok=el('button','d',back?'Take back':'Decline');
+ const picks=el('div','picks',...(u.kind==='late'?['The room is needed for the next guest','We are fully booked today','Not possible today']:['Fully booked tonight','That room is not available','Not possible today']).map(t=>btn(t,()=>{why.value=t;why.focus()})));
+ ok.onclick=async()=>{err.textContent='';if(!why.value.trim()){err.textContent='Write a reason: the guest sees it on the TV.';return}ok.disabled=true;
+  try{const j=await call('/staff/api/upsells/'+u.id+'/decline',{reason:why.value});load();if(j.warn){box.replaceChildren(el('h2','','Taken back'),el('p','warn',j.warn),el('div','btns',btn('Close',close,'p')));return}close()}
+  catch(e){err.textContent=e.message;ok.disabled=false}};
+ box.replaceChildren(el('h2','',(back?'Take back for room ':'Decline for room ')+u.room+'?'),el('p','',u.label+' · '+rp(u.amount)),back?el('p','',rp(u.amount)+' comes off the room bill and the sales report.'+(u.pms==='posted'?' It was already posted to the PMS: take it off the folio there too.':'')):'',
+  field('Reason',why),picks,err,el('div','btns',ok,btn('Cancel',close)));open();why.focus();
 }
 function infoDlg(r){
  const i=r.info||{},type=Object.assign(el('input'),{type:'text',value:i.type||'',maxLength:30,placeholder:'e.g. Deluxe King'}),sm=el('select');

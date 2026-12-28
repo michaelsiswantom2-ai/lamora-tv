@@ -73,11 +73,17 @@ step("menu editor in a browser (desktop + phone) and the TV reading the menu and
 step("room-service order taking server: phone, WhatsApp and desk orders, confirm with a time, decline with a reason, delivery and payment, roles (orders-test.mjs)", ["node", os.path.join(V, "orders-test.mjs"), ROOT])
 step("order-taking page in a browser (desk, tablet, phone): phone and WhatsApp orders, confirming, declining, the runner's list, Indonesian, five screen sizes (verify_orders.py)", [sys.executable, os.path.join(V, "verify_orders.py"), ROOT, SHOTS])
 
-step("hotel content server: staff-only, start, save, conflicts, checks, logo, history/restore, what the TVs get, transfer prices billed, TV count (content-test.mjs)", ["node", os.path.join(V, "content-test.mjs"), ROOT])
-step("hotel content editor in a browser (desktop + phone, English + Indonesian) and the TV reading name, logo, Wi-Fi, promotions, info, hours, transfers from it (verify_content.py)", [sys.executable, os.path.join(V, "verify_content.py"), ROOT, PAGE, SHOTS])
+step("hotel content server: staff-only, start, save, conflicts, checks, logo, history/restore, what the TVs get, transfer prices billed, TV count, request tiles with prices, app tiles, payment methods (content-test.mjs)", ["node", os.path.join(V, "content-test.mjs"), ROOT])
+step("hotel content editor in a browser (desktop + phone, English + Indonesian) and the TV reading name, logo, Wi-Fi, promotions, info, hours, transfers, request tiles, app tiles, payment methods from it (verify_content.py)", [sys.executable, os.path.join(V, "verify_content.py"), ROOT, PAGE, SHOTS])
 
 step("guest stays: check-in/out, in-house list, what each TV is told, message scoping, REQUIRE_STAY, audit trail, restart, daily backups (stay-test.mjs)", ["node", os.path.join(V, "stay-test.mjs"), ROOT])
 step("front-desk Rooms page in a browser, and the TV greeting, forgetting and reloading by itself (verify_stay.py)", [sys.executable, os.path.join(V, "verify_stay.py"), ROOT, PAGE, SHOTS])
+
+step("sales report numbers: period rules, by day/dish/room/destination/payment/how it came in, the CSV, staff-only, a TV order arriving (report-test.mjs)", ["node", os.path.join(V, "report-test.mjs"), ROOT])
+step("sales report page in a browser: figures, chart, tables, periods, empty and wrong periods, Indonesian, five screen sizes (verify_report.py)", [sys.executable, os.path.join(V, "verify_report.py"), ROOT, SHOTS])
+
+step("late check-out and room upgrades: offers, the guest's ask, confirm / decline / take back, the room bill, the PMS hook, the report (upsell-test.mjs)", ["node", os.path.join(V, "upsell-test.mjs"), ROOT])
+step("late check-out and room upgrades in browsers: the content editor, the TV with the remote at three screen sizes, the Rooms page, the report, Indonesian (verify_upsell.py)", [sys.executable, os.path.join(V, "verify_upsell.py"), ROOT, PAGE, SHOTS])
 
 step("check-out sign-out chain: server -> signout-worker.sh -> checkout.sh -> stub adb -> confirmation (verify_signout.py)", [sys.executable, os.path.join(V, "verify_signout.py"), ROOT])
 step("laptop demo (npm run demo): logins, sample data, the TV page ordering to the kitchen, restart, --lan (verify_demo.py)", [sys.executable, os.path.join(V, "verify_demo.py"), ROOT, SHOTS])

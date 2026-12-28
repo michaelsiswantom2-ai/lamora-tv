@@ -46,16 +46,29 @@ The hotel's own text on the TVs, changed on a web page with no coding, rebuild o
   Wi-Fi network, password and login-page username/password; the welcome message (English + Indonesian); breakfast hours and kitchen hours (the TV closes room-service ordering outside them; both empty = always open);
   **promotions** (title and text in both languages, the department and request title that the guest's **Book** sends, or the airport-transfer booking; every day or only the day before departure; hide; order; delete);
   the **Hotel Info** tabs and their lines (both languages, an optional Google Maps QR; `{ext}`, `{emg}`, `{hospital}` are filled in; one tab, ticked by staff, also lists the trains; until then the tab named "Getting Around");
-  the **airport and station transfers**: destination (both languages), one price per booking, hide, order.
+  the **airport and station transfers**: destination (both languages), one price per booking, hide, order;
+  **Request Service**: the groups (the chips across the top of the screen, both languages) and the tiles (emoji icon, group, title and text in both languages, the department it goes to,
+  or "opens the wake-up call" / "opens the transfer booking", an optional price, hide, order; each tile is one line until **Edit** opens it);
+  **app tiles** on Home: name, what it opens (an app by its package name, pasted Google Play addresses are cut to the package; the TV's own Live TV; an HDMI input by the id that the TV's
+  Diagnostics screen lists), hide, order; **payment methods**: the name the guest sees (both languages), order within "at the room" and "online", hide.
   The menu and its prices stay on `/staff/menu`. The page is in English or Bahasa Indonesia (EN/ID in the header, remembered on the device, shared with the menu editor).
 - **First time:** nothing is managed and `GET /content` answers 404, so the TVs keep the text built into the page. **Start from what the TVs show now** loads `server/content.example.json`
   (kept equal to the page's built-in text by `verify_content.py`) as version 1.
 - **Saving:** the page sends the whole content with the version it started from; if someone else saved in between the server answers 409 and the page says to reload, so nobody's change is silently lost.
   Problems (no hotel name, half-filled kitchen hours, a review link that is not https, a WhatsApp number without the country code, a tab with no name, two train tabs,
-  a transfer price that is not whole rupiah from 1.000 to 10.000.000, a destination listed twice) are refused with a sentence saying what to fix.
+  a transfer price that is not whole rupiah from 1.000 to 10.000.000, a destination listed twice, two request groups or requests with the same name, a request without a group,
+  a package name that is not one, a tile that would open the TV's settings, home screen or the Play Store, an HDMI tile without its id, every payment method hidden) are refused with a sentence saying what to fix.
 - **Transfer prices:** content saved before this existed, or a server that started from it, has `transfers: null`: the TVs keep their own list and the server bills `data/transfer.json` as before.
   **Keep the transfer prices here** copies what is billed today (`transfer.json`, else the TV's built-in list); after Save the TVs offer exactly the visible destinations and the server bills
   these prices (a hidden destination is refused). History lines name each change, e.g. `YIA Airport Rp 350.000 → Rp 375.000`. A TV whose guest has the booking dialog open switches when it closes.
+- **Request tiles, app tiles, payment methods:** like transfers, `null` until kept here (content started before they existed); **Keep … here** copies the page's built-in list.
+  A request tile's **price** is shown on the TV tile; the guest confirms it in a dialog before the request is sent; the server writes the staff's price (looked up by the tile's title,
+  never the TV's figure) on the request, where `/staff` and the guest's My orders show it. It is **not billed**: a request is not an order, so the front desk charges it as today.
+  **Payment methods** are the nine the server knows (`PAY_METHODS` in `content.mjs`: cash, credit, debit, bill, qris, ovo, shopeepay, gopay, dana); staff cannot add a new kind,
+  only rename, reorder and hide. `POST /orders` refuses a hidden one (400). Order taking on `/staff/orders` keeps its own list.
+- **Late check-out & room upgrades** (`upsells`, `null` until **Offer late check-out and upgrades** is pressed): the usual check-out time; up to 6 late check-out times, each with its price;
+  up to 8 room upgrades (name and text in both languages, price a night). Prices are whole rupiah from 1.000 to 10.000.000 and are **final amounts** (no service charge or tax added). Hide or delete one to stop offering it.
+  A Request Service tile or a promotion can open them ("opens late check-out" / "opens the room upgrades"); without offers those tiles send a plain request to the front desk as before.
 - **Logo:** the page shrinks the picture to at most 600×300 on the phone or PC (PNG keeps transparency) and uploads it; the server accepts complete PNG or JPEG files of 40×20 to 1200×1200 px, 200 KB at most,
   stored as `data/content-img/<hash>.png|jpg` and served publicly at `/content-img/<name>` (cached for a year). The editor previews it in the TV's light (day) and dark (night) box.
 - **History:** every save is a version (last 40 in `data/content-history/`) with the login and a sentence such as `Changed hotel details, promotions (name "A" → "B")`; **Put back** restores one as a new version. Saves also go to the audit trail.
@@ -69,7 +82,21 @@ The hotel's own text on the TVs, changed on a web page with no coding, rebuild o
 - **Requests, feedback, heartbeat, Do Not Disturb**: stored; the staff page shows them. TVs that have not reported for 30 h are shown in red.
 - **Messages**: staff write to one room or `*` (all rooms); the TV shows them under Notifications with an unread badge.
 - **Staff page** (`/staff`): live list of orders (Preparing / Delivered / Cancel / Mark paid), requests (Working on it / Done), rooms in Do Not Disturb, feedback, a message box and today's totals. Optional sound on a new order.
-- **Daily report** `GET /staff/api/report?date=YYYY-MM-DD`: orders, transfers, revenue, revenue by payment method, ratings.
+- **Late check-out and room upgrades** (`server/upsells.mjs`, `db.upsells`): `POST /upsells` (TV token) `{id:'u…', kind:'late', until:'14:00'}` or `{id, kind:'upgrade', name}`.
+  The server prices it from content: a late check-out is for the stay's departure day if that is today or later, else today, or tomorrow once the usual check-out time has passed;
+  an upgrade costs its price a night × the nights left (1 when the departure date is unknown) and is refused on the departure day (`409 {code:'ends'}`). One of each per stay unless the front desk declined it
+  (`409 {code:'asked'}`); an offer that is hidden or gone is `409 {code:'gone'}`; with stays in use a room without a guest gets `403 {code:'nostay'}`. Idempotent by `id`.
+  `GET /my` adds `upsells` (status `new|confirmed|declined`, the time or room, the price, the note or reason). The front desk answers on `/staff/rooms`:
+  `POST /staff/api/upsells/:id/confirm {note}` / `…/decline {reason}` (staff login, `X-Staff: 1`; a reason is required; declining a confirmed one takes it back). Each answer sends the room a message in the stay's language. One still waiting when the guest checks out leaves the page; a page left open cannot confirm it (409), and the next guest is never told about it.
+  **Only a confirmed one is billed:** a line in `/staff/api/charges.csv` (on the day it was confirmed), `postCharge` in `data/pms.mjs` once (see below), the express check-out bill and the sales report.
+- **Sales report** (`/staff/report`, staff login only; `server/report.mjs`): room service and transfers over a period of hotel days.
+  `GET /staff/api/report?from=YYYY-MM-DD&to=YYYY-MM-DD` (or `?date=` for one day, `?last=7` for the 7 days up to today; nothing = today; at most 366 days; a bad period is a 400 with a sentence)
+  answers `summary` (total, food with dish sales + each charge, transfers with guests, `tv` = ordered on the TVs, `open` = not delivered yet, `cancelled` = left out), `previous` (the same number of days before),
+  `byDay` (every day, empty ones too), `byMonth`, `dishes` (with the menu's Indonesian name), `rooms`, `destinations`, `payments`, `channels`, `requests`, `feedback`, plus the old daily fields
+  (`date`, `orders`, `transfers`, `revenue`, `byPayment`) that `/staff` reads for its "Today:" line. `GET /staff/api/report.csv` with the same period: one line per counted order.
+  Counted = not cancelled, on the hotel day it was placed (a transfer on the day it was booked). **How it came in** (`channels`): `tv` (no `source`), `tvwa` (a WhatsApp message the TV wrote,
+  entered on `/staff/orders` with the TV's reference: TV references start with `o`, the order page's with `p`, `w`, `d`), `phone`, `whatsapp`, `desk`. **How guests paid** (`payments`):
+  `collected.method` when the runner recorded one, else the method chosen. The kitchen and F&B logins get 403.
 
 ## Guest stays and the Rooms page (`/staff/rooms`)
 Optional, and off until the front desk uses it: until the first check-in the TVs keep whatever guest name `adb` gave them, and nothing changes.
@@ -128,8 +155,9 @@ For whoever answers the room-service phone and WhatsApp, and for the runners who
 - Tests: `tools/verify/orders-test.mjs` (server) and `verify_orders.py` (the page in a browser at five screen sizes, with the TV's own WhatsApp message).
 
 ## Posting charge-to-room orders to PowerPro
-Without anything installed, the server posts nothing: the front desk takes the day's list from `/staff/api/charges.csv` (date, room, order, items, subtotal, service charge, tax, total) and posts it by hand.
+Without anything installed, the server posts nothing: the front desk takes the day's list from `/staff/api/charges.csv` (date, room, order, items, subtotal, service charge, tax, total) and posts it by hand. Confirmed late check-outs and room upgrades are in the same list (no service charge or tax: the price is final).
 To post automatically, put `data/pms.mjs` next to `menu.json` (template: `pms.example.mjs`). The server calls its `postCharge(order)` **once, when a charge-to-room order is delivered**: never for cash, card or e-wallet, never for cancelled orders, never twice for one order id.
+A confirmed late check-out or room upgrade is posted once too, as `postCharge({id, room, type:'upsell', kind, description, items, sub, total, …})`, shaped like a one-line order (see `pms.example.mjs`); taking a posted one back says that the PMS posting must be reversed by hand.
 If PowerPro does not answer, the order is flagged **failed** with the reason on the staff page, and a **Retry PMS post** button posts it again. Use the order id as the posting's external reference so a retry cannot charge the guest twice.
 The adapter itself cannot be written yet: PowerPro (powerpro.id) has not published an interface and I could not find any public documentation for a "MyPOS" module. Ask PowerPro for the questions listed at the top of `pms.example.mjs`.
 

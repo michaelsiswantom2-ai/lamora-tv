@@ -50,6 +50,8 @@ Things to try (each one touches a different part of the system):
       "Your order is confirmed. Arriving about …". Place another and **Decline** it with "An item is sold out": the TV says why.
 - [ ] **Delivery**: on the kitchen board the ticket says "Guest told …": press START · keep, then READY. Open `/staff/orders` as `kitchen` (a phone with `--lan`, or a narrow window): only the
       delivery list, no guest names. Press Delivered, choose how the guest paid, and confirm.
+- [ ] **Sales report** (`/staff/report`, login `staff`): press **Today**. The orders you just placed are there: on the TV or by phone/WhatsApp under "How the orders came in", the
+      dishes under "What sold", the delivered one paid the way you chose at the door. Switch to **ID**, try **Last 7 days**, and open **Download (CSV)** in Excel.
 - [ ] **Request Service** (towels, extra pillow…) and a **Wake-up call**: they appear on the **staff page** (login `staff`); press Done.
 - [ ] **Airport transfer** from the TV: it appears on the staff page with its date, time and people.
 - [ ] **Front desk** (`/staff/rooms`): check a guest in to room 0516 with another name and Bahasa Indonesia. Within a minute the TV greets the
@@ -117,7 +119,7 @@ Guest TVs get an APK built with the hotel's own key (README, "Signing key").
     python3 -m playwright install chromium
     npm test
 
-26 steps, about 1,070 checks, in a headless browser and against the real server code. Set `ANDROID_JAR=<Android SDK>/platforms/android-35/android.jar`
+32 steps, about 1,460 checks, in a headless browser and against the real server code. Set `ANDROID_JAR=<Android SDK>/platforms/android-35/android.jar`
 to also compile the Java shell. Screenshots go to your temp folder (`lamora-shots`). `npm test` rebuilds the test copy of the page, so git may
 show `app/src/main/assets/index.html` as changed afterwards; that is expected.
 

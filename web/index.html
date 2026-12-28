@@ -140,15 +140,15 @@ const C={
  sample:['menu','prices','transfer','facts'],   /* remove an entry once you have entered the real values */
  hotel:{name:'LAMORA SAGAN',city:'Yogyakarta',ig:'@lamorasagan',web:'lamorasagan-yogyakarta.com',logo:'',ssid:'Lamora Sagan Yogyakarta',pass:'',portal:{user:'lamorasagan',pass:'lamora25',login:''},wa:'6281200000000',orderWa:'',reqWa:'',deptWa:{},tel:'(0274) 000-0000',ext:'0',addr:'Jl. Laksda Adisucipto, Sagan, Yogyakarta 55281, Indonesia',tz:'Asia/Jakarta',emergency:'112',hospital:'RS Bethesda',reviewUrl:''},
  guest:{sal:'',name:'',room:'0000',type:'',smoke:'',msg:'It’s our pleasure to welcome you to our hotel. We will do everything in our power to make your stay most convenient and enjoyable.'},
- /* [label, android package, optional TV input id]. A tile with neither is hidden. Live TV ('@live') opens the TV's own Live TV app: the system channel list first, then the packages listed (comma separated); hidden if the TV has none. */
+ /* [label, android package, optional TV input id]. A tile with neither is hidden. With a hotel server, staff keep this list on /staff/content (this one is then the fallback). Live TV ('@live') opens the TV's own Live TV app: the system channel list first, then the packages listed (comma separated); hidden if the TV has none. */
  apps:[['Live TV','com.android.tv,com.google.android.tv','@live'],['Spotify','com.spotify.tv.android',''],['Prime Video','com.amazon.amazonvideo.livingroom',''],['Netflix','com.netflix.ninja',''],['YouTube','com.google.android.youtube.tv','']],
  wx:[],   /* weather rows [['Now','☀️',31],…]: filled from the hotel server (/weather); hidden while empty */
  out:[],   /* menu items the kitchen has marked sold out (from the hotel server /soldout) */
  tr:null,   /* next train departures and arrivals per station: filled from the hotel server (/trains); hidden while empty */
  fl:[],   /* departures [['Garuda','GA 207','Jakarta','15:30','On time'],…]: filled from the hotel server (/flights); hidden while empty */
- /* [title, text, department, request title or '@transfer'] */
+ /* [title, text, department, request title or '@transfer' | '@late' | '@upgrade'] */
  promo:[['Jogja Heritage Breakfast','Buffet '+F.breakfast+' · Restaurant Sagan','Food & drink','Breakfast booking'],['Alaya Spa','Relax with a treatment by appointment','Front desk','Spa booking']],
- promoEve:[['Late check-out','Stay a little longer. Ask for a later check-out.','Front desk','Late check-out'],['Airport & station transfer','Book your ride to the airport or a train station.','Transport','@transfer']],   /* shown the day before departure (--es depart YYYY-MM-DD) */
+ promoEve:[['Late check-out','Stay a little longer. Ask for a later check-out.','Front desk','@late'],['Airport & station transfer','Book your ride to the airport or a train station.','Transport','@transfer']],   /* shown the day before departure (--es depart YYYY-MM-DD) */
  idle:{home:120000,ss:600000},
  /* menuSrc 'server' (recommended): the menu, pictures and prices come from the hotel server, where F&B staff edit them on /staff/menu; the list below is then ignored. 'page': the list below is the menu (no server, WhatsApp ordering). */
  menuSrc:'server',
@@ -160,12 +160,15 @@ const C={
  kitchen:{open:'06:30',close:'22:30'},eta:'30–40 minutes',
  /* CONFIRMED: service charge 10% of the price; tax 10% of (price + service charge) = 11% of the price; total = 121% of the price. [label, rate, applies to the running total (1) or to the subtotal (0)] */
  charges:[['Service charge',0.10,0],['Tax',0.10,1]],
- /* [id, label, group]  group 'room' = paid at the room / on the bill, 'online' = paid with the phone */
+ /* [id, label, group]  group 'room' = paid at the room / on the bill, 'online' = paid with the phone. Staff can rename, reorder and hide them on /staff/content. */
  pay:[['cash','Cash','room'],['credit','Credit card','room'],['debit','Debit card','room'],['bill','Charge to room','room'],['qris','QRIS','online'],['ovo','OVO','online'],['shopeepay','ShopeePay','online'],['gopay','GoPay','online'],['dana','DANA','online']],
+ /* late check-out and room upgrades {co:'12:00', late:[['14:00',150000],…], upg:[['Deluxe Suite','text',500000 a night],…]}: only from the hotel server (/staff/content), because the front desk confirms each one */
+ up:null,
  transfer:[['YIA Airport',350000],['Adisutjipto Airport (JOG)',150000],['Tugu Railway Station',90000],['Lempuyangan Railway Station',90000]],
- /* [guest category, icon, title, text, department, optional '@transfer'] */
+ /* [guest category, icon, title, text, department, optional '@transfer'|'@wake'|'@late'|'@upgrade', optional price]. Staff keep these on /staff/content once they start (then these are the fallback).
+    '@late' and '@upgrade' open the late check-out and room upgrade offers when staff keep them on /staff/content; without them the tile sends a plain request. */
  rcat:['All','Room','Repairs','Food & drink','Front desk','Transport','Safety'],
- req:[['Room','🧺','Change linen','Fresh bed linen, please.','Housekeeping'],['Room','🛁','Clean bathroom','Request a bathroom clean.','Housekeeping'],['Repairs','❄️','AC not cold','The air conditioner is not cooling.','Engineering'],['Repairs','💡','Light bulb out','A lamp is not working.','Engineering'],['Repairs','🚰','Leaking tap','Please repair the tap.','Engineering'],['Repairs','📶','Weak Wi-Fi','Signal is weak in the room.','Engineering'],['Food & drink','🧊','Extra ice','Bring ice to the room.','FnB'],['Front desk','⏰','Wake-up call','Set a wake-up call for the morning.','Front desk','@wake'],['Front desk','🕐','Late check-out','Ask for a later check-out. Charges may apply.','Front desk'],['Front desk','🧳','Check-out request','Ask the front desk to prepare your bill.','Front desk'],['Transport','🚕','Airport & station transfer','Book a ride to the airport or a train station.','Concierge','@transfer'],['Transport','🚐','City shuttle','Request the hotel shuttle.','Shuttle'],['Safety','🔑','Key card issue','The door key is not working.','Security']],
+ req:[['Room','🧺','Change linen','Fresh bed linen, please.','Housekeeping'],['Room','🛁','Clean bathroom','Request a bathroom clean.','Housekeeping'],['Repairs','❄️','AC not cold','The air conditioner is not cooling.','Engineering'],['Repairs','💡','Light bulb out','A lamp is not working.','Engineering'],['Repairs','🚰','Leaking tap','Please repair the tap.','Engineering'],['Repairs','📶','Weak Wi-Fi','Signal is weak in the room.','Engineering'],['Food & drink','🧊','Extra ice','Bring ice to the room.','FnB'],['Front desk','⏰','Wake-up call','Set a wake-up call for the morning.','Front desk','@wake'],['Front desk','🕐','Late check-out','Ask for a later check-out. Charges may apply.','Front desk','@late'],['Front desk','🛏️','Room upgrade','Ask for a bigger or better room.','Front desk','@upgrade'],['Front desk','🧳','Check-out request','Ask the front desk to prepare your bill.','Front desk'],['Transport','🚕','Airport & station transfer','Book a ride to the airport or a train station.','Concierge','@transfer'],['Transport','🚐','City shuttle','Request the hotel shuttle.','Shuttle'],['Safety','🔑','Key card issue','The door key is not working.','Security']],
  /* [tab, [[title, text, optional 1 = show a map QR]]]; {ext} {emg} {hospital} are filled from the settings above */
  tabs:[['Hotel Facility',[['Meeting Room A','Classroom 36 · U-shape 30 · Board 20 · 72 sqm'],['Meeting Room B','Classroom 48 · Theatre 70 · 96 sqm'],['Ballroom','Banquet 200 · Theatre 300 · 320 sqm'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Rooms Facility',[['In-room dining','Dial {ext} or use Room Service on this TV'],['Wi-Fi','Complimentary for all rooms and guests. Scan the QR code in the Wi-Fi screen.'],['Safe','Inside the wardrobe'],['Minibar','Prices are under Room Service › Minibar']]],['Emergency Procedure',[['Fire','Leave by the nearest stairs; do not use lifts.'],['Medical','Dial {ext} for the front desk.'],['Emergency number','{emg} · National emergency number'],['Nearest hospital','{hospital}'],['Assembly point','Front car park.']]],['Health & Wellness',[['Alaya Spa','By appointment'],['Swimming Pool',F.poolAt+' · '+F.pool]]],['Discover Yogyakarta',[['Malioboro Street','10 min by car',1],['Kraton Palace','12 min by car',1],['Prambanan Temple','30 min by car',1],['Borobudur Temple','60 min by car',1]]],['Getting Around',[['Yogyakarta Tugu Station','Also called Yogyakarta Station (YK). Most executive and business trains, such as Argo Lawu, Taksaka and Bima, and the airport train to YIA. Next to Malioboro.',1],['Lempuyangan Station','Station code LPN. Most economy trains and the Commuter Line to Solo. About 1.5 km from Tugu.',1],['Your train ticket','The ticket names your station: Tugu (YK) or Lempuyangan (LPN). Tickets and timetables: KAI Access app. We can book a transfer for you.'],['Yogyakarta International Airport (YIA)','Airport train from Tugu: about 35–45 minutes. Timetable: KA Bandara YIA or the KAI Access app. Or book our airport transfer.',1]]]]
 };
@@ -191,7 +194,7 @@ const ID={'Home':'Beranda','Notifications':'Notifikasi','Settings':'Pengaturan',
 'Order received':'Pesanan diterima','Your order is confirmed.':'Pesanan Anda sudah dikonfirmasi.','Your order was cancelled':'Pesanan Anda dibatalkan',
 'The kitchen is closed':'Dapur sudah tutup','An item is sold out':'Ada menu yang habis','We could not reach you':'Kami tidak dapat menghubungi Anda','Duplicate order':'Pesanan ganda','Booking received':'Pemesanan diterima','Reference':'Referensi','Estimated delivery':'Perkiraan pengantaran','Reception will reply on WhatsApp.':'Resepsionis akan membalas lewat WhatsApp.','Our team has received your order.':'Tim kami sudah menerima pesanan Anda.','Demo: nothing was sent.':'Demo: tidak ada yang terkirim.','Thank you. Watch WhatsApp for our reply.':'Terima kasih. Pantau WhatsApp untuk balasan kami.',
 'Pay with':'Bayar dengan','Open any banking or e-wallet app on your phone and scan this code.':'Buka aplikasi bank atau dompet digital di ponsel Anda dan pindai kode ini.','Order':'Pesanan','Waiting for payment…':'Menunggu pembayaran…','Payment received. Thank you!':'Pembayaran diterima. Terima kasih!','Payment failed or expired. Please order again or ask our team.':'Pembayaran gagal atau kedaluwarsa. Silakan pesan lagi atau hubungi tim kami.','Demo only: this code is not a real payment.':'Hanya demo: kode ini bukan pembayaran sungguhan.','We could not create the QR code. Our team will help you pay.':'Kode QR tidak dapat dibuat. Tim kami akan membantu pembayaran Anda.',
-'Requests sent':'Permintaan terkirim','Request sent':'Permintaan terkirim','Request sent (demo)':'Permintaan terkirim (demo)','You already requested this. Please wait a minute.':'Anda sudah mengajukan ini. Mohon tunggu semenit.','Book':'Pesan','PROMOTION':'PROMOSI','Welcome':'Selamat datang','Rate your stay':'Nilai menginap Anda','How was your stay so far?':'Bagaimana menginap Anda sejauh ini?','Thank you!':'Terima kasih!','Scan to tell others about your stay.':'Pindai untuk menceritakan pengalaman Anda.','We value your feedback.':'Kami menghargai masukan Anda.',
+'Requests sent':'Permintaan terkirim','Request sent':'Permintaan terkirim','Price':'Harga','Send request':'Kirim permintaan','Please call the front desk. Extension':'Silakan hubungi resepsionis. Ekstensi','Request sent (demo)':'Permintaan terkirim (demo)','You already requested this. Please wait a minute.':'Anda sudah mengajukan ini. Mohon tunggu semenit.','Book':'Pesan','PROMOTION':'PROMOSI','Welcome':'Selamat datang','Rate your stay':'Nilai menginap Anda','How was your stay so far?':'Bagaimana menginap Anda sejauh ini?','Thank you!':'Terima kasih!','Scan to tell others about your stay.':'Pindai untuk menceritakan pengalaman Anda.','We value your feedback.':'Kami menghargai masukan Anda.',
 'Airport transfer':'Antar-jemput bandara','To':'Tujuan','Day':'Hari','Today':'Hari ini','Tomorrow':'Besok','Pickup time':'Waktu penjemputan','Passengers':'Penumpang',
 'Theme':'Tema','Auto':'Otomatis','Light':'Terang','Dark':'Gelap','Language':'Bahasa',
 'Activate Do Not Disturb':'Aktifkan Jangan Ganggu','Hold → on your remote to activate, or press OK three times.':'Tahan → pada remote untuk mengaktifkan, atau tekan OK tiga kali.','Hold →':'Tahan →','Do Not Disturb is on':'Jangan Ganggu aktif','Turn off':'Matikan','Do Not Disturb is off':'Jangan Ganggu nonaktif',
@@ -209,6 +212,13 @@ const ID={'Home':'Beranda','Notifications':'Notifikasi','Settings':'Pengaturan',
 'My orders':'Pesanan saya','Track my order':'Pantau pesanan saya','You have not ordered anything yet.':'Anda belum memesan apa pun.','Could not load. Please try again.':'Tidak dapat memuat. Silakan coba lagi.','Loading…':'Memuat…',
 'Received':'Diterima','Being prepared':'Sedang disiapkan','Arriving about':'Tiba sekitar pukul','Your order will take a little longer.':'Pesanan Anda butuh sedikit lebih lama.','On its way to your room':'Dalam perjalanan ke kamar Anda','Delivered':'Terkirim','Cancelled':'Dibatalkan','Confirmed':'Dikonfirmasi','Your driver is on the way':'Sopir Anda dalam perjalanan','Completed':'Selesai','Being handled':'Sedang ditangani','Done':'Selesai',
 'Your order is being prepared':'Pesanan Anda sedang disiapkan','Your order is on its way':'Pesanan Anda dalam perjalanan','Your order has been delivered':'Pesanan Anda telah diantar','Your order was cancelled. Please contact us':'Pesanan Anda dibatalkan. Silakan hubungi kami','Your transfer is confirmed':'Transfer Anda dikonfirmasi','Your transfer is completed':'Transfer Anda selesai','Your transfer was cancelled. Please contact us':'Transfer Anda dibatalkan. Silakan hubungi kami',
+'Room upgrade':'Upgrade kamar','Ask for a bigger or better room.':'Minta kamar yang lebih besar atau lebih baik.','Check-out is at':'Check-out pukul','Stay in your room until':'Tetap di kamar hingga pukul','Ask for late check-out':'Minta check-out lebih lambat',
+'Choose a room':'Pilih kamar','a night':'per malam','night':'malam','nights':'malam','until':'hingga','Ask for this upgrade':'Minta upgrade ini','Request':'Permintaan',
+'The front desk confirms it on this TV. Only then is it added to your room bill.':'Resepsionis mengonfirmasinya di TV ini. Baru setelah itu biayanya masuk ke tagihan kamar Anda.',
+'Waiting for the front desk':'Menunggu resepsionis','Not possible':'Tidak dapat dipenuhi','Your late check-out is confirmed.':'Check-out lebih lambat Anda sudah dikonfirmasi.','Your room upgrade is confirmed.':'Upgrade kamar Anda sudah dikonfirmasi.',
+'The front desk could not confirm your request':'Resepsionis tidak dapat mengonfirmasi permintaan Anda','You have already asked for this during your stay.':'Anda sudah memintanya selama menginap ini.',
+'To change it, please call the front desk. Extension':'Untuk mengubahnya, silakan hubungi resepsionis. Ekstensi','Your stay ends today. Please ask the front desk.':'Masa menginap Anda berakhir hari ini. Silakan tanyakan ke resepsionis.',
+'This offer has changed. Please look again.':'Penawaran ini sudah berubah. Silakan lihat lagi.','No later time is left today. Please ask the front desk.':'Tidak ada waktu lebih lambat lagi hari ini. Silakan tanyakan ke resepsionis.',
 'The hotel system is not reachable right now. You can send this order on WhatsApp instead.':'Sistem hotel sedang tidak dapat dihubungi. Anda dapat mengirim pesanan ini melalui WhatsApp.','The hotel system is not reachable right now. You can send this request on WhatsApp instead.':'Sistem hotel sedang tidak dapat dihubungi. Anda dapat mengirim permintaan ini melalui WhatsApp.','Non-Smoking':'Bebas Rokok','Smoking':'Boleh Merokok',[DEFMSG]:'Dengan senang hati kami menyambut Anda di hotel kami. Kami akan melakukan yang terbaik agar masa menginap Anda nyaman dan menyenangkan.','Loading the menu…':'Memuat menu…','The menu could not be loaded. Trying again…':'Menu tidak dapat dimuat. Mencoba lagi…','Nothing in this category yet.':'Belum ada menu di kategori ini.','Removed from the menu':'Dihapus dari menu','Malioboro Street':'Jalan Malioboro','Kraton Palace':'Keraton','Prambanan Temple':'Candi Prambanan','Borobudur Temple':'Candi Borobudur','10 min by car':'10 menit naik mobil','12 min by car':'12 menit naik mobil','30 min by car':'30 menit naik mobil','60 min by car':'60 menit naik mobil'};
 const t=s=>(S.lang=='id'&&ID[s])||(window.__i18n&&S.lang=='id'&&/[a-z]/i.test(s)&&window.__i18n.push(s),s);
 const T2=s=>esc(t(s));
@@ -296,8 +306,10 @@ function rs(){
 }
 const pendTxt=()=>t('Requests sent')+': '+S.pend;
 function rq(){
+ if(!C.rcat.includes(S.qc))S.qc='All';
+ S.rl=C.req;   /* the tiles point into this list, so a list that changes while a dialog is open cannot send the wrong request */
  const L=C.req.map((r,i)=>[r,i]).filter(x=>S.qc=='All'||x[0][0]==S.qc);
- $('#rq').innerHTML=hd('service','Request Service',`<span class="chip" id="pend">${esc(pendTxt())}</span>`)+chips(C.rcat,S.qc,'qc')+`<div class="row">${L.map(([r,i])=>`<button class="card g rq" data-f data-req="${i}"><b>${r[1]} ${T2(r[2])}</b><p>${T2(r[3])}</p><span class="chip dep">${T2(r[0])}</span></button>`).join('')}</div>`;
+ $('#rq').innerHTML=hd('service','Request Service',`<span class="chip" id="pend">${esc(pendTxt())}</span>`)+chips(C.rcat,S.qc,'qc')+(L.length?'':`<p class="mu">${esc(t('Please call the front desk. Extension')+' '+C.hotel.ext)}</p>`)+`<div class="row">${L.map(([r,i])=>`<button class="card g rq" data-f data-req="${i}"><b>${esc(r[1])} ${T2(r[2])}</b><p>${T2(r[3])}</p><span class="chip dep">${T2(r[0])}${r[6]?' · '+fmt(r[6]):''}</span></button>`).join('')}</div>`;
 }
 /* ---------------- Hotel Info ---------------- */
 const TS=[['Tugu','Tugu'],['Lempuyangan','Lempuyangan']];
@@ -314,9 +326,9 @@ const SCR={rs,rq,in:inf};
 function show(id){S.scr=id;if(id=='in')trainsLoad();if(id=='rs'){soldLoad();menuLoad()}$$('.scr').forEach(s=>s.classList.toggle('on',s.id==id));SCR[id]&&SCR[id]()}
 
 /* ---------------- dialogs ---------------- */
-function modal(html,id){if(!S.modal)S.prev=document.activeElement;S.modal=id;$('#box').className=id=='o'||id=='tr'?'box wide':'box';$('#box').innerHTML=html;$('#box').scrollTop=0;$('#m').style.display='flex';const f=$('#box [data-f]');f&&f.focus()}
+function modal(html,id){if(!S.modal)S.prev=document.activeElement;S.modal=id;$('#box').className=id=='o'||id=='tr'||id=='ug'?'box wide':'box';$('#box').innerHTML=html;$('#box').scrollTop=0;$('#m').style.display='flex';const f=$('#box [data-f]');f&&f.focus()}
 /* after a dialog closes, focus goes back to where it was; if that element was re-rendered, to the first item on screen */
-function closeM(){if(S.modal=='tr'||S.modal=='w2')S.tr=null;if(PTR&&!S.tr){C.transfer=PTR;PTR=null}if(S.modal=='wk')S.wk=null;$('#m').style.display='none';S.modal=null;hold(false);if(PM){const r=PM;PM=null;applyMenu(r)}const cc=$('[data-cart]');if(cc)cc.innerHTML=cartTxt();const p=S.prev&&document.contains(S.prev)?S.prev:($('.scr.on [data-f]')||$('#dock [data-f]'));p&&p.focus()}
+function closeM(){if(S.modal=='tr'||S.modal=='w2')S.tr=null;if(PTR&&!S.tr){C.transfer=PTR;PTR=null}if(PPY&&!S.tr){setPay(PPY);PPY=null}if(S.modal=='wk')S.wk=null;if(S.modal=='up'||S.modal=='ug')S.up=null;$('#m').style.display='none';S.modal=null;hold(false);if(PM){const r=PM;PM=null;applyMenu(r)}const cc=$('[data-cart]');if(cc)cc.innerHTML=cartTxt();const p=S.prev&&document.contains(S.prev)?S.prev:($('.scr.on [data-f]')||$('#dock [data-f]'));p&&p.focus()}
 const back=()=>{if(S.modal)closeM();else if(S.scr!='home')show('home')};
 const pmo=id=>C.pay.find(p=>p[0]==id)||C.pay[0];
 const pnote=(p,kind)=>p[2]=='online'?(WAMODE()?t('Our team will send you a payment link on WhatsApp.'):t('A QR code appears next. Scan it with your phone to pay.')):p[0]=='cash'?t(kind=='tr'?'Pay in cash to the driver.':'Pay in cash when your order arrives.'):p[0]=='bill'?t('Added to your room bill and settled at check-out.'):t(kind=='tr'?'Pay by card at the front desk before pickup.':'Pay with the card machine our team brings to your room.');
@@ -391,19 +403,22 @@ function bookTr(){
 /* ---------------- requests ---------------- */
 const pendUpd=()=>{const p=$('#pend');if(p)p.textContent=pendTxt()};
 function request(r){
+ if(!r)return;
  if(r[5]=='@transfer'){transferDlg();return}
  if(r[5]=='@wake'){wakeDlg();return}
+ if(r[5]=='@late'||r[5]=='@upgrade'){upDlg(r[5].slice(1),r);return}
+ if(r[6]){S.rp=r;modal(`<h3>${esc(r[1])} ${T2(r[2])}</h3><p>${T2(r[3])}</p><div class="li"><b>${T2('Price')}</b><b>${fmt(r[6])}</b></div><button class="btn" data-f data-rqgo>${T2('Send request')} · ${fmt(r[6])}</button>${X()}`,'rqp');return}   /* a request with a price is confirmed first */
  askReq(r[2],r[4],r[3])}
-function askReq(title,dept,text,key){
+function askReq(title,dept,text,key,price){
  const now=Date.now(),kk=key||title;
  if(S.rqAt[kk]&&now-S.rqAt[kk]<60000){toast(t('You already requested this. Please wait a minute.'));return}
- const o={id:rid('r'),type:'request',room:C.guest.room,guest:C.guest.name,title,dept,text},ok=()=>{S.rqAt[kk]=Date.now();S.pend++;pendUpd()};
+ const o={id:rid('r'),type:'request',room:C.guest.room,guest:C.guest.name,title,dept,text,...(price?{price}:{})},ok=()=>{S.rqAt[kk]=Date.now();S.pend++;pendUpd()};
  const wa=()=>{const n=reqNum(dept);if(!n)return false;
-  waDlg(`Request, Room ${o.room}${guestTxt()}\n${title}\n${text}\nDept: ${dept}\nRef ${o.id.toUpperCase()}`,n,()=>closeM(),()=>{ok();closeM();toast(t('Thank you. Watch WhatsApp for our reply.'))},'Cancel',API?'The hotel system is not reachable right now. You can send this request on WhatsApp instead.':'');return true};
+  waDlg(`Request, Room ${o.room}${guestTxt()}\n${title}\n${text}${price?'\nPrice '+fmt(price):''}\nDept: ${dept}\nRef ${o.id.toUpperCase()}`,n,()=>closeM(),()=>{ok();closeM();toast(t('Thank you. Watch WhatsApp for our reply.'))},'Cancel',API?'The hotel system is not reachable right now. You can send this request on WhatsApp instead.':'');return true};
  if(API){S.rqAt[kk]=now;api('/requests','POST',o).then(()=>{S.pend++;pendUpd();toast(t('Request sent')+' · '+t(dept))},e=>{delete S.rqAt[kk];if(SRVDOWN(e)&&wa())return;toast(t('Could not send. Please try again or dial')+' '+C.hotel.ext)});return}
  if(wa())return;
  ok();toast(t('Request sent (demo)'))}
-function promo(i){const p=S.pl[i];if(!p)return;if(p[3]=='@transfer')transferDlg();else askReq(p[3],p[2],p[1])}
+function promo(i){const p=S.pl[i];if(!p)return;if(p[3]=='@transfer')transferDlg();else if(p[3]=='@late'||p[3]=='@upgrade')upDlg(p[3].slice(1),[0,0,UPK[p[3].slice(1)],p[1],p[2]]);else askReq(p[3],p[2],p[1])}
 
 /* ---------------- wake-up call ---------------- */
 function wakeDlg(){
@@ -420,8 +435,49 @@ function wakeGo(a,v){
  const day=S.wk.day,dt=new Date(hdate(day)+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
  closeM();askReq('Wake-up call','Front desk',hh(v)+' · '+(day?'tomorrow':'today')+', '+dt,'wake'+day+v)}
 
+/* ---------------- late check-out and room upgrade: staff set the offers and prices on /staff/content, the front desk confirms each one on /staff/rooms,
+   and only then is it on the room bill. Without offers on the server the tile sends a plain request, as before. ---------------- */
+const UPK={late:'Late check-out',upgrade:'Room upgrade'},UPN='The front desk confirms it on this TV. Only then is it added to your room bill.';
+const upLbl=u=>S.lang=='id'&&u.labelId?u.labelId:u.label;
+const upDay=()=>{const d=hdate(0);return DEP&&DEP>=d?DEP:hh(hm())>=C.up.co?hdate(1):d};   /* the check-out day: the departure date, else today, or tomorrow once today's check-out time has passed (the server decides the same way) */
+const upNights=()=>{const d=hdate(0);return!DEP?1:DEP<=d?0:Math.min(30,Math.round((Date.parse(DEP)-Date.parse(d))/864e5))};   /* nights left to upgrade; tonight only when the departure date is not known */
+function upDlg(k,r,f){
+ const L=API&&C.up&&(k=='late'?C.up.late:C.up.upg);
+ if(!L||!L.length){if(r)askReq(r[2],r[4],r[3]);return}   /* nothing offered on the server: a plain request to the front desk */
+ const had=MY&&Array.isArray(MY.upsells)&&MY.upsells.find(u=>u&&u.kind==k&&u.status!='declined');
+ if(had){upSeen(had);return}
+ if(!S.up||S.up.k!=k)S.up={k,i:0,id:0,r};
+ const s=S.up,rm=` · ${T2('Room')} ${esc(C.guest.room)}`;if(s.i>=L.length)s.i=0;
+ if(k=='late'){
+  const day=upDay(),T=L.filter(x=>day!=hdate(0)||x[0]>hh(hm()));   /* on the day itself, only the times still to come */
+  if(!T.length){modal(`<h3>${ic('sun')} ${T2('Late check-out')}${rm}</h3><p>${T2('No later time is left today. Please ask the front desk.')}</p>${X()}`,'up');return}
+  if(!T.includes(L[s.i]))s.i=L.indexOf(T[0]);
+  modal(`<h3>${ic('sun')} ${T2('Late check-out')}${rm}</h3><p>${T2('Check-out is at')} ${esc(C.up.co)} · ${myDay(day,1)}. ${T2('Stay in your room until')}:</p><div class="pm">${T.map(x=>{const i=L.indexOf(x);return`<button class="chip${i==s.i?' on':''}" data-f data-up="${i}">${esc(x[0])} · ${fmt(x[1])}</button>`}).join('')}</div><p class="mu">${T2(UPN)}</p><button class="btn" data-f data-upgo>${T2('Ask for late check-out')} · ${fmt(L[s.i][1])}</button>${X()}`,'up')}
+ else{
+  const n=upNights(),x=L[s.i];
+  if(!n){modal(`<h3>${ic('key')} ${T2('Room upgrade')}${rm}</h3><p>${T2('Your stay ends today. Please ask the front desk.')}</p>${X()}`,'up');return}
+  modal(`<h3>${ic('key')} ${T2('Room upgrade')}${rm}</h3><div class="cols"><div><div class="pg">${T2('Choose a room')}</div><div class="pm">${L.map((y,i)=>`<button class="chip${i==s.i?' on':''}" data-f data-up="${i}">${T2(y[0])} · ${fmt(y[2])} ${T2('a night')}</button>`).join('')}</div></div><div>${x[1]?`<p>${T2(x[1])}</p>`:''}<div class="li"><span>${n} ${T2(n==1?'night':'nights')} × ${fmt(x[2])}${DEP?` · ${T2('until')} ${myDay(DEP)}`:''}</span><b>${fmt(x[2]*n)}</b></div><p class="mu">${T2(UPN)}</p><button class="btn" data-f data-upgo>${T2('Ask for this upgrade')} · ${fmt(x[2]*n)}</button>${X()}</div></div>`,'ug')}
+ const e=$(f?`#box [data-up="${f}"]`:'#box [data-up].on');e&&e.focus()}
+/* what the guest already asked for during this stay (one of each; the front desk changes it by phone) */
+function upSeen(u){modal(`<h3>${ic(u.kind=='late'?'sun':'key')} ${T2(UPK[u.kind]||'Request sent')}</h3><p>${T2('You have already asked for this during your stay.')}</p><div class="kv"><span>${T2('Reference')}</span><b>${esc(u.id.toUpperCase())}</b><span>${T2('Request')}</span><b>${esc(upLbl(u))}</b><span>${T2('Price')}</span><b>${fmt(u.amount)}</b><span>${T2('Status')}</span><b>${T2(MYL.upsell[u.status]||u.status)}</b></div><p class="mu">${T2('To change it, please call the front desk. Extension')} ${esc(C.hotel.ext)}</p>${X()}<button class="btn" data-f data-myo>${T2('My orders')}</button>`,'ok')}
+async function upSend(){
+ const s=S.up,L=s&&C.up&&(s.k=='late'?C.up.late:C.up.upg),x=L&&L[s.i];if(!x)return;
+ if(S.busy){toast(t('Sending…'));return}
+ const bt=$('#box [data-upgo]'),bl=bt&&bt.textContent;S.busy=1;if(bt)bt.textContent=t('Sending…');
+ const o={id:s.id||(s.id=rid('u')),kind:s.k,room:C.guest.room,guest:C.guest.name,...(s.k=='late'?{until:x[0]}:{name:x[0]})};
+ let r;try{r=await api('/upsells','POST',o)}
+ catch(e){S.busy=0;if(bt&&bt.isConnected)bt.textContent=bl;const b=e&&e.b||{};
+  if(b.code=='asked'&&b.upsell){S.up=null;upSeen(b.upsell);return}
+  if(b.code=='gone'){closeM();toast(t('This offer has changed. Please look again.'));C.crev=0;contentLoad();return}   /* staff changed the offers: fetch them again */
+  if(b.code=='ends'){closeM();toast(t('Your stay ends today. Please ask the front desk.'));return}
+  const n=reqNum('Front desk'),w=s.k=='late'?`Late check-out, Room ${o.room}${guestTxt()}\nUntil ${x[0]} on ${upDay()}\nPrice ${fmt(x[1])}`:`Room upgrade, Room ${o.room}${guestTxt()}\nTo: ${x[0]}\nNights: ${upNights()}\nPrice ${fmt(x[2]*upNights())}`;
+  if(SRVDOWN(e)&&n){S.up=null;waDlg(w+`\nRef ${o.id.toUpperCase()}`,n,()=>closeM(),()=>{closeM();toast(t('Thank you. Watch WhatsApp for our reply.'))},'Cancel','The hotel system is not reachable right now. You can send this request on WhatsApp instead.');return}
+  toast(t(b.code=='nostay'?'Please call the front desk. Extension':'Could not send. Please try again or dial')+' '+C.hotel.ext);return}
+ S.busy=0;S.up=null;S.track[r.id]='new';if(MY&&Array.isArray(MY.upsells))MY.upsells.unshift(r);else myLoad();closeM();
+ modal(`<h3>${ic(r.kind=='late'?'sun':'key')} ${T2('Request sent')}</h3><div class="kv"><span>${T2('Reference')}</span><b>${esc(r.id.toUpperCase())}</b><span>${T2('Request')}</span><b>${esc(upLbl(r))}</b><span>${T2('Price')}</span><b>${fmt(r.amount)}</b></div><p class="mu">${T2(UPN)}</p>${X()}<button class="btn" data-f data-myo>${T2('My orders')}</button>`,'ok')}
+
 /* ---------------- my orders: what this room ordered and where it is now ---------------- */
-const MYL={food:{new:'Received',preparing:'Being prepared',ready:'On its way to your room',delivered:'Delivered',cancelled:'Cancelled'},transfer:{new:'Received',preparing:'Confirmed',ready:'Your driver is on the way',delivered:'Completed',cancelled:'Cancelled'},request:{new:'Received',doing:'Being handled',done:'Done'}};
+const MYL={food:{new:'Received',preparing:'Being prepared',ready:'On its way to your room',delivered:'Delivered',cancelled:'Cancelled'},transfer:{new:'Received',preparing:'Confirmed',ready:'Your driver is on the way',delivered:'Completed',cancelled:'Cancelled'},request:{new:'Received',doing:'Being handled',done:'Done'},upsell:{new:'Waiting for the front desk',confirmed:'Confirmed',declined:'Not possible'}};
 const MYT={food:{preparing:'Your order is being prepared',ready:'Your order is on its way',delivered:'Your order has been delivered',cancelled:'Your order was cancelled. Please contact us'},transfer:{preparing:'Your transfer is confirmed',ready:'Your driver is on the way',delivered:'Your transfer is completed',cancelled:'Your transfer was cancelled. Please contact us'}};
 const myDay=(d,wd)=>d?new Date(d+'T00:00:00Z').toLocaleDateString(S.lang=='id'?'id-ID':'en-GB',Object.assign(wd?{weekday:'short'}:{},{day:'numeric',month:'short',timeZone:'UTC'})):'';
 const myTime=at=>{const d=new Date(at),day=mkf('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d);return(day==hdate(0)?'':myDay(day)+' ')+mkf('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d)};
@@ -435,14 +491,18 @@ async function myLoad(){if(!API)return null;
    const m=p&&p!==o.status&&MYT[o.type]&&MYT[o.type][o.status];
    if(m)toast(o.status=='cancelled'&&o.reason?t('Your order was cancelled')+': '+t(o.reason):t(m)+'.'+eta,7000);   /* the order taker's reason, when there is one */
    else if(p&&eta)toast(t(pd&&d>pd?'Your order will take a little longer.':'Your order is confirmed.')+eta,7000)}   /* the order taker confirmed it, or the time moved */
+  for(const u of Array.isArray(r.upsells)?r.upsells:[]){if(!u||typeof u.id!='string')continue;if(Date.now()-Date.parse(u.at)>864e5){delete S.track[u.id];continue}   /* late check-out and upgrades: the front desk's answer */
+   const p=S.track[u.id];S.track[u.id]=u.status;
+   if(p&&p!==u.status)toast(u.status=='confirmed'?t(u.kind=='late'?'Your late check-out is confirmed.':'Your room upgrade is confirmed.'):t('The front desk could not confirm your request')+(u.reason?': '+t(u.reason):'.'),7000)}
   return r}catch(e){return MY}}
 function myBody(r){
  const its=a=>a.slice(0,3).map(i=>i.qty+'x '+t(i.name)).join(', ')+(a.length>3?' +'+(a.length-3):''),
   wk=q=>{const m=/^(\d\d:\d\d) · (today|tomorrow)\b/.exec(q.text||'');return m?' · '+m[1]+' · '+t(m[2]=='today'?'Today':'Tomorrow').toLowerCase():''},
   pre=o=>o.status=='cancelled'&&o.reason?t(o.reason)+' · ':'',   /* the order taker's reason first, so a long list of dishes cannot push it out of sight */
   rows=r.orders.map(o=>({at:o.at,k:o.type,id:o.id,st:o.status,tt:o.total,due:o.type=='food'&&o.due?o.due:'',l:pre(o)+(o.type=='transfer'?myDay(o.date)+' '+(o.time||'')+' · '+t('Transfer')+' · '+t(o.dest||''):its(o.items||[]))}))
-  .concat(r.requests.map(q=>({at:q.at,k:'request',id:q.id,st:q.status,tt:null,l:t(q.title)+(q.title=='Wake-up call'?wk(q):'')}))).sort((a,b)=>a.at<b.at?1:-1).slice(0,5);
- return rows.length?rows.map(x=>`<div class="li"><div class="lm"><b>${esc(x.id.toUpperCase())}</b> · ${myTime(x.at)}<span class="mu ell">${esc(x.l)}${x.tt!=null?' · '+fmt(x.tt):''}</span></div><b class="st${x.st=='delivered'||x.st=='done'||x.st=='cancelled'?' dn':''}">${T2((MYL[x.k]||{})[x.st]||x.st)}${x.due?`<span class="mu eta">${T2('Arriving about')} ${myClock(x.due)}</span>`:''}</b></div>`).join(''):`<p class="mu">${T2('You have not ordered anything yet.')}</p>`}
+  .concat(r.requests.map(q=>({at:q.at,k:'request',id:q.id,st:q.status,tt:Number.isInteger(q.price)&&q.price>0?q.price:null,l:t(q.title)+(q.title=='Wake-up call'?wk(q):'')})))
+  .concat((Array.isArray(r.upsells)?r.upsells:[]).filter(u=>u&&typeof u.id=='string').map(u=>({at:u.at,k:'upsell',id:u.id,st:u.status,tt:u.amount,l:(u.status=='declined'&&u.reason?t(u.reason)+' · ':'')+upLbl(u)+(u.note?' · '+u.note:'')}))).sort((a,b)=>a.at<b.at?1:-1).slice(0,5);
+ return rows.length?rows.map(x=>`<div class="li"><div class="lm"><b>${esc(x.id.toUpperCase())}</b> · ${myTime(x.at)}<span class="mu ell">${esc(x.l)}${x.tt!=null?' · '+fmt(x.tt):''}</span></div><b class="st${['delivered','done','cancelled','confirmed','declined'].includes(x.st)?' dn':''}">${T2((MYL[x.k]||{})[x.st]||x.st)}${x.due?`<span class="mu eta">${T2('Arriving about')} ${myClock(x.due)}</span>`:''}</b></div>`).join(''):`<p class="mu">${T2('You have not ordered anything yet.')}</p>`}
 let MYG=0;   /* which opening of My orders is refreshing itself: a dialog closed and opened again must not start a second refresh chain */
 async function myDlg(){
  const gen=++MYG;
@@ -490,7 +550,7 @@ const A={
   const rows=[['Room',C.guest.room],['App version',cfg('version')||'(browser)'],['Page build',BUILD],['Server',API?API.replace(/^https?:\/\//,''):'none (demo or WhatsApp)'],['TV token',TOK?'set':'missing'],
    ['Menu',SRV?MST+' · rev '+(C.rev||0)+' · '+C.food.length+' items':'built in'],['Hotel content',C.crev?CST+' · rev '+C.crev:CST],['Heartbeat',HB.ok?'sent '+Math.round((Date.now()-HB.ok)/1000)+' s ago':HB.err||'not sent yet'],
    ['Messages',API?S.fail?'failing':'OK':'no server'],['Guest stay',S.stay?S.stay:'none'],['Page errors',ERR.n+(ERR.last?' · '+ERR.last:'')],['Screen',innerWidth+'×'+innerHeight+' @'+devicePixelRatio],
-   ['WebView',(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||'?'],['Hotel time',hh(hm())],['Language · theme',S.lang+' · '+S.theme]];
+   ['WebView',(navigator.userAgent.match(/Chrome\/([\d.]+)/)||[])[1]||'?'],['HDMI inputs (for an input tile on /staff/content)',(()=>{try{return JSON.parse(Android.inputs()).map(i=>i.label+': '+i.id).join(' · ')||'none'}catch(e){return window.Android?'?':'(browser)'}})()],['Hotel time',hh(hm())],['Language · theme',S.lang+' · '+S.theme]];
   modal(`<h3>${ic('info')} Diagnostics</h3><div class="kv">${rows.map(r=>`<span>${esc(r[0])}</span><b>${esc(r[1])}</b>`).join('')}</div><p class="mu" id="dgr"></p>${API?'<button class="btn" data-f data-diagtest>Test the server</button>':''}${X()}`,'diag')},
  home(){show('home')},rs(){show('rs')},rq(){show('rq')},info(){show('in')},
  sys(){const st=!window.Android||typeof Android.isStaff!='function'||Android.isStaff();
@@ -535,7 +595,10 @@ document.addEventListener('click',e=>{
  else if('wadone' in d)S.wcb.done();
  else if(d.wk){const a=d.wk.split(':');wakeGo(a[0],+a[1])}
     else if('myo' in d)myDlg();
-    else if(d.req!==undefined)request(C.req[+d.req]);
+    else if(d.up!==undefined&&S.up){S.up.i=+d.up;S.up.id=0;upDlg(S.up.k,S.up.r,d.up)}
+    else if('upgo' in d)upSend();
+    else if(d.req!==undefined)request((S.rl||C.req)[+d.req]);
+    else if('rqgo' in d){const r=S.rp;closeM();if(r)askReq(r[2],r[4],r[3],0,r[6])}
  else if(d.promo!==undefined)promo(+d.promo);
  else if('rateopen' in d)rateDlg();
  else if(d.rate)rate(+d.rate);
@@ -634,7 +697,9 @@ async function menuLoad(force){if(!SRV||(!force&&Date.now()-MRT<6e4))return;MRT=
 /* hotel content (name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices): staff edit it on the server (/staff/content).
    The TV asks every 2 minutes (?rev= answers {same:true} when nothing changed).
    Until they start doing so the server answers 404 and the TV keeps the text above. The last good copy is kept on the TV. */
-let CNF=0,PTR=null,CST=API?'loading':'built in';const TR0=C.transfer;
+let CNF=0,PTR=null,PPY=null,CST=API?'loading':'built in';const TR0=C.transfer,REQ0=C.req,RCAT0=C.rcat,APPS0=C.apps,PAY0=C.pay;
+/* payment methods: a method the guest had chosen that is no longer offered falls back to the first one */
+function setPay(L){C.pay=L;if(!L.some(p=>p[0]==S.pay))S.pay=L[0][0]}
 function applyContent(r,fromCache){
  const s=clStr,o=v=>v&&typeof v=='object'?v:{},h=o(r.hotel),H=C.hotel,w=o(r.wifi),wl=o(r.welcome),hr=o(r.hours);
  if(!s(h.name,40))return;
@@ -653,12 +718,24 @@ function applyContent(r,fromCache){
 /* transfer destinations and prices, once staff keep them on the server (it bills the same prices); else the built-in list */
  const L=Array.isArray(r.transfers)?r.transfers.filter(d=>d&&typeof d.dest=='string'&&d.dest&&Number.isInteger(d.price)&&d.price>0).slice(0,12).map(d=>{tr(d.dest,d.destId);return[s(d.dest,60),d.price]}):TR0;
  if(S.tr)PTR=L;else C.transfer=L;   /* a guest is booking a transfer: the new list waits until the dialog closes */
+/* Request Service tiles and their groups, Home tiles, payment methods: staff keep them on the server once they start; else the built-in lists */
+ const RQ=o(r.requests),RI=Array.isArray(RQ.items)&&Array.isArray(RQ.groups)?RQ.items.filter(x=>x&&typeof x.title=='string'&&x.title&&typeof x.group=='string').slice(0,30):null;
+ if(RI){const G=RQ.groups.filter(g=>Array.isArray(g)&&typeof g[0]=='string'&&g[0]).slice(0,10).map(g=>{tr(g[0],g[1]);return s(g[0],40)});
+  C.rcat=['All'].concat(G);C.req=RI.filter(x=>G.includes(x.group)).map(x=>{tr(x.title,x.titleId);tr(x.text,x.textId);return[x.group,s(x.icon,16),s(x.title,60),s(x.text,100),s(x.dept,40),['@wake','@transfer','@late','@upgrade'].includes(x.kind)?x.kind:'',Number.isInteger(x.price)&&x.price>0?x.price:0]})}
+ else{C.rcat=RCAT0;C.req=REQ0}
+ const U=o(r.upsells),UL=Array.isArray(U.late)?U.late.filter(x=>x&&tm.test(x.until||'')&&Number.isInteger(x.price)&&x.price>0).slice(0,6).map(x=>[x.until,x.price]):[],
+  UG=Array.isArray(U.upgrades)?U.upgrades.filter(x=>x&&typeof x.name=='string'&&x.name&&Number.isInteger(x.price)&&x.price>0).slice(0,8).map(x=>{tr(x.name,x.nameId);tr(x.text,x.textId);return[s(x.name,40),s(x.text,100),x.price]}):[];
+ C.up=UL.length||UG.length?{co:tm.test(U.checkout||'')?U.checkout:'12:00',late:UL,upg:UG}:null;   /* late check-out and room upgrades: offered only while staff keep them on the server */
+ C.apps=Array.isArray(r.apps)?r.apps.filter(a=>a&&typeof a.label=='string'&&a.label).slice(0,12).map(a=>[s(a.label,24),s(a.pkg,200),s(a.input,120)]):APPS0;
+ const PY=Array.isArray(r.payments)?r.payments.filter(p=>p&&/^[a-z]{2,12}$/.test(p.method)&&typeof p.label=='string'&&p.label).map(p=>{tr(p.label,p.labelId);return[p.method,s(p.label,30),p.group=='online'?'online':'room']}):PAY0;
+ if(PY.length){if(S.modal=='o'||S.tr)PPY=PY;else{PPY=null;setPay(PY)}}   /* a guest is choosing how to pay: the new list waits until the dialog closes */
  C.crev=r.rev;
  if(!fromCache)cacheSet('content',r);
  $('#brand').textContent=C.hotel.name;
  if(S.modal)return;   /* a dialog is open: the screens behind it are redrawn when the guest next opens them */
  if(S.scr=='home'){const k=$$('#tiles .tile').indexOf(document.activeElement);home();if(k>=0){const n=$$('#tiles .tile')[k];n&&n.focus()}}
  else if(S.scr=='in'){inf();const e=$('#in [data-f]');e&&e.focus()}
+ else if(S.scr=='rq'){const k=$$('#rq [data-f]').indexOf(document.activeElement);rq();const L=$$('#rq [data-f]');if(k>=0){const e=L[Math.min(k,L.length-1)];e&&e.focus()}}
 }
 async function contentLoad(){if(!API)return;
  try{const r=await api('/content'+(C.crev?'?rev='+C.crev:''),'GET');CNF=0;CST='from the server';if(r&&!r.same&&r.hotel)applyContent(r)}
