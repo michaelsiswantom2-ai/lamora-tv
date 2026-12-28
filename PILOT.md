@@ -60,6 +60,7 @@ Xiaomi TV yet.** This checklist is how you find out, on one TV, before you roll 
 ## Day 2: the kitchen tablet
 - [ ] `/staff/kitchen` on the kitchen tablet, logged in as `kitchen`; **Start** tapped, full screen, screen stays on for an hour.
 - [ ] Place an order from the room TV: the tablet sounds within 3 seconds and repeats until START is pressed. Turn the tablet's Wi-Fi off: the red banner and the low tone appear.
+- [ ] Kitchen printer (if the kitchen has one): every step of **KITCHEN-PRINTER.md** done on the real printer, results written down. A cook reads a real ticket from where they stand.
 - [ ] A cook runs one real order through START, READY, DELIVERED; the runner reads the amount to collect. Mark an item **Sold out**: the room TV shows it as sold out within a minute.
 - [ ] Charge-to-room order: delivered; the front desk finds it in `/staff/api/charges.csv` (or, once `data/pms.mjs` exists, the staff page says posted).
 - [ ] Getting Around on the TV shows the next trains for Tugu and Lempuyangan, and they match the KAI Access app.

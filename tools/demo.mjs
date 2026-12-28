@@ -2,6 +2,8 @@
 //   npm run demo                 start (keeps the demo data from last time)
 //   npm run demo -- --reset      start from scratch (new menu, new room tokens, no orders)
 //   npm run demo -- --lan        also reachable from phones and tablets on the same Wi-Fi (random passwords)
+//   npm run demo -- --printer 192.168.1.50   also print each new food order on a real kitchen printer (KITCHEN-PRINTER.md);
+//                                            add --printer-cols 32 for 58 mm paper
 //   other options: --port 8787 (TV page on port+1), --data <folder> (default .demo-data in the project folder)
 // It starts the reference server (server/server.mjs) with demo logins, a sample menu, a sample train timetable and
 // sample departures, makes TV tokens for rooms 0516-0518, serves the TV page, and prints every address.
@@ -23,6 +25,7 @@ const PORT = +opt('--port', 8787), PAGE_PORT = PORT + 1;
 const DATA = path.resolve(opt('--data', path.join(ROOT, '.demo-data')));
 const HOST = LAN ? '0.0.0.0' : '127.0.0.1';
 const ROOMS = ['0516', '0517', '0518'];
+const PRINTER = opt('--printer', ''), PRINTER_COLS = opt('--printer-cols', '');   // a real kitchen printer (server/printer.mjs)
 const TZ_OFFSET_MIN = 420;                                    // Yogyakarta, UTC+7
 
 // ---- logins: easy to type on a laptop that nobody else can reach; random when the demo is open to the network ----
@@ -75,7 +78,8 @@ if (!fs.existsSync(PAGE) || fs.statSync(SRC).mtimeMs > fs.statSync(PAGE).mtimeMs
 
 // ---- start the server ----
 const env = { ...process.env, DATA_DIR: DATA, PORT: String(PORT), HOST, STAFF_PASSWORD: LOGINS.staff, KITCHEN_PASSWORD: LOGINS.kitchen,
-  FNB_PASSWORD: LOGINS.fnb, TZ_OFFSET_MIN: String(TZ_OFFSET_MIN), FLIGHTS_PROVIDER: 'file' };
+  FNB_PASSWORD: LOGINS.fnb, TZ_OFFSET_MIN: String(TZ_OFFSET_MIN), FLIGHTS_PROVIDER: 'file',
+  ...(PRINTER ? { KITCHEN_PRINTER: PRINTER } : {}), ...(PRINTER_COLS ? { KITCHEN_PRINTER_COLS: PRINTER_COLS } : {}) };
 const server = spawn(process.execPath, [path.join(ROOT, 'server/server.mjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
 let serverLog = '';
 server.stdout.on('data', d => { serverLog += d; });
@@ -147,7 +151,8 @@ ${line}
      ...for runners            ${srv}/staff/orders   kitchen    (as the kitchen board: the delivery list only)
    Hotel content (admin)       ${srv}/staff/content  staff      (same as staff)
 
- Data folder: ${DATA}
+${PRINTER ? ` Kitchen printer: ${PRINTER}${PRINTER_COLS ? ` (${PRINTER_COLS} characters per line)` : ''}. New food orders print there.
+` : ''} Data folder: ${DATA}
  Room tokens: ${csvFile}${LAN ? `
  Open to the network: phones and tablets on this Wi-Fi can use the staff addresses above.
  A real TV only accepts https or localhost: connect it with  adb reverse tcp:${PORT} tcp:${PORT}  and use api=${apiForTv}` : ''}
