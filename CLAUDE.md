@@ -56,6 +56,7 @@ server/printer.mjs        kitchen ticket printer: ESC/POS over TCP 9100 (KITCHEN
 server/{staff,kitchen,menu,rooms,content,orders}.html   staff pages (plain HTML/JS, served by the server); orders = order taking + runners
 server/deploy/            Caddyfile (https, staff network range), systemd units, server.env.example, install notes
 server/pms.example.mjs    PowerPro posting hook example (no real adapter yet)
+server/ratings.mjs        guest ratings: an order rated on the TV (o.rating), Rate your stay (db.feedback), why a rating was low (REASONS), kitchen/staff views
 tools/build.mjs           page build + placeholder guard + build stamp
 tools/demo.mjs, tools/tv.mjs    laptop demo; one-command TV install/link/open (cross-platform, Node only)
 provision.sh, tools/*.sh  provisioning many TVs, check-out sign-out (checkout.sh, signout-worker.sh), check-tv, lockdown, find-live-tv
@@ -119,6 +120,16 @@ README.md  TESTING.md  PILOT.md  server/README.md  server/deploy/README.md  LICE
 - Env: `PORT HOST DATA_DIR STAFF_PASSWORD KITCHEN_PASSWORD FNB_PASSWORD KITCHEN_PRINTER KITCHEN_PRINTER_COLS TZ_OFFSET_MIN REQUIRE_STAY RATE_PER_MIN BACKUP_DAYS MET_UA HOTEL_LAT HOTEL_LON
   FLIGHTS_PROVIDER FLIGHTS_AIRPORT AERODATABOX_KEY POWERPRO_URL POWERPRO_TOKEN TRAINS_MAX_AGE_DAYS` (server/README.md has the full table).
 - Hotel time is UTC+7 (`TZ_OFFSET_MIN=420`).
+- **Guest ratings** (`server/ratings.mjs`): `POST /orders/<id>/rating {stars, reasons?, note?}` rates a delivered food order of this room and stay (kept as `o.rating`;
+  `stars: 0` = "Not now"; set once, 409 after). `POST /feedback` (Rate your stay) takes `reasons`/`note` the same way. 1–3 stars is low: the TV sends the stars at once and
+  the reasons in a second call with the same stars (accepted once). Reason codes are `REASONS.order|stay`, equal to `WHY` in the page (`ratings-test.mjs` checks).
+  `/my` gives delivered food orders `doneAt` and `rated`; the kitchen board gets `ratings` (today + 7 days, no names), the staff state gets `ratings` and `reasons`.
+  Tests: `ratings-test.mjs` (rules + server) and `verify_ratings.py` (TV, kitchen board and staff page in browsers).
+  On the TV (choices not yet confirmed by the owner): "How was your order?" comes by itself 20 minutes after delivery (the newest delivered order, up to 6 hours
+  after, once; never over another dialog or the screensaver; focus on "Not now"); My orders has a Rate button on each delivered order not rated yet. The reasons:
+  order = too long, cold, wrong/missing, taste, portion, price, delivery; stay = cleanliness, noise, bed/AC, bathroom/hot water, Wi-Fi/TV, staff, food, price.
+  The note is typed with the TV's on-screen keyboard (the page's only text field: Backspace there deletes, Esc/remote Back still go back). The kitchen board flags a
+  new low rating until its Guest ratings panel is opened. Not in the sales report yet (a separate PR); `ratingSummary()` is ready for it.
 
 ## Decisions already made (do not reopen without the owner)
 - **Charges:** service 10% of price; tax 10% of (price + service) = 11% of price; **total 121% of price** (35,000 → 42,350).
@@ -182,6 +193,8 @@ the TV app list with its heartbeat version read through the bridge. 37 checks pe
   TV app list, the page reads the laptop demo through `adb reverse`, the D-pad moves focus, and an order reaches the kitchen board. The R8
   release build starts from the app list and reports its version through the bridge. Each Home tile starts its app (37/37 checks on each emulator). Emulator WebViews:
   90 (Android 11), 113 (Android 14). A cold start of the release build took 3–9 s to its first frame on the emulators; measure it on the A32.
+- **Guest ratings** (2026-12-17): the TV asking after delivery, the reasons and note, Not now, My orders, Rate your stay, the kitchen board and the staff page were
+  tested in browsers against the real server at 1366×768 and 960×540, in English and Indonesian. Unverified on the A32: the on-screen keyboard for the note.
 - **Room-service order taking** (`/staff/orders`, 2026-12-04): tested in a browser against the real server at five screen sizes (desk 1366×768 to a
   360×740 phone), in English and Indonesian, with the TV's own WhatsApp message; not yet used by real staff (PILOT.md, Day 2).
 - **Not yet run on a real Xiaomi A32.** Unverified there: memory, focus feel, the Live TV route, the Prime Video and YouTube package names,
@@ -196,7 +209,7 @@ the TV app list with its heartbeat version read through the bridge. 37 checks pe
 - Hotel content editor (`/staff/content`) is built (staff login): name, logo, contacts, Wi-Fi, welcome, hours, promotions, Hotel Info, transfer prices. Still in `CONFIG` only:
   the app tiles, request types, payment methods. The staff pages other than the menu and content editors are English only.
 - Airport transfers on `/staff/orders` (a pasted transfer message is refused there for now).
-- Reasons for ratings of 3 stars or less; wake-up calls pushed into the PBX; a QRIS/e-wallet gateway; a PowerPro posting adapter (only the hook exists).
+- Wake-up calls pushed into the PBX; a QRIS/e-wallet gateway; a PowerPro posting adapter (only the hook exists).
 - targetSdk 34 (fine for sideloading, outdated for Play); there is no lint gate in CI yet.
 - **Needs the hotel:** real WhatsApp numbers and extensions, the logo file, review URL, facility hours, transfer prices, the real menu with
   photos, the staff/kitchen/F&B passwords, `MET_UA` + coordinates, a flights source, the real train timetable, the Wi-Fi gateway brand,

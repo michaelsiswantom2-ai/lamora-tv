@@ -192,6 +192,8 @@ payment method (Cash, Credit card, Debit card, Charge to room, QRIS, OVO, Shopee
 **Airport transfer**: destination, day, pickup time (30-minute steps), passengers, payment; the WhatsApp message has a blank "Flight no." line for the guest to fill in.
 Prices are in `CONFIG.transfer`. **Requests**: 60-second cooldown per request so a repeated press cannot flood the desk.
 **Rate your stay**: 1-5 stars to the server (or WhatsApp); a 4-5 rating also shows a QR for your public review page (`hotel.reviewUrl`).
+**Rating an order**: 20 minutes after a room-service order is delivered the TV asks "How was your order?" once (focus on "Not now"), and My orders has a Rate
+button on each delivered order. 3 stars or less (here and in Rate your stay) asks why: quick reasons to tick and an optional note. The kitchen board and the staff page show them.
 
 **Server API** (details and the working reference implementation in `server/README.md`):
 
@@ -199,6 +201,7 @@ Prices are in `CONFIG.transfer`. **Requests**: 60-second cooldown per request so
 |---|---|
 | `POST /orders` | food: `{id,type:'food',room,guest,items,notes,sub,charges,total,payment,online}`; transfer: `{id,type:'transfer',room,dest,date,time,pax,flight,price,total,payment,online}`. `id` is also the `Idempotency-Key`. Reply `{id}` (+ `{pay:{value}}` for online) |
 | `GET /orders/{id}` | `{payment:"pending"\|"paid"\|"failed"\|"expired"}` polled every 5 s while a QR is on screen |
+| `POST /orders/{id}/rating` | `{stars, reasons?, note?}`: the guest's rating of a delivered food order (0 = "Not now"); set once, 409 after. `POST /feedback` takes `reasons`/`note` the same way |
 | `POST /requests` · `POST /feedback` · `POST /heartbeat` | request / rating / "TV is alive" (once a day, with the app version) |
 | `POST /rooms/{room}/dnd` | `{enabled}`: housekeeping and the PMS can see Do Not Disturb |
 | `GET /rooms/{room}/messages` | `{messages:[{id,text}]}`: shows under Notifications with an unread badge |

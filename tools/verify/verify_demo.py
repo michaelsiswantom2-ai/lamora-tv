@@ -70,6 +70,7 @@ with sync_playwright() as pw:
     pg.screenshot(path=os.path.join(shots, "demo_home.png"))
     pg.evaluate("show('rs')"); pg.wait_for_timeout(1500)
     check("Room Service shows the server's menu", "Tofu Salad" in pg.inner_text("#rs"))
+    pg.evaluate("C.kitchen=null")   # the kitchen hours follow the real clock: an evening run must still be able to order
     pg.evaluate("S.cart={'Tofu Salad':2};ord();document.querySelector('[data-pay=cash]').click();document.querySelector('[data-place]').click()")
     pg.wait_for_timeout(1200)
     k = json.loads(get(B + "/staff/api/kitchen", "kitchen", logins.get("kitchen"))[1])

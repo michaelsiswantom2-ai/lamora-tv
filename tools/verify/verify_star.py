@@ -173,7 +173,7 @@ with sync_playwright() as p:
     pg.evaluate("S.cart={'Tofu Salad':1};S.rc='All'")
     # server-fed Home panels (weather, departures) are only drawn when the feeds have data, and show('home') does not redraw Home: feed it and redraw it
     pg.evaluate("C.wx=[['Now','⛅',29]];C.fl=[['Garuda Indonesia','GA 211','Jakarta','20:15','On time'],['Batik Air','ID 6371','Jakarta','20:45','Delayed']];C.flAp='YIA'")
-    for js in ["home()", "show('home')", "show('rs')", "show('rq')", "show('in')", "A.notif()", "A.wifi()", "A.wa()", "A.dnd()", "A.sys()", "ord()", "transferDlg()", "rateDlg()", "thanks(5)", "confirmDlg('Order received',{id:'x1'},[['Estimated delivery',C.eta]],'Demo: nothing was sent.')", "waDlg('x','628','','')"]:
+    for js in ["home()", "show('home')", "show('rs')", "show('rq')", "show('in')", "A.notif()", "A.wifi()", "A.wa()", "A.dnd()", "A.sys()", "ord()", "transferDlg()", "rateDlg()", "thanks(5)", "ordRateDlg({id:'o1',at:new Date().toISOString(),items:[{qty:1,name:'Tofu Salad'}]},1)", "whyDlg('o',()=>{})", "whyDlg('s',()=>{})", "confirmDlg('Order received',{id:'x1'},[['Estimated delivery',C.eta]],'Demo: nothing was sent.')", "waDlg('x','628','','')"]:
         pg.evaluate("if(S.modal)closeM()"); pg.evaluate(js)
     for i in range(len(pg.evaluate("C.tabs"))):
         pg.evaluate("if(S.modal)closeM();S.tab=%d;show('in')" % i)
@@ -409,8 +409,13 @@ with sync_playwright() as p:
     check("M6 a 5-star rating offers the public review QR", decode(pg, "star_review") == "https://g.page/r/example/review")
     pg.close()
     pg = new()
-    pg.evaluate("rateDlg();document.querySelector('[data-rate=\"3\"]').click()"); pg.wait_for_timeout(100)
-    check("M6 no server: the rating goes out as a WhatsApp message", "Rating 3/5" in text_of(decode(pg, "star_rate_wa")))
+    pg.evaluate("rateDlg();document.querySelector('[data-rate=\"5\"]').click()"); pg.wait_for_timeout(100)
+    check("M6 no server: a good rating goes out as a WhatsApp message at once", "Rating 5/5" in text_of(decode(pg, "star_rate_wa5")) and "Why" not in text_of(decode(pg, "star_rate_wa5")))
+    pg.evaluate("closeM();rateDlg();document.querySelector('[data-rate=\"3\"]').click()"); pg.wait_for_timeout(100)
+    check("M6 no server: 3 stars ask why first (stay reasons, a note, Send)", pg.evaluate("S.modal") == "why" and pg.evaluate("document.querySelectorAll('#box [data-why]').length") == 8 and "What could we do better?" in pg.inner_text("#box"))
+    pg.evaluate("document.querySelector('[data-why=wifi]').click();document.querySelector('[data-why=noise]').click();document.querySelector('#whyn').value='TV keeps freezing';document.querySelector('[data-whygo]').click()"); pg.wait_for_timeout(100)
+    wa = text_of(decode(pg, "star_rate_wa"))
+    check("M6 ...then the WhatsApp message has the rating, the reasons in English for the desk, and the note", "Rating 3/5" in wa and "Why: Noise, Wi-Fi or TV" in wa and "Note: TV keeps freezing" in wa, wa)
     pg.close()
 
     # ============ SECURITY / OPERATIONS X3 X5 ============
@@ -614,11 +619,12 @@ with sync_playwright() as p:
     pg = new(API3, fail=True); pg.evaluate("show('rs')"); pg.evaluate("document.querySelector('[data-myo]').click()"); pg.wait_for_timeout(300)
     check("M5 server unreachable: says it could not load, no stack trace, no stuck 'Loading'", "Could not load" in pg.inner_text("#box") and "Loading" not in pg.inner_text("#box") and not pg.errs, (pg.inner_text("#box"), pg.errs))
     pg.close()
-    many = "window.__my={orders:[" + ",".join("{id:'o%d',at:'2026-11-26T0%d:00:00Z',type:'food',status:'delivered',total:%d,items:[{name:'Tofu Salad',qty:2},{name:'Beef Soup',qty:1},{name:'Fried Rice',qty:3},{name:'Mineral Water',qty:6},{name:'Chocolate Cake',qty:1}]}" % (i, i, 100000 + i) for i in range(1, 8)) + "],requests:[]};"
+    many = "window.__my={orders:[" + ",".join("{id:'o%d',at:'2026-11-26T0%d:00:00Z',type:'food',status:'delivered',doneAt:'2026-11-26T0%d:40:00Z',total:%d,items:[{name:'Tofu Salad',qty:2},{name:'Beef Soup',qty:1},{name:'Fried Rice',qty:3},{name:'Mineral Water',qty:6},{name:'Chocolate Cake',qty:1}]}" % (i, i, i, 100000 + i) for i in range(1, 8)) + "],requests:[]};"
     pg = new(API3, init=many, at=jk_utc(12, 0)); pg.evaluate("show('rs')"); pg.evaluate("document.querySelector('[data-myo]').click()"); pg.wait_for_timeout(250)
     rows = pg.evaluate("[...document.querySelectorAll('#myb .li')].map(e=>e.innerText)")
     check("M8 seven orders: only the five latest are shown, newest first, and they fit the dialog without scrolling", len(rows) == 5 and rows[0].startswith("O7") and rows[4].startswith("O3") and pg.evaluate("(()=>{const b=document.getElementById('box');return b.scrollHeight<=b.clientHeight+1})()"), (len(rows), pg.evaluate("[document.getElementById('box').scrollHeight,document.getElementById('box').clientHeight]")))
     check("M8 ...five items on one order are summarised as the first three and a count, on one line", "2x Tofu Salad, 1x Beef Soup, 3x Fried Rice +2" in rows[0] and pg.evaluate("[...document.querySelectorAll('#myb .li')].every(e=>e.getBoundingClientRect().height<90)"), rows[0])
+    check("M8 ...each delivered order not rated yet has a Rate button under 'Delivered', and the list still fits", pg.evaluate("[...document.querySelectorAll('#myb .li')].map(e=>e.querySelector('.st [data-myr]')?e.querySelector('.st [data-myr]').dataset.myr:'')") == ["o7", "o6", "o5", "o4", "o3"] and pg.evaluate("(()=>{const b=document.getElementById('box');return b.scrollHeight<=b.clientHeight+1})()"))
     pg.close()
     pg = new(API3, init=MY, at=jk_utc(9, 0))
     pg.evaluate("S.track['oold']='preparing';S.track['onew']='preparing';window.__my={orders:[{id:'oold',at:'2026-11-25T22:00:00Z',type:'food',status:'preparing',total:1,items:[]},{id:'onew',at:'2026-11-26T00:00:00Z',type:'food',status:'preparing',total:1,items:[]}],requests:[]};myLoad()"); pg.wait_for_timeout(100)

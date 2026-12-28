@@ -52,6 +52,8 @@ Things to try (each one touches a different part of the system):
       delivery list, no guest names. Press Delivered, choose how the guest paid, and confirm.
 - [ ] **Request Service** (towels, extra pillow…) and a **Wake-up call**: they appear on the **staff page** (login `staff`); press Done.
 - [ ] **Airport transfer** from the TV: it appears on the staff page with its date, time and people.
+- [ ] **Rating**: after a tray is Delivered, open My orders on the TV and press **Rate** on it: 2 stars, tick a reason or two, type a note, Send. The kitchen board's
+      Guest ratings button turns red until you open it; the staff page lists the rating with the guest's name. (On its own the TV asks 20 minutes after delivery.)
 - [ ] **Front desk** (`/staff/rooms`): check a guest in to room 0516 with another name and Bahasa Indonesia. Within a minute the TV greets the
       new guest in Indonesian. Check them out: the TV forgets the guest (cart, language, messages).
 - [ ] **Message to a room** from the staff page: the TV shows a badge on Notifications.

@@ -45,6 +45,9 @@ main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;padding:.7
 .panel.on{display:flex}.panel h2{margin:0}.panel .body{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(14em,1fr));gap:.5em;align-content:start}
 .panel .body button.out{background:#5b1316;border-color:var(--bad);color:#fff;font-weight:800}
 .hist{display:block!important}.hist .tk{margin-bottom:.5em;border-left-color:var(--line)}
+#rt.bad{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:800}
+.stars{font-size:1.3em;letter-spacing:.05em;color:var(--warn);white-space:nowrap}.stars s{text-decoration:none;color:var(--line)}
+.rsum{color:var(--mu);margin:0 0 .6em}.rsum b{color:var(--tx)}.gq{font-style:italic;margin:.3em 0}
 #tkp{display:none}
 @media print{body>*:not(#tkp){display:none!important}#tkp{display:block;color:#000;background:#fff;font:14px/1.3 monospace;width:72mm}#tkp h1{font-size:28px;margin:0}#tkp hr{border:0;border-top:1px dashed #000}}
 @media (max-width:900px){main{grid-template-columns:1fr}}
@@ -53,7 +56,7 @@ main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;padding:.7
 <header>
  <h1>Kitchen · Lamora Sagan</h1>
  <span class="pill">Today <b id="st1">0</b></span><span class="pill">Avg to ready <b id="st2">–</b></span>
- <span class="pill" id="prn" hidden></span><button id="snd">Sound on</button><button id="so">Sold out</button><button id="hi">History</button><button id="fs">Full screen</button><span id="clock"></span>
+ <span class="pill" id="prn" hidden></span><button id="snd">Sound on</button><button id="so">Sold out</button><button id="hi">History</button><button id="rt">Guest ratings</button><button id="fs">Full screen</button><span id="clock"></span>
 </header>
 <div id="net">NO CONNECTION to the server: new orders may be missing. Call reception if this stays.</div>
 <div id="agg"></div>
@@ -64,6 +67,7 @@ main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;padding:.7
 </main>
 <div class="panel" id="sop"><h2>Sold out: tap an item to switch it off for guests</h2><div class="body" id="sob"></div><button id="soc">Close</button></div>
 <div class="panel" id="hip"><h2>Finished in the last 3 hours</h2><div class="body hist" id="hib"></div><button id="hic">Close</button></div>
+<div class="panel" id="rtp"><h2>What guests said about their room service</h2><div class="body hist" id="rtb"></div><button id="rtc">Close</button></div>
 <div id="tkp"></div>
 <script>
 'use strict';
@@ -71,7 +75,7 @@ const $=s=>document.querySelector(s);
 const fmt=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
 const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;for(const x of k)if(x!=null)e.append(x.nodeType?x:document.createTextNode(String(x)));return e};
 const PAYN={cash:'Cash',credit:'Credit card',debit:'Debit card',bill:'Charge to room',qris:'QRIS',ovo:'OVO',shopeepay:'ShopeePay',gopay:'GoPay',dana:'DANA'};
-let S={orders:[],soldout:[],menu:null,stats:{},printer:null},off=0,seen=null,muted=false,armed=false,lastBeep=0,lastBad=0,fails=0,busy=false,wl=null,ctx=null;
+let S={orders:[],soldout:[],menu:null,stats:{},printer:null,ratings:null},rseen=null,off=0,seen=null,muted=false,armed=false,lastBeep=0,lastBad=0,fails=0,busy=false,wl=null,ctx=null;
 
 async function call(path,body){const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json','X-Staff':'1'},body:JSON.stringify(body)}:{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
 const nowMs=()=>Date.now()+off;
@@ -95,6 +99,7 @@ function card(o,hist){
   d.append(el('div','top',el('span','room',el('small','','Room '),o.room),el('span','mu','#'+o.id.slice(-4).toUpperCase()+' · '+hm(o.at)+(o.source&&o.source!=='tv'?' · '+(SRCN[o.source]||o.source):'')),hist?el('span','age',o.status.toUpperCase()):el('span','age',a.m+' min')));
   for(const i of o.items)d.append(el('div','it',el('i','',i.qty+'×'),i.name));
   if(o.notes&&o.notes.length)d.append(el('div','note','⚠ '+o.notes.join(' · ')));
+  if(hist&&o.rating)d.append(el('div',o.rating.stars<=3?'note':'pay','Guest: '+'★'.repeat(o.rating.stars)+(o.rating.reasons.length?' · '+o.rating.reasons.join(', '):'')+(o.rating.note?' · “'+o.rating.note+'”':'')));   /* the guest rated it on the TV */
   if(o.print==='failed'&&!hist&&o.status!=='delivered')d.append(el('div','note','Ticket did not print. Check the printer, then tap Print.'));
   if(o.due&&!hist){const left=Math.round((Date.parse(o.due)-nowMs())/60000);d.append(el('div','due',el('b','','Guest told '+hm(o.due)),' · '+(left>=0?left+' min left':(-left)+' min LATE')))}   /* the cook's time, or the order taker's (/staff/orders) */
   const cod=['cash','credit','debit'].includes(o.payment);
@@ -135,6 +140,25 @@ function renderSO(){
   for(const n of names){const x=S.soldout.includes(n),t=el('button',x?'out':'',n+(x?'  · SOLD OUT':''));t.onclick=async()=>{try{await call('/staff/api/kitchen/soldout',{name:n,out:!x});load()}catch(e){}};b.append(t)}
   $('#so').classList.toggle('on',S.soldout.length>0);$('#so').textContent=S.soldout.length?'Sold out ('+S.soldout.length+')':'Sold out'}
 function renderHI(){const b=$('#hib');b.replaceChildren(...(S.orders.filter(o=>o.status==='delivered'||o.status==='cancelled').sort((a,b)=>Date.parse(b.times[b.status]||b.at)-Date.parse(a.times[a.status]||a.at)).map(o=>card(o,1))))}
+/* guest ratings (the TV asks after delivery; 3 stars or less: why). A low rating that came in since the panel was last opened turns the button red. */
+const starsEl=n=>el('span','stars','★'.repeat(n),el('s','','★'.repeat(5-n)));
+const rkey=r=>r.id+r.at;
+function lowNew(){return rseen?(S.ratings?S.ratings.list:[]).filter(r=>r.stars<=3&&!rseen.has(rkey(r))).length:0}
+function renderRT(){
+  const R=S.ratings,b=$('#rt'),k=lowNew();if(!R)return;
+  b.classList.toggle('bad',k>0);
+  b.textContent=k?'⚠ '+k+' LOW RATING'+(k>1?'S':''):R.today.count?'Guests today ★ '+R.today.average.toFixed(1)+' ('+R.today.count+')':'Guest ratings';
+  if(!$('#rtp').classList.contains('on'))return;
+  const t=R.today,box=$('#rtb');
+  box.replaceChildren(el('p','rsum',t.count?el('b','','Today: '+t.count+(t.count>1?' ratings':' rating')+', average '+t.average.toFixed(1)+' ★'):'No ratings yet today.',
+    t.low?' · '+t.low+' low':'',t.reasons.length?' · most said: '+t.reasons.slice(0,3).map(([w,n])=>w+' ('+n+')').join(', '):''),
+    ...(R.list.length?R.list.map(r=>{const d=el('div','tk a'+(r.stars<=2?2:r.stars===3?1:0));
+      d.append(el('div','top',el('span','room',el('small','','Room '),r.room),el('span','mu','#'+r.id.slice(-4).toUpperCase()+' · ordered '+day(r.ordered)+hm(r.ordered)+' · rated '+day(r.at)+hm(r.at)),el('span','age',starsEl(r.stars))));
+      d.append(el('div','mu',r.items.map(i=>i.qty+'× '+i.name).join(', ')));
+      if(r.reasons.length)d.append(el('div','note',r.reasons.join(' · ')));
+      if(r.note)d.append(el('div','gq','“'+r.note+'”'));
+      return d}):[el('div','empty','No guest has rated an order in the last '+R.days+' days.')]))}
+const day=iso=>{const f=x=>new Date(x).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Jakarta'});return f(iso)===f(nowMs())?'':f(iso)+' '};
 function showNet(bad){$('#net').style.display=bad||fails>=2?'block':'none'}
 
 async function load(){
@@ -145,7 +169,9 @@ async function load(){
     const fresh=[...ids].filter(i=>!seen.has(i));
     if(fresh.length){beep();lastBeep=Date.now()}
     seen=new Set([...seen,...ids]);
-    S={orders:j.orders,soldout:j.soldout,menu:j.menu,stats:j.stats,printer:j.printer||null};render();renderSO();if($('#hip').classList.contains('on'))renderHI();
+    S={orders:j.orders,soldout:j.soldout,menu:j.menu,stats:j.stats,printer:j.printer||null,ratings:j.ratings||null};render();renderSO();if($('#hip').classList.contains('on'))renderHI();
+    if(S.ratings&&rseen===null)rseen=new Set(S.ratings.list.map(rkey));   /* ratings already there when the board opened are not news */
+    renderRT();
   }catch(e){fails++;showNet(false);if(fails>=2&&Date.now()-lastBad>60000){lastBad=Date.now();beep('bad')}}
   finally{busy=0}}
 setInterval(load,3000);
@@ -161,5 +187,6 @@ $('#snd').onclick=()=>{muted=!muted;$('#snd').textContent=muted?'Sound OFF':'Sou
 $('#fs').onclick=()=>{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen&&d.requestFullscreen()).catch(()=>{})};
 $('#so').onclick=()=>{renderSO();$('#sop').classList.add('on')};$('#soc').onclick=()=>$('#sop').classList.remove('on');
 $('#hi').onclick=()=>{renderHI();$('#hip').classList.add('on')};$('#hic').onclick=()=>$('#hip').classList.remove('on');
+$('#rt').onclick=()=>{$('#rtp').classList.add('on');renderRT()};$('#rtc').onclick=()=>{$('#rtp').classList.remove('on');if(S.ratings)for(const r of S.ratings.list)rseen.add(rkey(r));renderRT()};
 load();
 </script></body></html>

@@ -142,7 +142,8 @@ try:
     js("show('rs')")
     has_menu = wait(lambda: js("document.querySelector('#rs').innerText.includes('Tofu Salad')"), 20)
     check("Room Service shows the demo server's menu", has_menu)
-    js("S.cart={'Tofu Salad':1};ord();document.querySelector('[data-pay=cash]').click();document.querySelector('[data-place]').click()")
+    # the kitchen hours follow the emulator's real clock (closed after 22:30 hotel time): a late run must still be able to order
+    js("C.kitchen=null;S.cart={'Tofu Salad':1};ord();document.querySelector('[data-pay=cash]').click();document.querySelector('[data-place]').click()")
     k = wait(lambda: [o for o in get(B + "/staff/api/kitchen", "kitchen", PW["kitchen"])["orders"] if o.get("room") == "0516"], 20)
     check("an order placed in the app reaches the demo's kitchen board", k and k[0]["items"][0]["name"] == "Tofu Salad", k)
     time.sleep(1); screenshot("order_placed")
