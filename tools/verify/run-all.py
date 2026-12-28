@@ -79,6 +79,9 @@ step("hotel content editor in a browser (desktop + phone, English + Indonesian) 
 step("guest stays: check-in/out, in-house list, what each TV is told, message scoping, REQUIRE_STAY, audit trail, restart, daily backups (stay-test.mjs)", ["node", os.path.join(V, "stay-test.mjs"), ROOT])
 step("front-desk Rooms page in a browser, and the TV greeting, forgetting and reloading by itself (verify_stay.py)", [sys.executable, os.path.join(V, "verify_stay.py"), ROOT, PAGE, SHOTS])
 
+step("sales report numbers: period rules, by day/dish/room/destination/payment/how it came in, the CSV, staff-only, a TV order arriving (report-test.mjs)", ["node", os.path.join(V, "report-test.mjs"), ROOT])
+step("sales report page in a browser: figures, chart, tables, periods, empty and wrong periods, Indonesian, five screen sizes (verify_report.py)", [sys.executable, os.path.join(V, "verify_report.py"), ROOT, SHOTS])
+
 step("check-out sign-out chain: server -> signout-worker.sh -> checkout.sh -> stub adb -> confirmation (verify_signout.py)", [sys.executable, os.path.join(V, "verify_signout.py"), ROOT])
 step("laptop demo (npm run demo): logins, sample data, the TV page ordering to the kitchen, restart, --lan (verify_demo.py)", [sys.executable, os.path.join(V, "verify_demo.py"), ROOT, SHOTS])
 step("npm run tv against a stand-in adb: install, link to the demo, open as a room, and its error messages (verify_tv_helper.py)", [sys.executable, os.path.join(V, "verify_tv_helper.py"), ROOT])
